@@ -247,6 +247,10 @@ class BookingService
                     b.member_id,
                     m.full_name AS member_name,
                     m.email AS member_email,
+                    m.phone AS member_phone,
+                    bk.duration_minutes,
+                    bk.fee_snapshot,
+                    COALESCE(ms.plan_name_snapshot, 'Gói PT tiêu chuẩn') AS package_name,
                     b.status,
                     b.note,
                     b.cancel_reason,
@@ -264,6 +268,8 @@ class BookingService
                     requested.end_time AS requested_end_time
                 FROM booking b
                 INNER JOIN member m ON m.member_id = b.member_id
+                INNER JOIN bookings bk ON bk.id = b.booking_id
+                LEFT JOIN memberships ms ON ms.id = bk.membership_id
                 INNER JOIN trainer_schedule s ON s.schedule_id = b.schedule_id
                 INNER JOIN personal_trainer t ON t.trainer_id = s.trainer_id
                 LEFT JOIN booking_change_request cr

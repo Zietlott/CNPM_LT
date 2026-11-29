@@ -36,6 +36,38 @@ class TrainerService
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /**
+     * Lấy danh sách tất cả PT (cả đang hoạt động và tạm ngưng) cho Admin/Staff.
+     */
+    public function getAllTrainersForAdmin(): array
+    {
+        $sql = "SELECT
+                    pt.trainer_id,
+                    pt.member_id,
+                    pt.full_name,
+                    u.email,
+                    u.phone,
+                    pt.specialty,
+                    pt.experience_years,
+                    pt.description,
+                    pt.initials,
+                    pt.color_class,
+                    pt.is_active,
+                    p.approval_status,
+                    p.accepting_bookings,
+                    u.status AS user_status,
+                    u.created_at
+                FROM personal_trainer pt
+                INNER JOIN users u ON u.id = pt.trainer_id
+                INNER JOIN pt_profiles p ON p.user_id = pt.trainer_id
+                ORDER BY pt.trainer_id DESC";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
 
     /**
      * Lấy thông tin chi tiết một PT đang hoạt động.

@@ -3,10 +3,17 @@
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/../../services/TrainerService.php';
+require_once __DIR__ . '/../../helpers/permissions.php';
 
 try {
     $service = new TrainerService();
-    $trainers = $service->getAllTrainers();
+    $includeAll = ($_GET['all'] ?? '') === '1';
+
+    if ($includeAll && hasStaffPermission('PT_MANAGE')) {
+        $trainers = $service->getAllTrainersForAdmin();
+    } else {
+        $trainers = $service->getAllTrainers();
+    }
 
     http_response_code(200);
 
