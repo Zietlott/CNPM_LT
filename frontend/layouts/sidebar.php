@@ -27,6 +27,7 @@ $menus = [
             ['key' => 'membership',  'icon' => '▣',  'label' => 'Gói hội viên',        'href' => '../member/membership.php'],
             ['key' => 'trainers',    'icon' => '♙',  'label' => 'Huấn luyện viên',     'href' => '../trainer/trainer.php'],
             ['key' => 'booking',     'icon' => '▦',  'label' => 'Đặt lịch tập',        'href' => '../trainer/booking.php'],
+            ['key' => 'my-bookings', 'icon' => '◷',  'label' => 'Lịch tập của tôi',     'href' => '../member/my-bookings.php'],
             ['key' => 'schedule',    'icon' => '◷',  'label' => 'Lịch PT',             'href' => '../trainer/schedule.php'],
             ['key' => 'profile',     'icon' => '⚙',  'label' => 'Thông tin cá nhân',   'href' => '../trainer/profile.php'],
         ],
@@ -36,7 +37,8 @@ $menus = [
         'label' => 'HUẤN LUYỆN VIÊN',
         'brand' => ['href' => '../trainer/pt-bookings.php', 'label' => 'TRAINER AREA'],
         'items' => [
-            ['key' => 'pt-bookings', 'icon' => '▦',  'label' => 'Booking & lịch làm việc', 'href' => '../trainer/pt-bookings.php'],
+            ['key' => 'pt-schedule', 'icon' => '◷',  'label' => 'Lịch làm việc của tôi', 'href' => '../trainer/pt-schedule.php'],
+            ['key' => 'pt-bookings', 'icon' => '▦',  'label' => 'Booking hội viên',       'href' => '../trainer/pt-bookings.php'],
             ['key' => 'earnings',    'icon' => '💰', 'label' => 'Thu nhập của tôi',         'href' => '../trainer/earnings.php'],
             ['key' => 'profile',     'icon' => '⚙',  'label' => 'Thông tin cá nhân',       'href' => '../trainer/profile.php'],
         ],
@@ -47,6 +49,8 @@ $menus = [
         'brand' => ['href' => '../admin/bookings.php', 'label' => 'ADMIN AREA'],
         'items' => [
             ['key' => 'bookings',    'icon' => '▦',  'label' => 'Quản lý booking',     'href' => '../admin/bookings.php'],
+            ['key' => 'booking-trainer-accounts', 'icon' => '♙', 'label' => 'Tài khoản PT', 'href' => '../admin/booking-trainer-accounts.php'],
+            ['key' => 'booking-staff-access', 'icon' => '⚙', 'label' => 'Quyền Booking của Staff', 'href' => '../admin/booking-staff-access.php'],
             ['key' => 'members',     'icon' => '👤', 'label' => 'Quản lý hội viên',    'href' => '../admin/members.php'],
             ['key' => 'trainers-ad', 'icon' => '♙',  'label' => 'Quản lý PT',          'href' => '../admin/trainers.php'],
             ['key' => 'earnings',    'icon' => '📊', 'label' => 'Thu nhập PT',          'href' => '../admin/earnings.php'],

@@ -321,3 +321,9 @@
     font-weight: 600;
     text-align: right;
 }
+.fz-summary-cards.pt-booking-summary {
+    grid-template-columns: repeat(4, minmax(175px, 1fr));
+    overflow-x: auto;
+    margin-bottom: 1.5rem;
+    padding-bottom: .25rem;
+}

@@ -170,9 +170,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <details class="demo-accounts">
                 <summary>Tài khoản demo</summary>
                 <ul>
-                    <li><strong>Admin:</strong> admin@fitzone.vn / password123</li>
-                    <li><strong>Member:</strong> member@fitzone.vn / password123</li>
-                    <li><strong>Trainer:</strong> trainer@fitzone.vn / password123</li>
+                    <li><strong>Hội viên:</strong> member1@fitness.local</li>
+                    <li><strong>Huấn luyện viên:</strong> pt1@fitness.local</li>
+                    <li><strong>Nhân viên:</strong> staff1@fitness.local</li>
+                    <li><strong>Quản trị viên:</strong> admin@fitness.local</li>
+                    <li><strong>Mật khẩu chung:</strong> Fitness@123</li>
                 </ul>
             </details>
 

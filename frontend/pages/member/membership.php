@@ -98,48 +98,11 @@ $csrfToken = getCsrfToken();
 
 <div class="dashboard-layout">
 
-    <aside class="sidebar" id="sidebar">
-        <a href="dashboard.php" class="brand">
-            <span class="brand-mark">F</span>
-            <span>FITZONE</span>
-        </a>
-
-        <p class="menu-label">MENU CHÍNH</p>
-
-        <nav class="sidebar-nav">
-            <a href="dashboard.php" class="nav-item">
-                <span class="nav-icon">⌂</span>
-                <span>Trang chủ</span>
-            </a>
-            <a href="membership.php" class="nav-item active">
-                <span class="nav-icon">▣</span>
-                <span>Gói hội viên</span>
-            </a>
-            <a href="../trainer/trainer.php" class="nav-item">
-                <span class="nav-icon">♙</span>
-                <span>Huấn luyện viên</span>
-            </a>
-            <a href="../trainer/booking.php" class="nav-item">
-                <span class="nav-icon">▦</span>
-                <span>Đặt lịch tập</span>
-            </a>
-            <a href="../trainer/schedule.php" class="nav-item">
-                <span class="nav-icon">◷</span>
-                <span>Lịch PT</span>
-            </a>
-            <a href="../trainer/profile.php" class="nav-item">
-                <span class="nav-icon">⚙</span>
-                <span>Thông tin cá nhân</span>
-            </a>
-        </nav>
-
-        <div class="sidebar-bottom">
-            <a href="../auth/logout.php" class="nav-item logout-link">
-                <span class="nav-icon">↪</span>
-                <span>Đăng xuất</span>
-            </a>
-        </div>
-    </aside>
+    <?php
+    $sidebarRole = 'member';
+    $activeNav = 'membership';
+    include __DIR__ . '/../../layouts/sidebar.php';
+    ?>
 
     <div class="main-area">
 

@@ -6,23 +6,16 @@ if (!isMember()) {
     exit;
 }
 
-$pageTitle = 'Đặt lịch tập';
+$showBookingHistory = $showBookingHistory ?? false;
+$pageTitle = $showBookingHistory ? 'Lịch tập của tôi' : 'Đặt lịch tập';
 $sidebarRole = 'member';
-$activeNav = 'booking';
+$activeNav = $showBookingHistory ? 'my-bookings' : 'booking';
 $topbarLabel = 'MEMBER AREA';
 $topbarTitle = $pageTitle;
 $csrfToken = getCsrfToken();
+$extraCss = ['../../assets/css/booking.css', '../../assets/css/member-booking.css'];
+include __DIR__ . '/../../layouts/head.php';
 ?>
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= htmlspecialchars($pageTitle) ?> | FitZone</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/dashboard.css" rel="stylesheet">
-    <link href="../../assets/css/booking.css" rel="stylesheet">
-</head>
 <body class="dashboard-page">
 <div class="dashboard-layout">
 
@@ -31,19 +24,27 @@ $csrfToken = getCsrfToken();
     <div class="main-area">
         <?php include __DIR__ . '/../../layouts/topbar.php'; ?>
 
-        <main class="dashboard-content">
-            <section class="page-intro">
-                <p class="banner-label">BOOK YOUR SESSION</p>
-                <h2>Lên lịch tập cùng PT</h2>
-                <p>Chọn huấn luyện viên, ngày và khung giờ phù hợp với lịch trình của bạn.</p>
-            </section>
-
-            <section class="section-block booking-layout">
-                <div class="booking-form-card">
-                    <h2>Thông tin đặt lịch</h2>
-                    <p class="booking-subtitle">Vui lòng điền đầy đủ thông tin bên dưới.</p>
-
-                    <form id="bookingForm">
+        <main class="dashboard-content member-booking-page">
+            <header class="fz-page-header fz-card member-booking-header">
+                <div>
+                    <h2 class="fz-page-header__title"><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></h2>
+                    <p class="fz-page-header__subtitle">
+                        <?= $showBookingHistory
+                            ? 'Theo dõi lịch đã đặt, thanh toán và quản lý yêu cầu đổi lịch.'
+                            : 'Chọn huấn luyện viên và giờ tập phù hợp với bạn.' ?>
+                    </p>
+                </div>
+                <?php if ($showBookingHistory): ?>
+                    <a href="../trainer/booking.php" class="fz-btn fz-btn--primary">Đặt lịch mới</a>
+                <?php else: ?>
+                    <a href="../member/my-bookings.php" class="fz-btn fz-btn--secondary">Lịch tập của tôi</a>
+                <?php endif; ?>
+            </header>
+            <?php if (!$showBookingHistory): ?>
+            <section class="booking-layout member-booking-layout">
+                <div class="fz-card booking-form-card">
+                    <h3 class="member-booking-card-title">Thông tin buổi tập</h3>
+                    <form id="bookingForm" class="member-booking-form">
                         <div class="mb-3">
                             <label for="trainer" class="form-label">Huấn luyện viên</label>
                             <select class="form-select" id="trainer" name="trainer_id" required>
@@ -51,13 +52,13 @@ $csrfToken = getCsrfToken();
                             </select>
                         </div>
 
-                        <div class="mb-3">
+                        <div class="mb-3 member-booking-field-half">
                             <label for="bookingDate" class="form-label">Ngày tập</label>
                             <input class="form-control" type="date" id="bookingDate"
                                    name="booking_date" required>
                         </div>
 
-                        <div class="mb-3">
+                        <div class="mb-3 member-booking-field-half">
                             <label for="bookingDuration" class="form-label">Thời lượng (phút)</label>
                             <select class="form-select" id="bookingDuration">
                                 <?php for ($minutes = 30; $minutes <= 180; $minutes += 15): ?>
@@ -80,41 +81,30 @@ $csrfToken = getCsrfToken();
                                       placeholder="Ví dụ: Nội dung muốn tập hoặc lưu ý cho PT..."></textarea>
                         </div>
 
-                        <button type="submit" class="booking-submit-button">
-                            Gửi yêu cầu đặt lịch <span>→</span>
-                        </button>
-
-                        <p id="bookingFeedback" class="booking-feedback"
-                           role="status" aria-live="polite"></p>
-                        <input type="hidden" id="bookingCsrfToken"
-                               value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                        <div class="member-booking-form-actions">
+                            <button type="submit" class="fz-btn fz-btn--primary">Giữ chỗ</button>
+                        </div>
+                        <p id="bookingFeedback" class="booking-feedback" role="status" aria-live="polite"></p>
                     </form>
                 </div>
 
-                <aside class="booking-info-card">
-                    <div class="booking-info-icon">◷</div>
-                    <h3>Lưu ý khi đặt lịch</h3>
-                    <ul>
-                        <li>Kiểm tra ngày và khung giờ trước khi gửi yêu cầu.</li>
-                        <li>Gói hội viên của bạn cần còn hiệu lực vào ngày tập.</li>
-                        <li>Yêu cầu đặt lịch ở trạng thái chờ đến khi được xác nhận.</li>
-                        <li>Bạn chỉ có thể tự hủy trước giờ tập ít nhất 24 tiếng.</li>
-                    </ul>
-                    <div class="booking-info-note">
-                        <strong>Trạng thái đặt lịch</strong>
-                        <p>Lịch đặt được lưu vào hệ thống. Khung giờ đang chờ xác nhận hoặc đã xác nhận sẽ không thể được hội viên khác đặt trùng.</p>
-                    </div>
+                <aside class="fz-card member-booking-guide" aria-labelledby="bookingGuideTitle">
+                    <h3 id="bookingGuideTitle" class="member-booking-card-title">Lưu ý khi đặt lịch</h3>
+                    <dl>
+                        <dt>Trước khi đặt</dt>
+                        <dd>Chọn giờ tập cách hiện tại ít nhất 24 giờ. Gói hội viên cần còn hiệu lực vào ngày tập.</dd>
+                        <dt>Giữ chỗ 15 phút</dt>
+                        <dd>Thanh toán demo trong trang Lịch tập của tôi để gửi lịch cho PT xác nhận.</dd>
+                        <dt>Hủy hoặc đổi lịch</dt>
+                        <dd>Với lịch đã thanh toán, thực hiện trước buổi tập ít nhất 24 giờ.</dd>
+                    </dl>
                 </aside>
             </section>
 
-            <section class="section-block booking-history">
-                <div class="booking-history-heading">
-                    <div>
-                        <p class="banner-label">BOOKING HISTORY</p>
-                        <h2>Lịch tập của tôi</h2>
-                    </div>
-                </div>
-                <div class="booking-list-toolbar">
+            <?php else: ?>
+            <section aria-label="Danh sách lịch tập">
+                <p id="bookingFeedback" class="booking-feedback" role="status" aria-live="polite"></p>
+                <div class="booking-list-toolbar fz-card member-booking-filter">
                     <label for="bookingFilter" class="form-label">Lọc lịch tập</label>
                     <select id="bookingFilter" class="form-select" aria-controls="myBookings">
                         <option value="all">Tất cả</option>
@@ -124,6 +114,12 @@ $csrfToken = getCsrfToken();
                         <option value="confirmed">Đã xác nhận</option>
                         <option value="completed">Đã hoàn thành</option>
                         <option value="closed">Đã hủy hoặc từ chối</option>
+                    </select>
+                    <label for="bookingSort" class="form-label">Sắp xếp</label>
+                    <select id="bookingSort" class="form-select" aria-controls="myBookings">
+                        <option value="default">Sắp tới</option>
+                        <option value="latest">Giờ tập mới nhất</option>
+                        <option value="earliest">Giờ tập sớm nhất</option>
                     </select>
                 </div>
                 <div id="myBookings" class="booking-list" aria-live="polite">
@@ -135,7 +131,6 @@ $csrfToken = getCsrfToken();
                 <form id="changeBookingForm">
                     <div class="booking-dialog-heading">
                         <div>
-                            <p class="banner-label">RESCHEDULE REQUEST</p>
                             <h2 id="changeBookingTitle">Yêu cầu đổi lịch</h2>
                         </div>
                         <button type="button" class="booking-dialog-close"
@@ -171,6 +166,8 @@ $csrfToken = getCsrfToken();
                     </div>
                 </form>
             </dialog>
+            <?php endif; ?>
+            <input type="hidden" id="bookingCsrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
             <footer class="dashboard-footer">
                 © <?= date("Y") ?> FitZone. All rights reserved.
@@ -180,10 +177,12 @@ $csrfToken = getCsrfToken();
 </div>
 
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
+<?php if ($showBookingHistory): ?>
 <?php include __DIR__ . '/../../layouts/booking-confirmation.php'; ?>
-<script src="../../assets/js/dashboard.js"></script>
 <script src="../../assets/js/booking-confirmation.js"></script>
 <script src="../../assets/js/booking-history.js"></script>
+<?php endif; ?>
+<script src="../../assets/js/dashboard.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const dateInput = document.getElementById("bookingDate");
@@ -255,18 +254,18 @@ document.addEventListener("DOMContentLoaded", function () {
     async function loadTrainers() {
         const data = await requestJson(apiBase + "availability.php");
         trainers = data.trainers;
-        trainerSelect.innerHTML = '<option value="">-- Chọn huấn luyện viên --</option>';
-        changeTrainerSelect.innerHTML = "";
+        if (trainerSelect) trainerSelect.innerHTML = '<option value="">-- Chọn huấn luyện viên --</option>';
+        if (changeTrainerSelect) changeTrainerSelect.innerHTML = "";
 
         data.trainers.forEach(function (trainer) {
             const option = document.createElement("option");
             option.value = trainer.trainer_id;
             option.textContent = trainer.full_name + " · " + trainer.specialty;
-            trainerSelect.appendChild(option);
-            changeTrainerSelect.appendChild(option.cloneNode(true));
+            trainerSelect?.appendChild(option);
+            changeTrainerSelect?.appendChild(option.cloneNode(true));
         });
 
-        if (data.trainers.length === 0) {
+        if (trainerSelect && data.trainers.length === 0) {
             trainerSelect.options[0].textContent = "Hiện chưa có huấn luyện viên có lịch trống";
         }
     }
@@ -314,9 +313,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 option.dataset.startAt = workDate + "T" + start;
                 option.dataset.endAt = workDate + "T" + end;
                 option.textContent = start + " - " + end;
-                if (!isChange) {
-                    option.textContent += " · " + (Number(slot.hourly_rate) * duration / 60)
-                        .toLocaleString("vi-VN", { maximumFractionDigits: 2 }) + " ₫";
+                if (!isChange && slot.hourly_rate != null && Number.isFinite(Number(slot.hourly_rate))) {
+                    option.textContent += " · " + Number(slot.hourly_rate)
+                        .toLocaleString("vi-VN", { maximumFractionDigits: 2 }) + " ₫/giờ";
                 }
                 select.appendChild(option);
             }
@@ -328,9 +327,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     const bookingFilter = document.getElementById("bookingFilter");
+    const bookingSort = document.getElementById("bookingSort");
     let allBookings = null;
 
-    bookingFilter.addEventListener("change", renderBookings);
+    bookingFilter?.addEventListener("change", renderBookings);
+    bookingSort?.addEventListener("change", renderBookings);
 
     async function loadBookings() {
         allBookings = await requestJson(apiBase + "mine.php");
@@ -347,6 +348,12 @@ document.addEventListener("DOMContentLoaded", function () {
             if (filter === "closed") return ["cancelled", "rejected", "expired"].includes(booking.status);
             return booking.status === filter;
         });
+        const sort = bookingSort.value;
+        if (sort !== "default") {
+            const direction = sort === "earliest" ? 1 : -1;
+            bookings.sort((a, b) => direction *
+                (a.work_date + "T" + a.start_time).localeCompare(b.work_date + "T" + b.start_time));
+        }
 
         if (bookings.length === 0 && allBookings.length > 0) {
             bookingList.innerHTML = '<p class="booking-list-empty">Không có lịch tập phù hợp với bộ lọc.</p>';
@@ -385,8 +392,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 : "";
             const changeRequest = booking.pending_change_request_id
                 ? '<p class="booking-change-pending">Đang chờ PT duyệt đổi lịch: ' +
-                    escapeHtml(booking.pending_change_request_reason) +
-                    '</p><button type="button" class="booking-change-cancel-button" data-cancel-change-id="' +
+                    escapeHtml(booking.pending_change_request_reason) + '</p>'
+                : "";
+            const withdrawButton = booking.pending_change_request_id
+                ? '<button type="button" class="booking-change-cancel-button" data-cancel-change-id="' +
                     escapeHtml(booking.booking_id) + '" data-request-id="' +
                     escapeHtml(booking.pending_change_request_id) +
                     '">Rút yêu cầu đổi lịch</button>'
@@ -400,7 +409,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     escapeHtml(booking.duration_minutes) + '">Đổi lịch</button>'
                 : "";
 
-            return '<article class="booking-list-item">' +
+            const actions = paymentButton + withdrawButton + changeButton + cancelButton;
+            return '<article class="fz-card booking-list-item member-booking-entry">' +
                 '<div class="booking-list-item-main">' +
                     '<div class="booking-list-item-heading">' +
                         "<h3>" + escapeHtml(booking.trainer_name) + "</h3>" +
@@ -409,14 +419,13 @@ document.addEventListener("DOMContentLoaded", function () {
                             escapeHtml(statusLabel) + "</span>" +
                     "</div>" +
                     '<p class="booking-slot-detail">' +
-                        escapeHtml(booking.specialty) + " · " +
-                        escapeHtml(formatDate(booking.work_date)) + " · " +
+                        '<strong>' + escapeHtml(formatDate(booking.work_date)) + " · " +
                         escapeHtml(booking.start_time.slice(0, 5)) + " - " +
-                        escapeHtml(booking.end_time.slice(0, 5)) +
-                    "</p>" + note + cancellation + paymentDetails + renderChangeHistory(booking.change_history) +
-                "</div><div class=\"booking-actions\">" +
-                    paymentButton + changeRequest + changeButton + cancelButton +
-                "</div>" +
+                        escapeHtml(booking.end_time.slice(0, 5)) + "</strong> " +
+                        '<span>' + escapeHtml(booking.specialty) + "</span>" +
+                    "</p>" + note + cancellation + paymentDetails + changeRequest +
+                    renderChangeHistory(booking.change_history) +
+                "</div>" + (actions ? '<div class="booking-actions">' + actions + "</div>" : "") +
             "</article>";
         }).join("");
     }
@@ -437,12 +446,12 @@ document.addEventListener("DOMContentLoaded", function () {
         String(now.getDate()).padStart(2, "0")
     ].join("-");
 
-    dateInput.min = localDate;
-    trainerSelect.addEventListener("change", refreshAvailability);
-    dateInput.addEventListener("change", refreshAvailability);
-    durationSelect.addEventListener("change", refreshAvailability);
+    if (dateInput) dateInput.min = localDate;
+    trainerSelect?.addEventListener("change", refreshAvailability);
+    dateInput?.addEventListener("change", refreshAvailability);
+    durationSelect?.addEventListener("change", refreshAvailability);
 
-    form.addEventListener("submit", async function (event) {
+    form?.addEventListener("submit", async function (event) {
         event.preventDefault();
 
         if (!form.checkValidity()) {
@@ -469,17 +478,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 })
             });
 
-            document.getElementById("note").value = "";
-            try {
-                await Promise.all([loadBookings(), loadSlots()]);
-                showFeedback("Đã giữ chỗ trong 15 phút. Chọn Thanh toán demo trong Lịch tập của tôi.");
-            } catch (refreshError) {
-                showFeedback(
-                    "Đã lưu yêu cầu đặt lịch nhưng không thể tải lại danh sách: " +
-                    refreshError.message,
-                    true
-                );
-            }
+            window.location.assign("../member/my-bookings.php");
         } catch (error) {
             showFeedback(error.message, true);
             refreshAvailability();
@@ -488,7 +487,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    bookingList.addEventListener("click", async function (event) {
+    bookingList?.addEventListener("click", async function (event) {
         const payButton = event.target.closest("[data-pay-id]");
         if (payButton) {
             payButton.disabled = true;
@@ -578,7 +577,7 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             try {
-                await Promise.all([loadBookings(), loadSlots()]);
+                await loadBookings();
                 showFeedback("Đã hủy lịch tập thành công.");
             } catch (refreshError) {
                 showFeedback(
@@ -593,7 +592,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    changeDateInput.addEventListener("change", async function () {
+    changeDateInput?.addEventListener("change", async function () {
         try {
             await loadSlotsFor(
                 changeTrainerSelect.value,
@@ -607,7 +606,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    changeForm.addEventListener("submit", async function (event) {
+    changeForm?.addEventListener("submit", async function (event) {
         event.preventDefault();
         if (!changeForm.reportValidity()) return;
 
@@ -639,17 +638,17 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    changeDialog.querySelectorAll("[data-close-dialog]").forEach(function (button) {
+    changeDialog?.querySelectorAll("[data-close-dialog]").forEach(function (button) {
         button.addEventListener("click", function () {
             changeDialog.close();
         });
     });
 
     loadTrainers().catch(function (error) {
-        trainerSelect.options[0].textContent = "Không thể tải huấn luyện viên";
+        if (trainerSelect) trainerSelect.options[0].textContent = "Không thể tải huấn luyện viên";
         showFeedback(error.message, true);
     });
-    loadBookings().catch(function (error) {
+    if (bookingList) loadBookings().catch(function (error) {
         bookingList.textContent = error.message;
     });
 });

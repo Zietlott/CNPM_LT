@@ -1,0 +1,123 @@
+.member-booking-page {
+    max-width: 1400px;
+    margin-inline: auto;
+}
+
+.member-booking-page .member-booking-header {
+    align-items: center;
+    gap: 1rem;
+    padding: clamp(1rem, 3vw, 1.75rem);
+    border: 1px solid var(--fz-border);
+    border-left: 4px solid var(--primary);
+}
+
+.member-booking-page .member-booking-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, .55fr);
+    margin-top: 0;
+}
+
+.member-booking-card-title {
+    margin: 0 0 1.15rem;
+    color: var(--fz-text);
+    font-size: 1.1rem;
+    font-weight: 800;
+}
+
+.member-booking-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+}
+
+.member-booking-form > :not(.member-booking-field-half) {
+    grid-column: 1 / -1;
+}
+
+.member-booking-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    border-top: 1px solid var(--fz-border);
+    padding-top: 1rem;
+}
+
+.member-booking-guide dl {
+    margin: 0;
+}
+
+.member-booking-guide dt {
+    font-size: .875rem;
+    margin-bottom: .25rem;
+}
+
+.member-booking-guide dd {
+    color: var(--fz-text-muted);
+    font-size: .875rem;
+    line-height: 1.6;
+    margin: 0;
+}
+
+.member-booking-guide dd + dt {
+    padding-top: .85rem;
+    margin-top: .85rem;
+    border-top: 1px solid var(--fz-border);
+}
+
+.member-booking-page .member-booking-filter {
+    padding: .8rem 1rem;
+    margin-bottom: .9rem;
+}
+
+.member-booking-page .member-booking-entry {
+    align-items: center;
+    margin: 0;
+}
+
+.member-booking-entry .booking-slot-detail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .8rem;
+    color: var(--fz-text);
+}
+
+.member-booking-entry .booking-slot-detail strong {
+    font-weight: 700;
+}
+
+.member-booking-entry .booking-status {
+    font-size: .75rem;
+}
+
+.member-booking-entry .booking-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: min(45%, 320px);
+}
+
+.member-booking-entry .booking-change-pending {
+    max-width: none;
+    margin-top: .65rem;
+}
+
+@media (max-width: 890px) {
+    .member-booking-page .member-booking-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+    .member-booking-page .member-booking-entry {
+        align-items: flex-start;
+    }
+
+    .member-booking-entry .booking-actions {
+        max-width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 420px) {
+    .member-booking-form {
+        grid-template-columns: 1fr;
+    }
+}

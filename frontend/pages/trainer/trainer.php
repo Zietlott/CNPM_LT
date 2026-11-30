@@ -1,5 +1,6 @@
-
 <?php
+require_once __DIR__ . '/../../../backend/helpers/auth.php';
+
 $pageTitle = "Huấn luyện viên";
 
 $trainers = [
@@ -52,48 +53,11 @@ $trainers = [
 
 <div class="dashboard-layout">
 
-    <aside class="sidebar" id="sidebar">
-        <a href="dashboard.php" class="brand">
-            <span class="brand-mark">F</span>
-            <span>FITZONE</span>
-        </a>
-
-        <p class="menu-label">MENU CHÍNH</p>
-
-        <nav class="sidebar-nav">
-            <a href="../member/dashboard.php" class="nav-item">
-                <span class="nav-icon">⌂</span>
-                <span>Trang chủ</span>
-            </a>
-            <a href="../member/membership.php" class="nav-item">
-                <span class="nav-icon">▣</span>
-                <span>Gói hội viên</span>
-            </a>
-            <a href="trainers.php" class="nav-item active">
-                <span class="nav-icon">♙</span>
-                <span>Huấn luyện viên</span>
-            </a>
-            <a href="booking.php" class="nav-item">
-                <span class="nav-icon">▦</span>
-                <span>Đặt lịch tập</span>
-            </a>
-            <a href="schedule.php" class="nav-item">
-                <span class="nav-icon">◷</span>
-                <span>Lịch PT</span>
-            </a>
-            <a href="profile.php" class="nav-item">
-                <span class="nav-icon">⚙</span>
-                <span>Thông tin cá nhân</span>
-            </a>
-        </nav>
-
-        <div class="sidebar-bottom">
-            <a href="../auth/login.php" class="nav-item logout-link">
-                <span class="nav-icon">↪</span>
-                <span>Đăng xuất</span>
-            </a>
-        </div>
-    </aside>
+    <?php
+    $sidebarRole = 'member';
+    $activeNav = 'trainers';
+    include __DIR__ . '/../../layouts/sidebar.php';
+    ?>
 
     <div class="main-area">
         <header class="topbar">

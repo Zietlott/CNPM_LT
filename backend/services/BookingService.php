@@ -66,10 +66,12 @@ class BookingService
             );
         }
 
-        $sql = "SELECT s.schedule_id, s.work_date, s.start_time, s.end_time
+        $sql = "SELECT s.schedule_id, s.work_date, s.start_time, s.end_time,
+                       COALESCE(p.hourly_rate, 0) AS hourly_rate
                 FROM trainer_schedule s
                 INNER JOIN personal_trainer t
                     ON t.trainer_id = s.trainer_id
+                INNER JOIN pt_profiles p ON p.user_id = s.trainer_id
                 WHERE s.trainer_id = :trainer_id
                   AND s.work_date = :work_date
                   AND s.work_date >= CURRENT_DATE

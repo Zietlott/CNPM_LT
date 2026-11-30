@@ -11,13 +11,25 @@ if (!isAdmin() && !isStaff()) {
 $isAdminUser = isAdmin();
 $sidebarRole = $isAdminUser ? 'admin' : 'staff';
 $csrfToken   = getCsrfToken();
-$fullName    = $_SESSION['full_name'] ?? ($isAdminUser ? 'Quản trị viên' : 'Nhân viên');
+$bookingAdminPage = $bookingAdminPage ?? 'bookings';
+if ($bookingAdminPage !== 'bookings' && !$isAdminUser) {
+    header('Location: bookings.php');
+    exit;
+}
 
 /* Biến layout dùng chung */
-$pageTitle   = "Quản lý booking";
-$activeNav   = 'bookings';
+$pageTitle = match ($bookingAdminPage) {
+    'trainer' => 'Tài khoản PT',
+    'staff' => 'Nhân viên và quyền Booking',
+    default => 'Quản lý Booking',
+};
+$activeNav = match ($bookingAdminPage) {
+    'trainer' => 'booking-trainer-accounts',
+    'staff' => 'booking-staff-access',
+    default => 'bookings',
+};
 $topbarLabel = $isAdminUser ? 'ADMIN AREA' : 'STAFF AREA';
-$topbarTitle = 'Quản lý booking';
+$topbarTitle = $pageTitle;
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -47,10 +59,14 @@ $topbarTitle = 'Quản lý booking';
 
             <section class="page-intro">
                 <p class="banner-label">BOOKING OPERATIONS</p>
-                <h2>Booking hội viên</h2>
+                <h2><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></h2>
                 <p>
-                    <?php if ($isAdminUser): ?>
-                        Admin có thể xác nhận hoặc hủy thủ công, tạo tài khoản PT và Staff.
+                    <?php if ($bookingAdminPage === 'trainer'): ?>
+                        Liên kết tài khoản đăng nhập với hồ sơ huấn luyện viên.
+                    <?php elseif ($bookingAdminPage === 'staff'): ?>
+                        Tạo tài khoản nhân viên và quản lý quyền xác nhận, hủy booking.
+                    <?php elseif ($isAdminUser): ?>
+                        Xem, lọc, xác nhận và hủy booking của hội viên.
                     <?php else: ?>
                         Staff chỉ thao tác trong phạm vi quyền Admin cấp.
                     <?php endif; ?>
@@ -60,7 +76,7 @@ $topbarTitle = 'Quản lý booking';
             <p id="adminBookingFeedback" class="booking-feedback" role="status" aria-live="polite"></p>
 
             <!-- Chỉ Admin mới thấy khu vực tạo tài khoản -->
-            <?php if ($isAdminUser): ?>
+            <?php if ($bookingAdminPage === 'trainer'): ?>
 
                 <!-- TẠO TRAINER ACCOUNT -->
                 <section class="section-block booking-management-section">
@@ -96,6 +112,7 @@ $topbarTitle = 'Quản lý booking';
                     </form>
                 </section>
 
+            <?php elseif ($bookingAdminPage === 'staff'): ?>
                 <!-- TẠO STAFF ACCOUNT -->
                 <section class="section-block booking-management-section">
                     <div class="booking-management-heading">
@@ -139,8 +156,7 @@ $topbarTitle = 'Quản lý booking';
                     </div>
                 </section>
 
-            <?php endif; ?>
-
+            <?php else: ?>
             <!-- DANH SÁCH BOOKING (tất cả admin & staff đều thấy) -->
             <section class="section-block booking-management-section">
                 <div class="booking-management-heading booking-admin-filters">
@@ -167,6 +183,7 @@ $topbarTitle = 'Quản lý booking';
                 </div>
             </section>
 
+            <?php endif; ?>
             <footer class="dashboard-footer">
                 &copy; <?= date('Y') ?> FitZone. All rights reserved.
             </footer>
@@ -178,7 +195,7 @@ $topbarTitle = 'Quản lý booking';
 </div>
 
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
-<?php include __DIR__ . '/../../layouts/booking-confirmation.php'; ?>
+<?php if ($bookingAdminPage === 'bookings') include __DIR__ . '/../../layouts/booking-confirmation.php'; ?>
 
 <!-- Data cho JS -->
 <input type="hidden" id="bookingCsrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
@@ -187,7 +204,9 @@ $topbarTitle = 'Quản lý booking';
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 <script src="../../assets/js/api-client.js"></script>
 <script src="../../assets/js/dashboard.js"></script>
+<?php if ($bookingAdminPage === 'bookings'): ?>
 <script src="../../assets/js/booking-confirmation.js"></script>
+<?php endif; ?>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const csrfToken     = document.getElementById("bookingCsrfToken").value;
@@ -253,20 +272,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
     /* ---- Load access data (admin only) ---- */
     async function loadAccessData() {
-        if (!isAdmin) return;
+        if (!isAdmin || (!trainerSelect && !staffList)) return;
         const access = await api.get("booking/admin-access.php");
-        const unlinked = (access.trainers || []).filter(t => t.member_id === null && Number(t.is_active) === 1);
-        trainerSelect.innerHTML = '<option value="">-- Chọn PT chưa có tài khoản --</option>';
-        unlinked.forEach(function (t) {
-            const opt = document.createElement("option");
-            opt.value = t.trainer_id;
-            opt.textContent = t.full_name;
-            trainerSelect.appendChild(opt);
-        });
-        if (unlinked.length === 0) {
-            trainerSelect.options[0].textContent = "Tất cả hồ sơ PT đã có tài khoản";
+        if (trainerSelect) {
+            const unlinked = (access.trainers || []).filter(t => t.member_id === null && Number(t.is_active) === 1);
+            trainerSelect.innerHTML = '<option value="">-- Chọn PT chưa có tài khoản --</option>';
+            unlinked.forEach(function (t) {
+                const opt = document.createElement("option");
+                opt.value = t.trainer_id;
+                opt.textContent = t.full_name;
+                trainerSelect.appendChild(opt);
+            });
+            if (unlinked.length === 0) {
+                trainerSelect.options[0].textContent = "Tất cả hồ sơ PT đã có tài khoản";
+            }
         }
 
+        if (!staffList) return;
         if (!access.staff || access.staff.length === 0) {
             staffList.innerHTML = FitzoneUI.empty("Chưa có tài khoản Staff.");
             return;
@@ -287,7 +309,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     /* ---- Events: Confirm / Cancel booking ---- */
-    bookingsEl.addEventListener("click", async function (event) {
+    bookingsEl?.addEventListener("click", async function (event) {
         const btn = event.target.closest("[data-action]");
         if (!btn) return;
         const action = btn.dataset.action;
@@ -311,7 +333,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (isAdmin) {
         statusFilter && statusFilter.addEventListener("change", () => loadBookings().catch(e => showFeedback(e.message, true)));
 
-        document.getElementById("trainerAccountForm").addEventListener("submit", async function (e) {
+        document.getElementById("trainerAccountForm")?.addEventListener("submit", async function (e) {
             e.preventDefault();
             if (!this.reportValidity()) return;
             try {
@@ -326,7 +348,7 @@ document.addEventListener("DOMContentLoaded", function () {
             } catch (err) { showFeedback(err.message, true); }
         });
 
-        document.getElementById("staffAccountForm").addEventListener("submit", async function (e) {
+        document.getElementById("staffAccountForm")?.addEventListener("submit", async function (e) {
             e.preventDefault();
             if (!this.reportValidity()) return;
             try {
@@ -343,7 +365,7 @@ document.addEventListener("DOMContentLoaded", function () {
             } catch (err) { showFeedback(err.message, true); }
         });
 
-        staffList.addEventListener("click", async function (event) {
+        staffList?.addEventListener("click", async function (event) {
             const btn = event.target.closest("[data-save-staff]");
             if (!btn) return;
             const staffId = btn.dataset.saveStaff;
@@ -361,7 +383,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    Promise.all([loadBookings(), loadAccessData()]).catch(e => showFeedback(e.message, true));
+    Promise.all([bookingsEl ? loadBookings() : null, loadAccessData()]).catch(e => showFeedback(e.message, true));
 });
 </script>
 </body>

@@ -13,11 +13,13 @@ require_once __DIR__ . '/../../layouts/role-guard.php';
 
 requireRole('trainer');
 
-$pageTitle   = 'Quản lý Lịch & Booking PT';
+$showWorkSchedule = $showWorkSchedule ?? false;
+$pageTitle   = $showWorkSchedule ? 'Lịch làm việc của tôi' : 'Booking hội viên';
+$topbarTitle = $pageTitle;
+$topbarLabel = 'TRAINER AREA';
 $sidebarRole = 'trainer';
-$activeNav   = 'pt-bookings';
+$activeNav   = $showWorkSchedule ? 'pt-schedule' : 'pt-bookings';
 $csrfToken   = getCsrfToken();
-$trainerName = $_SESSION['full_name'] ?? 'Huấn luyện viên';
 $extraCss    = [
     '../../assets/css/components.css',
     '../../assets/css/booking.css',
@@ -43,19 +45,21 @@ include __DIR__ . '/../../layouts/head.php';
                 <div>
                     <span class="fz-badge fz-badge--success mb-2">PERSONAL TRAINER WORKSPACE</span>
                     <h1 class="fz-page-header__title" style="color:#0f172a; margin-top:0.25rem; font-size:1.6rem; font-weight:800;">
-                        Xin chào, <?= htmlspecialchars($trainerName, ENT_QUOTES, 'UTF-8') ?>! 👋
+                        <?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?>
                     </h1>
                     <p class="fz-page-header__subtitle" style="color:#64748b; margin-bottom:0;">
-                        Quản lý khung giờ làm việc, duyệt booking của hội viên và theo dõi lịch tập luyện cá nhân.
+                        <?= $showWorkSchedule ? 'Thiết lập khung giờ và quản lý ngày nghỉ.' : 'Xử lý booking, yêu cầu đổi lịch và xem lịch sử buổi tập.' ?>
                     </p>
                 </div>
                 <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+                    <?php if ($showWorkSchedule): ?>
                     <button type="button" class="fz-btn fz-btn--primary" id="btnOpenScheduleModal">
                         ➕ Thêm ca làm việc
                     </button>
                     <button type="button" class="fz-btn fz-btn--secondary" id="btnOpenLeaveModal" style="border-color:#cbd5e1;">
                         🏖️ Đăng ký nghỉ / Khóa lịch
                     </button>
+                    <?php endif; ?>
                     <a href="earnings.php" class="fz-btn fz-btn--secondary">
                         💰 Thu nhập PT
                     </a>
@@ -63,7 +67,7 @@ include __DIR__ . '/../../layouts/head.php';
             </div>
 
             <!-- Overview 4 KPI Summary Cards -->
-            <div class="fz-summary-cards" style="margin-bottom: 1.5rem;">
+            <div class="fz-summary-cards pt-booking-summary">
                 <div class="fz-summary-card">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                         <div>
@@ -119,23 +123,27 @@ include __DIR__ . '/../../layouts/head.php';
 
             <!-- View Mode Tabs -->
             <div class="view-mode-nav">
+                <?php if ($showWorkSchedule): ?>
                 <button type="button" class="view-mode-btn active" data-tab="calendar">
                     <span>📅</span> Lịch tuần của tôi
                 </button>
-                <button type="button" class="view-mode-btn" data-tab="bookings">
+                <button type="button" class="view-mode-btn" data-tab="leaves">
+                    <span>🏖️</span> Ngày nghỉ & Khóa lịch (<span id="tabCountLeaves">0</span>)
+                </button>
+                <?php else: ?>
+                <button type="button" class="view-mode-btn active" data-tab="bookings">
                     <span>📋</span> Danh sách Booking (<span id="tabCountActiveBookings">0</span>)
                 </button>
                 <button type="button" class="view-mode-btn" data-tab="history">
                     <span>📜</span> Lịch sử buổi tập (<span id="tabCountHistory">0</span>)
                 </button>
-                <button type="button" class="view-mode-btn" data-tab="leaves">
-                    <span>🏖️</span> Ngày nghỉ & Khóa lịch (<span id="tabCountLeaves">0</span>)
-                </button>
+                <?php endif; ?>
             </div>
 
             <!-- ========================================== -->
             <!-- TAB 1: WEEKLY CALENDAR VIEW                -->
             <!-- ========================================== -->
+            <?php if ($showWorkSchedule): ?>
             <div id="tabContentCalendar" class="tab-pane active">
                 <div class="calendar-nav-bar">
                     <div class="calendar-nav-controls">
@@ -173,7 +181,8 @@ include __DIR__ . '/../../layouts/head.php';
             <!-- ========================================== -->
             <!-- TAB 2: BOOKING LIST VIEW                   -->
             <!-- ========================================== -->
-            <div id="tabContentBookings" class="tab-pane" style="display:none;">
+            <?php else: ?>
+            <div id="tabContentBookings" class="tab-pane active">
                 <div class="card-box" style="margin-bottom: 1.5rem;">
                     <div class="card-box-header" style="flex-wrap:wrap; gap:1rem;">
                         <div>
@@ -210,7 +219,6 @@ include __DIR__ . '/../../layouts/head.php';
                 <div class="card-box" style="margin-bottom: 1.5rem;">
                     <div class="card-box-header" style="flex-wrap:wrap; gap:1rem;">
                         <div>
-                            <span class="fz-badge fz-badge--neutral mb-1">SESSION ARCHIVE</span>
                             <h2 class="card-box-title">Lịch sử các buổi tập đã qua</h2>
                         </div>
                         <div style="display:flex; gap:0.5rem; align-items:center;">
@@ -235,6 +243,8 @@ include __DIR__ . '/../../layouts/head.php';
             <!-- ========================================== -->
             <!-- TAB 4: LEAVES & TIME OFF VIEW              -->
             <!-- ========================================== -->
+            <?php endif; ?>
+            <?php if ($showWorkSchedule): ?>
             <div id="tabContentLeaves" class="tab-pane" style="display:none;">
                 <div class="card-box" style="margin-bottom: 1.5rem;">
                     <div class="card-box-header">
@@ -256,6 +266,7 @@ include __DIR__ . '/../../layouts/head.php';
                 </div>
             </div>
 
+            <?php endif; ?>
             <footer class="dashboard-footer" style="text-align:center; padding:1.5rem 0; color:#94a3b8; font-size:0.85rem;">
                 © <?= date('Y') ?> FitZone Fitness Center. Nền tảng quản lý hội viên & đặt lịch Huấn luyện viên cá nhân.
             </footer>
@@ -268,6 +279,7 @@ include __DIR__ . '/../../layouts/head.php';
 <!-- ========================================== -->
 <!-- MODAL 1: THIẾT LẬP LỊCH LÀM VIỆC           -->
 <!-- ========================================== -->
+<?php if ($showWorkSchedule): ?>
 <div class="fz-modal-backdrop" id="modalSchedule">
     <div class="fz-modal-dialog">
         <div class="fz-modal-header">
@@ -403,6 +415,7 @@ include __DIR__ . '/../../layouts/head.php';
 <!-- ========================================== -->
 <!-- MODAL 3: CHI TIẾT BOOKING & HỘI VIÊN       -->
 <!-- ========================================== -->
+<?php endif; ?>
 <div class="fz-modal-backdrop" id="modalBookingDetail">
     <div class="fz-modal-dialog">
         <div class="fz-modal-header">
@@ -474,10 +487,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Initialize Minimum Date
     const todayIso = new Date().toISOString().slice(0, 10);
-    modalWorkDate.min = todayIso;
-    modalWorkDate.value = todayIso;
-    leaveDate.min = todayIso;
-    leaveDate.value = todayIso;
+    if (modalWorkDate) {
+        modalWorkDate.min = todayIso;
+        modalWorkDate.value = todayIso;
+        leaveDate.min = todayIso;
+        leaveDate.value = todayIso;
+    }
 
     // ==========================================
     // TAB NAVIGATION
@@ -502,9 +517,9 @@ document.addEventListener("DOMContentLoaded", function () {
     async function loadAllData() {
         try {
             const [schedulesRes, bookingsRes, leavesRes] = await Promise.all([
-                API.get('trainer-schedules.php').catch(() => ({ data: [] })),
+                calendarGrid ? API.get('trainer-schedules.php').catch(() => ({ data: [] })) : [],
                 API.get('trainer-bookings.php').catch(() => ({ data: [] })),
-                API.get('trainer-leaves.php').catch(() => ({ data: [] }))
+                calendarGrid ? API.get('trainer-leaves.php').catch(() => ({ data: [] })) : []
             ]);
 
             allSchedules = (schedulesRes && schedulesRes.data) ? schedulesRes.data : (Array.isArray(schedulesRes) ? schedulesRes : []);
@@ -559,16 +574,21 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById('kpiChange').textContent = changeCount;
         document.getElementById('kpiCompleted').textContent = completedCount;
 
+        const setCount = (id, count) => {
+            const element = document.getElementById(id);
+            if (element) element.textContent = count;
+        };
+
         // Tab counts
-        document.getElementById('tabCountActiveBookings').textContent = activeBookingsCount;
-        document.getElementById('tabCountHistory').textContent = historyCount;
-        document.getElementById('tabCountLeaves').textContent = allLeaves.length;
+        setCount('tabCountActiveBookings', activeBookingsCount);
+        setCount('tabCountHistory', historyCount);
+        setCount('tabCountLeaves', allLeaves.length);
 
         // Sub filter counts
-        document.getElementById('countAll').textContent = activeBookingsCount;
-        document.getElementById('countPending').textContent = pendingCount;
-        document.getElementById('countConfirmed').textContent = bookings.filter(b => b.status === 'confirmed').length;
-        document.getElementById('countChange').textContent = changeCount;
+        setCount('countAll', activeBookingsCount);
+        setCount('countPending', pendingCount);
+        setCount('countConfirmed', bookings.filter(b => b.status === 'confirmed').length);
+        setCount('countChange', changeCount);
     }
 
     // ==========================================
@@ -584,6 +604,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function renderCalendar() {
+        if (!calendarGrid) return;
         const startMonday = getStartOfWeek(new Date(), currentWeekOffset);
         const weekDays = [];
 
@@ -699,21 +720,21 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Week navigation controls
-    btnPrevWeek.addEventListener('click', () => {
+    btnPrevWeek?.addEventListener('click', () => {
         currentWeekOffset--;
         renderCalendar();
     });
-    btnCurrentWeek.addEventListener('click', () => {
+    btnCurrentWeek?.addEventListener('click', () => {
         currentWeekOffset = 0;
         renderCalendar();
     });
-    btnNextWeek.addEventListener('click', () => {
+    btnNextWeek?.addEventListener('click', () => {
         currentWeekOffset++;
         renderCalendar();
     });
 
     // Calendar item clicks
-    calendarGrid.addEventListener('click', function (e) {
+    calendarGrid?.addEventListener('click', function (e) {
         // 1. Click Add Slot on a specific day
         const addBtn = e.target.closest('[data-add-date]');
         if (addBtn) {
@@ -775,6 +796,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // 2. BOOKINGS TAB RENDERING
     // ==========================================
     function renderBookings() {
+        if (!bookingsElement) return;
         if (!bookingsElement) return;
 
         let activeList = allBookings.filter(b => ['pending', 'confirmed'].includes(b.status));
@@ -891,7 +913,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Search input
-    searchInput.addEventListener('input', (e) => {
+    searchInput?.addEventListener('input', (e) => {
         bookingSearchQuery = e.target.value;
         renderBookings();
     });
@@ -900,6 +922,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // 3. SESSION HISTORY RENDERING
     // ==========================================
     function renderHistory() {
+        if (!historyElement) return;
         if (!historyElement) return;
 
         let historyList = allBookings.filter(b => ['completed', 'cancelled', 'rejected', 'expired'].includes(b.status));
@@ -954,12 +977,13 @@ document.addEventListener("DOMContentLoaded", function () {
         }).join('');
     }
 
-    historyFilterSelect.addEventListener('change', renderHistory);
+    historyFilterSelect?.addEventListener('change', renderHistory);
 
     // ==========================================
     // 4. LEAVES RENDERING
     // ==========================================
     function renderLeaves() {
+        if (!leavesElement) return;
         if (!leavesElement) return;
 
         if (allLeaves.length === 0) {
@@ -1004,7 +1028,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Cancel Leave
-    leavesElement.addEventListener('click', async function (e) {
+    leavesElement?.addEventListener('click', async function (e) {
         const btn = e.target.closest('[data-cancel-leave]');
         if (!btn) return;
         const leaveId = btn.dataset.cancelLeave;
@@ -1048,9 +1072,9 @@ document.addEventListener("DOMContentLoaded", function () {
         modalSchedule.style.display = 'flex';
     }
 
-    document.getElementById('btnOpenScheduleModal').addEventListener('click', () => openScheduleModal());
-    document.getElementById('btnCloseScheduleModal').addEventListener('click', () => modalSchedule.style.display = 'none');
-    document.getElementById('btnCancelScheduleModal').addEventListener('click', () => modalSchedule.style.display = 'none');
+    document.getElementById('btnOpenScheduleModal')?.addEventListener('click', () => openScheduleModal());
+    document.getElementById('btnCloseScheduleModal')?.addEventListener('click', () => modalSchedule.style.display = 'none');
+    document.getElementById('btnCancelScheduleModal')?.addEventListener('click', () => modalSchedule.style.display = 'none');
 
     // Preset buttons
     document.querySelectorAll('[data-modal-preset]').forEach(btn => {
@@ -1070,7 +1094,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Toggle recurring
-    chkRecurring.addEventListener('change', () => {
+    chkRecurring?.addEventListener('change', () => {
         recurringDetails.style.display = chkRecurring.checked ? 'block' : 'none';
         if (chkRecurring.checked && modalWorkDate.value) {
             // Auto check current date day of week
@@ -1082,7 +1106,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Submit schedule form
-    formScheduleModal.addEventListener('submit', async function (e) {
+    formScheduleModal?.addEventListener('submit', async function (e) {
         e.preventDefault();
         const feedback = document.getElementById('scheduleModalFeedback');
         feedback.style.display = 'none';
@@ -1171,10 +1195,10 @@ document.addEventListener("DOMContentLoaded", function () {
         modalLeave.style.display = 'flex';
     }
 
-    document.getElementById('btnOpenLeaveModal').addEventListener('click', openLeaveModal);
-    document.getElementById('btnRegisterLeaveFromTab').addEventListener('click', openLeaveModal);
-    document.getElementById('btnCloseLeaveModal').addEventListener('click', () => modalLeave.style.display = 'none');
-    document.getElementById('btnCancelLeaveModal').addEventListener('click', () => modalLeave.style.display = 'none');
+    document.getElementById('btnOpenLeaveModal')?.addEventListener('click', openLeaveModal);
+    document.getElementById('btnRegisterLeaveFromTab')?.addEventListener('click', openLeaveModal);
+    document.getElementById('btnCloseLeaveModal')?.addEventListener('click', () => modalLeave.style.display = 'none');
+    document.getElementById('btnCancelLeaveModal')?.addEventListener('click', () => modalLeave.style.display = 'none');
 
     document.querySelectorAll('input[name="leaveScope"]').forEach(radio => {
         radio.addEventListener('change', (e) => {
@@ -1182,7 +1206,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    formLeaveModal.addEventListener('submit', async function (e) {
+    formLeaveModal?.addEventListener('submit', async function (e) {
         e.preventDefault();
         const feedback = document.getElementById('leaveModalFeedback');
         feedback.style.display = 'none';
