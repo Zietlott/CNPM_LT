@@ -54,14 +54,14 @@ class TrainerController
             ? trim($description)
             : null;
 
-        if ($fullName === '' || mb_strlen($fullName) > 100) {
+        if ($fullName === '' || mb_strlen($fullName) > 150) {
             return [
                 'success' => false,
                 'message' => 'Tên huấn luyện viên không hợp lệ.'
             ];
         }
 
-        if ($specialty === '' || mb_strlen($specialty) > 100) {
+        if ($specialty === '' || mb_strlen($specialty) > 255) {
             return [
                 'success' => false,
                 'message' => 'Chuyên môn không hợp lệ.'
@@ -75,7 +75,7 @@ class TrainerController
             ];
         }
 
-        if ($description !== null && mb_strlen($description) > 255) {
+        if ($description !== null && mb_strlen($description) > 5000) {
             return [
                 'success' => false,
                 'message' => 'Mô tả không được vượt quá 255 ký tự.'
@@ -116,13 +116,13 @@ class TrainerController
             ];
         }
 
-        // Kiểm tra PT có tồn tại trong database không.
-        $trainer = $this->trainerService->getTrainerById($trainerId);
+        // Kiểm tra PT có tồn tại trong database không (cho phép sửa cả PT đang tạm ngưng).
+        $trainer = $this->trainerService->findTrainerById($trainerId);
 
         if ($trainer === null) {
             return [
                 'success' => false,
-                'message' => 'Không tìm thấy huấn luyện viên đang hoạt động.'
+                'message' => 'Không tìm thấy huấn luyện viên.'
             ];
         }
 
@@ -130,14 +130,14 @@ class TrainerController
         $specialty = trim($specialty);
         $description = $description !== null ? trim($description) : null;
 
-        if ($fullName === '' || mb_strlen($fullName) > 100) {
+        if ($fullName === '' || mb_strlen($fullName) > 150) {
             return [
                 'success' => false,
                 'message' => 'Tên huấn luyện viên không hợp lệ.'
             ];
         }
 
-        if ($specialty === '' || mb_strlen($specialty) > 100) {
+        if ($specialty === '' || mb_strlen($specialty) > 255) {
             return [
                 'success' => false,
                 'message' => 'Chuyên môn không hợp lệ.'
@@ -151,7 +151,7 @@ class TrainerController
             ];
         }
 
-        if ($description !== null && mb_strlen($description) > 255) {
+        if ($description !== null && mb_strlen($description) > 5000) {
             return [
                 'success' => false,
                 'message' => 'Mô tả không được vượt quá 255 ký tự.'

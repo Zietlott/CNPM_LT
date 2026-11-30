@@ -12,120 +12,94 @@ if (!isMember()) {
     exit;
 }
 
-$pageTitle = 'Gói hội viên';
-$csrfToken = getCsrfToken();
+$pageTitle   = 'Gói hội viên';
+$sidebarRole = 'member';
+$activeNav   = 'membership';
+$topbarTitle = 'Gói hội viên';
+$csrfToken   = getCsrfToken();
+$extraCss    = [
+    '../../assets/css/membership.css',
+];
+
+include __DIR__ . '/../../layouts/head.php';
 ?>
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= htmlspecialchars($pageTitle) ?> | FitZone</title>
-
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="../../assets/css/dashboard.css" rel="stylesheet">
-    <link href="../../assets/css/membership.css" rel="stylesheet">
-
-    <style>
-        .payment-panel {
-            display: none;
-            margin-top: 24px;
-            padding: 24px;
-            background: #fff;
-            border: 1px solid #e5e7eb;
-            border-radius: 14px;
-        }
-        .payment-panel.visible { display: block; }
-        .payment-actions {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin-top: 18px;
-        }
-        .payment-actions button {
-            padding: 11px 18px;
-            border-radius: 8px;
-            border: 1px solid #16a34a;
-            background: #16a34a;
-            color: white;
-            font-weight: 700;
-        }
-        .payment-actions button.secondary {
-            background: white;
-            color: #dc2626;
-            border-color: #dc2626;
-        }
-        .payment-actions button:disabled {
-            opacity: .55;
-            cursor: not-allowed;
-        }
-        .payment-feedback {
-            margin-top: 15px;
-            padding: 12px;
-            border-radius: 8px;
-            display: none;
-        }
-        .payment-feedback.visible { display: block; }
-        .payment-feedback.success { background: #dcfce7; color: #166534; }
-        .payment-feedback.error { background: #fee2e2; color: #991b1b; }
-        .payment-feedback.info { background: #eff6ff; color: #1d4ed8; }
-        .history-table-wrap { overflow-x: auto; }
-        .history-table { width: 100%; border-collapse: collapse; }
-        .history-table th, .history-table td {
-            padding: 12px;
-            border-bottom: 1px solid #e5e7eb;
-            text-align: left;
-            white-space: nowrap;
-        }
-        .history-table th { background: #f9fafb; }
-        .membership-button:disabled {
-            opacity: .5;
-            cursor: not-allowed;
-        }
-        @media (max-width: 900px) {
-            .membership-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        }
-        @media (max-width: 600px) {
-            .membership-grid { grid-template-columns: 1fr; }
-        }
-    </style>
-</head>
-
-<body class="dashboard-page">
-
-<input type="hidden" id="pageCsrfToken"
-       value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+<body class="dashboard-page" style="background:#f8fafc; color:#0f172a;">
+<input type="hidden" id="pageCsrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
 <div class="dashboard-layout">
 
-    <?php
-    $sidebarRole = 'member';
-    $activeNav = 'membership';
-    include __DIR__ . '/../../layouts/sidebar.php';
-    ?>
+    <?php include __DIR__ . '/../../layouts/sidebar.php'; ?>
 
     <div class="main-area">
 
-        <header class="topbar">
-            <button type="button" class="menu-toggle" id="menuToggle"
-                    aria-label="Mở menu" aria-controls="sidebar"
-                    aria-expanded="false">☰</button>
-
-            <div class="topbar-title">
-                <span class="topbar-label">MEMBER AREA</span>
-                <h1>Gói hội viên</h1>
-            </div>
-
-            <div class="user-info">
-                <div class="user-avatar">HV</div>
-                <div class="user-text">
-                    <strong>Hội viên</strong>
-                    <span>Chào mừng bạn!</span>
-                </div>
-            </div>
-        </header>
+        <?php include __DIR__ . '/../../layouts/topbar.php'; ?>
 
         <main class="dashboard-content">
+
+            <style>
+                .payment-panel {
+                    display: none;
+                    margin-top: 24px;
+                    padding: 24px;
+                    background: #fff;
+                    border: 1px solid #e5e7eb;
+                    border-radius: 14px;
+                }
+                .payment-panel.visible { display: block; }
+                .payment-actions {
+                    display: flex;
+                    gap: 12px;
+                    flex-wrap: wrap;
+                    margin-top: 18px;
+                }
+                .payment-actions button {
+                    padding: 11px 18px;
+                    border-radius: 8px;
+                    border: 1px solid #16a34a;
+                    background: #16a34a;
+                    color: white;
+                    font-weight: 700;
+                    cursor: pointer;
+                }
+                .payment-actions button.secondary {
+                    background: white;
+                    color: #dc2626;
+                    border-color: #dc2626;
+                }
+                .payment-actions button:disabled {
+                    opacity: .55;
+                    cursor: not-allowed;
+                }
+                .payment-feedback {
+                    margin-top: 15px;
+                    padding: 12px;
+                    border-radius: 8px;
+                    display: none;
+                }
+                .payment-feedback.visible { display: block; }
+                .payment-feedback.success { background: #dcfce7; color: #166534; }
+                .payment-feedback.error { background: #fee2e2; color: #991b1b; }
+                .payment-feedback.info { background: #eff6ff; color: #1d4ed8; }
+                .history-table-wrap { overflow-x: auto; }
+                .history-table { width: 100%; border-collapse: collapse; }
+                .history-table th, .history-table td {
+                    padding: 12px;
+                    border-bottom: 1px solid #e5e7eb;
+                    text-align: left;
+                    white-space: nowrap;
+                }
+                .history-table th { background: #f9fafb; font-weight: 600; }
+                .membership-button:disabled {
+                    opacity: .5;
+                    cursor: not-allowed;
+                }
+                @media (max-width: 900px) {
+                    .membership-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                }
+                @media (max-width: 600px) {
+                    .membership-grid { grid-template-columns: 1fr; }
+                }
+            </style>
 
             <section class="page-intro">
                 <p class="banner-label">CHOOSE YOUR MEMBERSHIP</p>
@@ -193,7 +167,7 @@ $csrfToken = getCsrfToken();
             </section>
 
             <footer class="dashboard-footer">
-                © <?= date('Y') ?> FitZone. All rights reserved.
+                &copy; <?= date('Y') ?> FitZone. All rights reserved.
             </footer>
 
         </main>
@@ -202,6 +176,7 @@ $csrfToken = getCsrfToken();
 
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 <script src="../../assets/js/api-client.js"></script>
 <script src="../../assets/js/dashboard.js"></script>
 
@@ -438,7 +413,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         setBusy(true);
 
         try {
-            const result = await api.post("payment/pay-demo.php", {
+            await api.post("payment/pay-demo.php", {
                 payment_id: Number(pendingPayment.id),
                 succeed: succeed
             });
@@ -487,4 +462,3 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 </body>
 </html>
-PHP
