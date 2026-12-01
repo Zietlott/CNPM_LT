@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/common.php';
+require_once __DIR__ . '/../../helpers/permissions.php';
 
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
 if (!in_array($method, ['GET', 'POST'], true)) {
@@ -14,6 +15,9 @@ if (!in_array($method, ['GET', 'POST'], true)) {
 if ($method === 'GET') {
     if (!isAdmin() && !isStaff()) {
         bookingRequireRole('admin');
+    }
+    if (isStaff() && !hasStaffPermission('BOOKING_VIEW') && !hasStaffPermission('BOOKING_MANAGE')) {
+        bookingRespond(['success' => false, 'message' => 'Bạn không có quyền xem Booking.'], 403);
     }
     $status = $_GET['status'] ?? null;
     if ($status !== null && !is_string($status)) {

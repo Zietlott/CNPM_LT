@@ -29,7 +29,9 @@ try {
 
     // TEST 1: Member không được cập nhật
     $_SESSION = [
-        'member_id' => 2,
+        'member_id' => 7,
+        'full_name' => 'Member fixture',
+        'email' => 'member1@fitness.local',
         'role' => 'member'
     ];
 
@@ -47,6 +49,8 @@ try {
     // TEST 2: Admin được cập nhật
     $_SESSION = [
         'member_id' => 1,
+        'full_name' => 'Admin fixture',
+        'email' => 'admin@fitness.local',
         'role' => 'admin'
     ];
 

@@ -28,13 +28,15 @@ try {
 
     // TEST 1: Member không được khóa tài khoản
     $_SESSION = [
-        'member_id' => 2,
+        'member_id' => 7,
+        'full_name' => 'Member fixture',
+        'email' => 'member1@fitness.local',
         'role' => 'member'
     ];
 
     $result = $controller->updateMemberStatus(
         $memberId,
-        'locked'
+        'Locked'
     );
 
     $afterMember = $service->getMemberById($memberId);
@@ -48,33 +50,35 @@ try {
     // TEST 2: Admin được khóa tài khoản
     $_SESSION = [
         'member_id' => 1,
+        'full_name' => 'Admin fixture',
+        'email' => 'admin@fitness.local',
         'role' => 'admin'
     ];
 
     $result = $controller->updateMemberStatus(
         $memberId,
-        'locked'
+        'Locked'
     );
 
     $locked = $service->getMemberById($memberId);
 
     echo "TEST 2: ";
     echo $result['success'] === true
-        && $locked['status'] === 'locked'
+        && $locked['status'] === 'Locked'
         ? "PASS - Admin khoa thanh cong\n"
         : "FAIL - Admin khong khoa duoc\n";
 
     // TEST 3: Admin được mở khóa tài khoản
     $result = $controller->updateMemberStatus(
         $memberId,
-        'active'
+        'Active'
     );
 
     $active = $service->getMemberById($memberId);
 
     echo "TEST 3: ";
     echo $result['success'] === true
-        && $active['status'] === 'active'
+        && $active['status'] === 'Active'
         ? "PASS - Admin mo khoa thanh cong\n"
         : "FAIL - Admin khong mo khoa duoc\n";
 

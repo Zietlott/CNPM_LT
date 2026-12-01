@@ -1,4 +1,4 @@
 <?php
 
-$bookingAdminPage = 'trainer';
-require __DIR__ . '/bookings.php';
+header('Location: operations.php?section=trainer-accounts');
+exit;

@@ -125,7 +125,9 @@ class MembershipService
             throw new InvalidArgumentException('ID hội viên hoặc gói tập không hợp lệ.');
         }
 
-        $this->db->beginTransaction();
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) $this->db->beginTransaction();
+        else $this->db->exec('SAVEPOINT register_membership');
         try {
             $stmt = $this->db->prepare(
                 "SELECT id FROM users
@@ -171,10 +173,17 @@ class MembershipService
             ]);
             $membershipId = (int)$this->db->lastInsertId();
             $this->recordStatus($membershipId, null, 'PendingPayment', 'Đăng ký gói tập', $memberId);
-            $this->db->commit();
+            if ($ownsTransaction) $this->db->commit();
+            else $this->db->exec('RELEASE SAVEPOINT register_membership');
             return $membershipId;
         } catch (Throwable $error) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
+            if ($this->db->inTransaction()) {
+                if ($ownsTransaction) $this->db->rollBack();
+                else {
+                    $this->db->exec('ROLLBACK TO SAVEPOINT register_membership');
+                    $this->db->exec('RELEASE SAVEPOINT register_membership');
+                }
+            }
             throw $error;
         }
     }
@@ -272,7 +281,8 @@ class MembershipService
             $stmt->execute($params);
             $membership = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$membership) throw new InvalidArgumentException('Không tìm thấy Membership.');
-            if (!in_array($membership['status'], ['PendingPayment', 'Active'], true)) {
+            $cancellable = $manageAnyMember ? ['PendingPayment', 'Active'] : ['PendingPayment'];
+            if (!in_array($membership['status'], $cancellable, true)) {
                 throw new DomainException('Membership không ở trạng thái có thể hủy.');
             }
 
@@ -334,7 +344,7 @@ class MembershipService
              FROM memberships
              WHERE member_id = ? AND status = 'Active'
                AND start_date <= DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)
-               AND end_date >= DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)
+               AND end_date > DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)
              ORDER BY end_date DESC, id DESC LIMIT 1"
         );
         $stmt->execute([$memberId]);
@@ -381,7 +391,7 @@ class MembershipService
             $stmt = $this->db->prepare(
                 "SELECT id FROM memberships
                  WHERE member_id = ? AND status = 'Active'
-                   AND end_date < DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)
+                   AND end_date <= DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)
                  FOR UPDATE"
             );
             $stmt->execute([$memberId]);

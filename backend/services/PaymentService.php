@@ -129,8 +129,43 @@ class PaymentService
     public function getMemberPaymentHistory(int $memberId): array
     {
         if ($memberId <= 0) throw new InvalidArgumentException('Hoi vien khong hop le');
-        $stmt = $this->pdo->prepare('SELECT p.id, p.membership_id, p.booking_id, p.amount, p.status, p.transaction_code, p.paid_at, p.created_at FROM payments p WHERE p.member_id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 100');
+        $stmt = $this->pdo->prepare(
+            'SELECT p.id, p.membership_id, p.booking_id, p.amount, p.status, p.transaction_code,
+                    p.paid_at, p.created_at, r.status AS refund_status, r.amount AS refund_amount,
+                    r.reason AS refund_reason
+             FROM payments p LEFT JOIN refunds r ON r.payment_id = p.id
+             WHERE p.member_id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 100'
+        );
         $stmt->execute([$memberId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function settlePendingDemoRefunds(): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $refunds = $this->pdo->query(
+                "SELECT r.id, r.booking_id, p.member_id, r.amount
+                 FROM refunds r JOIN payments p ON p.id = r.payment_id AND p.status = 'Success'
+                 WHERE r.status = 'Pending' ORDER BY r.id LIMIT 100 FOR UPDATE"
+            )->fetchAll();
+            $settle = $this->pdo->prepare("UPDATE refunds SET status = 'Success' WHERE id = ? AND status = 'Pending'");
+            $notify = $this->pdo->prepare(
+                "INSERT INTO notifications (user_id, type, title, content, reference_id)
+                 VALUES (?, 'Refund', 'Hoàn tiền demo thành công', ?, ?)"
+            );
+            foreach ($refunds as $refund) {
+                $settle->execute([$refund['id']]);
+                $notify->execute([
+                    $refund['member_id'],
+                    'FitZone đã ghi nhận hoàn tiền mô phỏng ' . $refund['amount'] . ' ₫.',
+                    $refund['booking_id'],
+                ]);
+            }
+            $this->pdo->commit();
+        } catch (Throwable $error) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $error;
+        }
     }
 }

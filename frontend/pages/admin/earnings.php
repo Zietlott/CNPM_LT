@@ -24,7 +24,7 @@ $extraCss    = [
 
 include __DIR__ . '/../../layouts/head.php';
 ?>
-<body class="dashboard-page" style="background:#f8fafc; color:#0f172a;">
+<body class="dashboard-page">
 <div class="dashboard-layout">
 
 <?php include __DIR__ . '/../../layouts/sidebar.php'; ?>
@@ -33,20 +33,20 @@ include __DIR__ . '/../../layouts/head.php';
 
 <?php include __DIR__ . '/../../layouts/topbar.php'; ?>
 
-<main class="dashboard-content" id="mainContent" style="padding: 1.5rem 2rem;">
+<main class="dashboard-content" id="mainContent">
     <input type="hidden" id="pageCsrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
     <!-- Page Header -->
-    <div class="fz-page-header" style="background:#ffffff; padding:1.5rem; border-radius:16px; border:1px solid #e2e8f0; margin-bottom:1.5rem;">
+    <header class="fz-card fz-page-header fz-page-header--panel">
         <div>
-            <span class="fz-badge fz-badge--info mb-2">ADMINISTRATION</span>
-            <h1 class="fz-page-header__title" style="color:#0f172a; margin-top:0.25rem;">📊 Quản lý Thu nhập Huấn luyện viên</h1>
-            <p class="fz-page-header__subtitle" style="color:#64748b;">Báo cáo tổng hợp doanh thu và chi tiết thu nhập của tất cả Personal Trainer trong hệ thống</p>
+
+            <h2 class="fz-page-header__title">Quản lý Thu nhập Huấn luyện viên</h2>
+            <p class="fz-page-header__subtitle">Báo cáo tổng hợp doanh thu và chi tiết thu nhập của tất cả Personal Trainer trong hệ thống</p>
         </div>
         <button class="fz-btn fz-btn--primary" id="btnExport">
-            📥 Xuất Báo Cáo CSV
+            Xuất Báo Cáo CSV
         </button>
-    </div>
+    </header>
 
     <!-- Filter Bar -->
     <div class="fz-filter-bar" style="margin-bottom:1.5rem;">
@@ -62,7 +62,7 @@ include __DIR__ . '/../../layouts/head.php';
                    value="<?= date('Y-m') ?>" style="width:170px">
         </div>
         <button class="fz-btn fz-btn--secondary" id="btnClearFilter">Xem tất cả</button>
-        <button class="fz-btn fz-btn--primary"   id="btnApplyFilter">🔍 Lọc</button>
+        <button class="fz-btn fz-btn--primary" id="btnApplyFilter"><span class="fz-search-icon" aria-hidden="true"></span> Lọc</button>
     </div>
 
     <!-- Summary by PT -->
@@ -97,7 +97,7 @@ include __DIR__ . '/../../layouts/head.php';
 
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-<script src="../../assets/js/api-client.js"></script>
+<script src="../../assets/js/api-client.js?v=<?= substr(hash_file('sha256', __DIR__ . '/../../assets/js/api-client.js'), 0, 12) ?>"></script>
 <script src="../../assets/js/dashboard.js"></script>
 <script src="../../assets/js/components.js"></script>
 <script>
@@ -107,8 +107,8 @@ include __DIR__ . '/../../layouts/head.php';
     const API = new FitzoneAPI('../../../backend/api/');
     let allRows = [];
 
-    function fmt(n)       { return FitzoneUI.formatCurrency(n) + ' đ'; }
-    function fmtDate(dt)  { return FitzoneUI.formatDate(dt); }
+    function fmt(n)       { return FitzoneUI.formatCurrency(n); }
+    function fmtDate(dt)  { return FitzoneUI.formatDateTime(dt) || "—"; }
     function fmtDur(min)  {
         if (!min) return '—';
         const h = Math.floor(min / 60), m = min % 60;
@@ -177,7 +177,7 @@ include __DIR__ . '/../../layouts/head.php';
         }
 
         area.innerHTML = `
-        <div class="fz-table-wrapper">
+        <div class="fz-table-wrapper" role="region" tabindex="0" aria-label="Dữ liệu thu nhập">
           <table class="fz-table">
             <thead>
               <tr>
@@ -222,7 +222,7 @@ include __DIR__ . '/../../layouts/head.php';
             const start = (curPage - 1) * pageSize;
             const slice = rows.slice(start, start + pageSize);
             area.innerHTML = `
-            <div class="fz-table-wrapper">
+            <div class="fz-table-wrapper" role="region" tabindex="0" aria-label="Dữ liệu thu nhập">
               <table class="fz-table" id="detailTable">
                 <thead>
                   <tr>

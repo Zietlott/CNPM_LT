@@ -76,13 +76,27 @@ $experienceYears = filter_var(
     FILTER_VALIDATE_INT
 );
 $description = $input['description'] ?? null;
+$account = $input['account'] ?? null;
+
+if ($account !== null && !isAdmin()) {
+    http_response_code(403);
+    echo json_encode([
+        'success' => false,
+        'message' => 'Chỉ Admin được cấp tài khoản đăng nhập cho PT.'
+    ], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 if (
     !is_string($fullName) ||
     !is_string($specialty) ||
     $experienceYears === false ||
     !array_key_exists('experience_years', $input) ||
-    ($description !== null && !is_string($description))
+    ($description !== null && !is_string($description)) ||
+    ($account !== null && (!is_array($account)
+        || !is_string($account['email'] ?? null)
+        || !is_string($account['phone'] ?? null)
+        || !is_string($account['password'] ?? null)))
 ) {
     http_response_code(400);
 
@@ -100,13 +114,20 @@ try {
         $fullName,
         $specialty,
         (int) $experienceYears,
-        $description
+        $description,
+        $account
     );
 
     http_response_code($result['success'] ? 201 : 400);
 
     echo json_encode($result, JSON_UNESCAPED_UNICODE);
 
+} catch (BookingException $e) {
+    http_response_code($e->httpStatus);
+    echo json_encode([
+        'success' => false,
+        'message' => $e->getMessage()
+    ], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $e) {
     error_log($e->getMessage());
 

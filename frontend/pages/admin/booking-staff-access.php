@@ -1,4 +1,4 @@
 <?php
 
-$bookingAdminPage = 'staff';
-require __DIR__ . '/bookings.php';
+header('Location: operations.php?section=accounts');
+exit;

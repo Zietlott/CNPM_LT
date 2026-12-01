@@ -1,0 +1,114 @@
+.legal-page {
+    background: #f4f7f5;
+    min-height: 100vh;
+}
+
+.legal-header {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+}
+
+.legal-bar,
+.legal-main {
+    width: min(100% - 40px, 1060px);
+    margin-inline: auto;
+}
+
+.legal-bar,
+.legal-bar nav,
+.legal-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.legal-bar {
+    justify-content: space-between;
+    min-height: 68px;
+}
+
+.legal-bar a {
+    text-decoration: none;
+    font-weight: 700;
+}
+
+.legal-bar nav > a:not(.fz-btn) { color: #334155; }
+
+.legal-brand {
+    color: #0f172a;
+    font-size: 1.125rem;
+}
+
+.legal-main {
+    max-width: 830px;
+    padding-block: clamp(28px, 6vw, 64px);
+}
+
+.legal-documents {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.legal-documents a {
+    color: #334155;
+    line-height: 1.4;
+    text-decoration: none;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    font-size: .875rem;
+    font-weight: 700;
+}
+
+.legal-documents a[aria-current="page"] {
+    background: #dcfce7;
+    border-color: #bbf7d0;
+    color: #166534;
+}
+
+.legal-main h1 {
+    margin: 20px 0 24px;
+    color: #0f172a;
+    font-size: clamp(1.9rem, 4.3vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -.035em;
+}
+
+.legal-article {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #fff;
+}
+
+.legal-documents a:hover {
+    background: #f0fdf4;
+}
+
+.legal-article {
+    padding-inline: clamp(18px, 4vw, 40px);
+}
+
+.legal-article section {
+    padding-block: clamp(18px, 3vw, 30px);
+    scroll-margin-top: 16px;
+}
+
+.legal-article section + section { border-top: 1px solid var(--border); }
+
+.legal-article section:target h2 { color: #166534; }
+
+.legal-article h2 {
+    margin: 0 0 10px;
+    color: #0f172a;
+    font-size: 1.125rem;
+    font-weight: 800;
+}
+.legal-article p {
+    max-width: 68ch;
+    margin: 0;
+    color: #475569;
+    line-height: 1.75;
+}
+

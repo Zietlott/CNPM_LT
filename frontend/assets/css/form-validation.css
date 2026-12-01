@@ -1,0 +1,15 @@
+.fz-field-error {
+    display: block;
+    margin-top: .25rem;
+    color: #b42318;
+    font-size: .8125rem;
+    line-height: 1.4;
+}
+
+.fz-field-error:empty {
+    display: none;
+}
+
+form [aria-invalid="true"] {
+    border-color: #b42318;
+}

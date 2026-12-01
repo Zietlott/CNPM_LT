@@ -110,7 +110,14 @@ body.dashboard-page {
     gap: 6px;
     min-height: 0;
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd9d0 transparent;
+    overscroll-behavior: contain;
 }
+
+.sidebar-nav::-webkit-scrollbar { width: 6px; }
+.sidebar-nav::-webkit-scrollbar-thumb { background: #cbd9d0; border-radius: 999px; }
+.sidebar-nav::-webkit-scrollbar-thumb:hover { background: #9ab2a3; }
 
 .nav-item {
     display: flex;
@@ -133,6 +140,42 @@ body.dashboard-page {
     background: #dcfce7;
     color: #15803d;
     font-weight: 700;
+}
+
+.sidebar-group > summary {
+    cursor: pointer;
+    list-style: none;
+}
+
+.sidebar-group > summary::-webkit-details-marker { display: none; }
+
+.sidebar-group > summary.group-active {
+    color: #166534;
+    font-weight: 750;
+}
+
+.sidebar-chevron {
+    width: 7px;
+    height: 7px;
+    margin: 0 3px 0 auto;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+}
+
+.sidebar-group[open] .sidebar-chevron { transform: rotate(225deg); }
+
+.sidebar-group-links {
+    display: grid;
+    gap: 3px;
+    margin: 2px 0 5px 23px;
+    padding-left: 10px;
+    border-left: 1px solid #dce5df;
+}
+
+.sidebar-group-links .nav-item {
+    padding: 8px 10px;
+    font-size: .8125rem;
 }
 
 .nav-icon {
@@ -350,6 +393,30 @@ body.dashboard-page {
     border: 1px solid var(--border);
     border-radius: 30px;
     white-space: nowrap;
+}
+
+.topbar a.user-profile-badge,
+.topbar a.user-profile-badge:hover,
+.topbar a.user-profile-badge:focus-visible,
+.topbar a.user-profile-badge:visited {
+    text-decoration: none;
+}
+
+.topbar .user-profile-name {
+    overflow: hidden;
+    max-width: clamp(90px, 16vw, 190px);
+    text-overflow: ellipsis;
+}
+
+a.user-profile-badge:hover,
+a.user-profile-badge[aria-current="page"] {
+    border-color: #86efac;
+    background: #f0fdf4;
+}
+
+a.user-profile-badge:focus-visible {
+    outline: 2px solid #15803d;
+    outline-offset: 3px;
 }
 
 .user-profile-avatar,

@@ -11,6 +11,21 @@
 
 $pageTitle = $pageTitle ?? 'FitZone';
 $extraCss  = $extraCss  ?? [];
+if (!function_exists('fitzoneAssetUrl')) {
+    function fitzoneAssetUrl(string $path): string {
+        $relativePath = parse_url($path, PHP_URL_PATH);
+        if (is_string($relativePath) && str_starts_with($relativePath, '../../assets/')) {
+            $file = __DIR__ . '/../assets/' . substr($relativePath, strlen('../../assets/'));
+            if (is_file($file)) {
+                return $relativePath . '?v=' . substr(hash_file('sha256', $file), 0, 12);
+            }
+        }
+        return $path;
+    }
+}
+$styles = ['../../assets/css/dashboard.css', '../../assets/css/components.css', '../../assets/css/form-validation.css',
+    ...$extraCss, '../../assets/css/theme.css'];
+$styles = array_unique(array_map('fitzoneAssetUrl', $styles));
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -35,14 +50,8 @@ $extraCss  = $extraCss  ?? [];
         rel="stylesheet"
     >
 
-    <!-- Base dashboard stylesheet -->
-    <link href="../../assets/css/dashboard.css" rel="stylesheet">
-
-    <!-- Shared UI component library -->
-    <link href="../../assets/css/components.css" rel="stylesheet">
-
-    <!-- Page-specific stylesheets -->
-    <?php foreach ($extraCss as $cssPath): ?>
+    <?php foreach ($styles as $cssPath): ?>
         <link href="<?= htmlspecialchars($cssPath, ENT_QUOTES, 'UTF-8') ?>" rel="stylesheet">
     <?php endforeach; ?>
+    <script src="<?= fitzoneAssetUrl('../../assets/js/form-validation.js') ?>" defer></script>
 </head>

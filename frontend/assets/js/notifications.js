@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded', function () {
         e.stopPropagation();
         const isOpen = dropdown.style.display === 'block';
         dropdown.style.display = isOpen ? 'none' : 'block';
+        btn.setAttribute('aria-expanded', String(!isOpen));
         if (!isOpen) {
             fetchNotifications();
         }
@@ -32,7 +33,15 @@ document.addEventListener('DOMContentLoaded', function () {
     document.addEventListener('click', function (e) {
         if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
             dropdown.style.display = 'none';
+            btn.setAttribute('aria-expanded', 'false');
         }
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || dropdown.style.display !== 'block') return;
+        dropdown.style.display = 'none';
+        btn.setAttribute('aria-expanded', 'false');
+        btn.focus();
     });
 
     // Mark all as read

@@ -80,7 +80,7 @@ try {
     echo "TEST 3: ";
     echo $current !== null
         && (int) $current['membership_id'] === $newMembershipId
-        && $current['status'] === 'active'
+        && $current['status'] === 'Active'
         ? "PASS - Lay dung goi active\n"
         : "FAIL - Khong lay dung goi active\n";
 

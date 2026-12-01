@@ -7,15 +7,14 @@ const confirmBookingAction = (() => {
     const reason = document.getElementById("bookingConfirmationReason");
     const submit = form.querySelector('button[type="submit"]');
 
-    reason.addEventListener("input", () => reason.setCustomValidity(""));
     dialog.querySelectorAll("[data-dismiss-confirmation]").forEach((button) => {
         button.addEventListener("click", () => dialog.close());
     });
     form.addEventListener("submit", (event) => {
         event.preventDefault();
         if (reason.required && !reason.value.trim()) {
-            reason.setCustomValidity("Vui lòng nhập lý do.");
-            reason.reportValidity();
+            FormErrors.show(reason, "Vui lòng nhập lý do.");
+            reason.focus();
             return;
         }
         dialog.close("confirmed");
@@ -28,7 +27,7 @@ const confirmBookingAction = (() => {
         submit.textContent = action;
         submit.classList.toggle("booking-dialog-danger", danger);
         reason.value = "";
-        reason.setCustomValidity("");
+        FormErrors.clear(reason);
         reasonField.hidden = !requireReason;
         reason.disabled = !requireReason;
         reason.required = requireReason;

@@ -25,7 +25,8 @@ try {
     $updated = $service->updateMember(
         $memberId,
         'Nguyen Van Test Update',
-        '0999999888'
+        '0999999888',
+        1
     );
 
     $after = $service->getMemberById($memberId);

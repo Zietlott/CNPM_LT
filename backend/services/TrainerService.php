@@ -105,7 +105,8 @@ class TrainerService
         string $fullName,
         string $specialty,
         int $experienceYears,
-        ?string $description = null
+        ?string $description = null,
+        ?array $account = null
     ): int {
         $this->db->beginTransaction();
         try {
@@ -119,6 +120,15 @@ class TrainerService
                  VALUES (?, ?, ?, ?, NULL, 'Approved')"
             );
             $profile->execute([$trainerId, $specialty, $experienceYears, $description]);
+            if ($account !== null) {
+                require_once __DIR__ . '/BookingService.php';
+                (new BookingService($this->db))->createTrainerAccount(
+                    $trainerId,
+                    $account['email'],
+                    $account['phone'],
+                    $account['password']
+                );
+            }
             $this->db->commit();
             return $trainerId;
         } catch (Throwable $e) {
@@ -142,10 +152,28 @@ class TrainerService
         return $stmt->execute([$fullName, $specialty, $experienceYears, $description, $trainerId]);
     }
 
-    public function updateTrainerStatus(int $trainerId, bool $isActive): bool
+    public function updateTrainerStatus(int $trainerId, bool $isActive, bool $archive = false): bool
     {
-        $stmt = $this->db->prepare("UPDATE pt_profiles SET accepting_bookings = ? WHERE user_id = ?");
-        return $stmt->execute([(int) $isActive, $trainerId]);
+        $stmt = $this->db->prepare(
+            "UPDATE pt_profiles SET accepting_bookings = ?,
+                approval_status = CASE WHEN ? = 1 THEN 'Archived'
+                    WHEN ? = 1 AND approval_status = 'Archived' THEN 'Approved'
+                    ELSE approval_status END
+             WHERE user_id = ?"
+        );
+        return $stmt->execute([(int) ($isActive && !$archive), (int) $archive, (int) $isActive, $trainerId]);
+    }
+
+    public function setTrainerAccountLocked(int $trainerId, bool $locked): bool
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE users u JOIN pt_profiles p ON p.user_id = u.id
+             SET u.status = ?
+             WHERE u.id = ? AND u.role = 'PT' AND u.status = ?
+               AND p.approval_status <> 'Archived'"
+        );
+        $stmt->execute([$locked ? 'Locked' : 'Active', $trainerId, $locked ? 'Active' : 'Locked']);
+        return $stmt->rowCount() === 1;
     }
 
     public function findTrainerById(int $trainerId): ?array

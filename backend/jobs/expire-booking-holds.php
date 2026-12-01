@@ -6,7 +6,11 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once __DIR__ . '/../services/BookingService.php';
+require_once __DIR__ . '/../services/PaymentService.php';
 
 $service = new BookingService();
 $service->cancelInvalidFutureBookings();
 $service->expireHolds();
+if (getenv('APP_ENV') === 'local' && getenv('PAYMENT_DEMO_ENABLED') === '1') {
+    (new PaymentService())->settlePendingDemoRefunds();
+}

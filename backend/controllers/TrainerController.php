@@ -46,7 +46,8 @@ class TrainerController
         string $fullName,
         string $specialty,
         int $experienceYears,
-        ?string $description = null
+        ?string $description = null,
+        ?array $account = null
     ): array {
         $fullName = trim($fullName);
         $specialty = trim($specialty);
@@ -86,7 +87,8 @@ class TrainerController
             $fullName,
             $specialty,
             $experienceYears,
-            $description
+            $description,
+            $account
         );
 
         return [
@@ -177,7 +179,8 @@ class TrainerController
 
     public function updateTrainerStatus(
         int $trainerId,
-        bool $isActive
+        bool $isActive,
+        bool $archive = false
     ): array {
         if ($trainerId <= 0) {
             return [
@@ -198,7 +201,8 @@ class TrainerController
 
         $updated = $this->trainerService->updateTrainerStatus(
             $trainerId,
-            $isActive
+            $isActive,
+            $archive
         );
 
         return [

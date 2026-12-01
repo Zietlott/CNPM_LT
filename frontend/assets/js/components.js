@@ -37,6 +37,7 @@ const FitzoneToast = (() => {
         const c = getContainer();
         const toast = document.createElement('div');
         toast.className = `fz-toast fz-toast--${type}`;
+        toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
         toast.innerHTML = `
             <span class="fz-toast__icon" aria-hidden="true">${ICONS[type] ?? 'ℹ️'}</span>
             <span class="fz-toast__body">${FitzoneUI.escape(message)}</span>
@@ -52,7 +53,7 @@ const FitzoneToast = (() => {
     }
 
     function dismiss(toast) {
-        if (!toast || !toast.parentNode) return;
+        if (!toast || !toast.parentNode || toast.classList.contains('hiding')) return;
         toast.classList.add('hiding');
         toast.addEventListener('animationend', () => toast.remove(), { once: true });
     }

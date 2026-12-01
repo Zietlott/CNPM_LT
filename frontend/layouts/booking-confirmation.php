@@ -1,6 +1,6 @@
 <dialog id="bookingConfirmation" class="booking-dialog"
         aria-labelledby="bookingConfirmationTitle" aria-describedby="bookingConfirmationMessage">
-    <form>
+    <form novalidate>
         <div class="booking-dialog-heading">
             <h2 id="bookingConfirmationTitle"></h2>
             <button type="button" class="booking-dialog-close" data-dismiss-confirmation aria-label="Đóng">×</button>

@@ -15,7 +15,8 @@ class AuthService
         string $fullName,
         string $email,
         string $phone,
-        string $password
+        string $password,
+        ?int $actorId = null
     ): array {
 
         // Xóa khoảng trắng thừa
@@ -35,19 +36,21 @@ class AuthService
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return [
                 'success' => false,
+                'field' => 'email',
                 'message' => 'Email không hợp lệ.'
             ];
         }
 
-        if (strlen($password) < 8) {
+        if (strlen($password) < 8 || strlen($password) > 72) {
             return [
                 'success' => false,
-                'message' => 'Mật khẩu phải có ít nhất 8 ký tự.'
+                'field' => 'password',
+                'message' => 'Mật khẩu phải dài từ 8 đến 72 byte.'
             ];
         }
 
         // Kiểm tra email hoặc số điện thoại đã tồn tại
-        $sql = "SELECT id FROM users
+        $sql = "SELECT email FROM users
                 WHERE email = :email OR phone = :phone
                 LIMIT 1";
 
@@ -57,10 +60,12 @@ class AuthService
             'phone' => $phone
         ]);
 
-        if ($stmt->fetch()) {
+        if ($existing = $stmt->fetch()) {
+            $field = strcasecmp($existing['email'], $email) === 0 ? 'email' : 'phone';
             return [
                 'success' => false,
-                'message' => 'Email hoặc số điện thoại đã được sử dụng.'
+                'field' => $field,
+                'message' => $field === 'email' ? 'Email đã được sử dụng.' : 'Số điện thoại đã được sử dụng.'
             ];
         }
 
@@ -90,6 +95,12 @@ class AuthService
             $memberId = (int) $this->db->lastInsertId();
             $profile = $this->db->prepare('INSERT INTO member_profiles (user_id) VALUES (?)');
             $profile->execute([$memberId]);
+            if ($actorId !== null) {
+                $this->db->prepare(
+                    "INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, new_value)
+                     VALUES (?, 'MEMBER_CREATED', 'User', ?, ?)"
+                )->execute([$actorId, $memberId, json_encode(['email' => $email, 'role' => 'Member'])]);
+            }
             $this->db->commit();
 
             return [

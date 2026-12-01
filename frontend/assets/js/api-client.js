@@ -119,38 +119,63 @@ const FitzoneUI = {
         }[ch]));
     },
 
+    tableAction(icon, label, attributes, { tone = "neutral", showLabel = false } = {}) {
+        const paths = {
+            detail: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>',
+            edit: '<path d="m15 5 4 4M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15l-1 5Z"/>',
+            confirm: '<path d="m5 12 4 4L19 6"/>',
+            cancel: '<path d="m6 6 12 12M18 6 6 18"/>',
+            lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
+            unlock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2m-3.5 10v2"/>',
+            archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
+            restore: '<path d="M4 11a8 8 0 1 1 1.8 6M4 5v6h6"/>',
+            stop: '<circle cx="12" cy="12" r="8"/><path d="M7 17 17 7"/>',
+        };
+        const text = this.escape(label);
+        const data = Object.entries(attributes).map(([key, value]) => `data-${key}="${this.escape(value)}"`).join(" ");
+        return `<button type="button" class="fit-table-action fit-table-action--${this.escape(tone)}"
+            aria-label="${text}" title="${text}" ${data}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[icon] || ""}</svg>
+            ${showLabel ? `<span>${text}</span>` : ""}
+        </button>`;
+    },
+
     /* ---- Format ngày tiếng Việt ---- */
     formatDate(value) {
-        if (!value) return "";
-        return new Intl.DateTimeFormat("vi-VN").format(
-            new Date(value + "T00:00:00")
-        );
+        const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|[ T])/.exec(value || "");
+        return match ? `${match[3]}-${match[2]}-${match[1]}` : "";
+    },
+
+    formatTime(value) {
+        const match = /^(\d{2}:\d{2})(?::(\d{2}))?(?:$|[.Z+-])/.exec(value || "");
+        return match ? `${match[1]}:${match[2] || "00"}` : "";
     },
 
     /* ---- Format ngày + giờ ---- */
     formatDateTime(value) {
-        if (!value) return "";
-        return new Intl.DateTimeFormat("vi-VN", {
-            day: "2-digit", month: "2-digit", year: "numeric",
-            hour: "2-digit", minute: "2-digit",
-        }).format(new Date(value));
+        const date = this.formatDate(value);
+        const time = this.formatTime(String(value || "").slice(11));
+        return [date, time].filter(Boolean).join(" ");
     },
 
     /* ---- Format tiền VNĐ ---- */
     formatCurrency(amount) {
         return new Intl.NumberFormat("vi-VN", {
-            style: "currency", currency: "VND",
+            style: "currency", currency: "VND", maximumFractionDigits: 2,
         }).format(amount ?? 0);
     },
 
     /* ---- Nhãn trạng thái booking ---- */
     bookingStatusLabel(status) {
         const labels = {
+            awaitingpayment: "Chờ thanh toán",
             pending:   "Chờ xác nhận",
             confirmed: "Đã xác nhận",
             rejected:  "Đã từ chối",
             cancelled: "Đã hủy",
             completed: "Đã hoàn thành",
+            expired:   "Hết hạn giữ chỗ",
         };
         return labels[status] ?? "Không xác định";
     },

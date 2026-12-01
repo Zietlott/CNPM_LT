@@ -21,14 +21,14 @@ $sidebarRole = 'trainer';
 $activeNav   = $showWorkSchedule ? 'pt-schedule' : 'pt-bookings';
 $csrfToken   = getCsrfToken();
 $extraCss    = [
-    '../../assets/css/components.css',
+    '../../assets/css/components.css?v=' . substr(hash_file('sha256', __DIR__ . '/../../assets/css/components.css'), 0, 12),
     '../../assets/css/booking.css',
-    '../../assets/css/pt-calendar.css',
+    '../../assets/css/pt-calendar.css?v=' . substr(hash_file('sha256', __DIR__ . '/../../assets/css/pt-calendar.css'), 0, 12),
 ];
 
 include __DIR__ . '/../../layouts/head.php';
 ?>
-<body class="dashboard-page" style="background:#f8fafc; color:#0f172a;">
+<body class="dashboard-page">
 <div class="dashboard-layout">
 
     <?php include __DIR__ . '/../../layouts/sidebar.php'; ?>
@@ -37,87 +37,54 @@ include __DIR__ . '/../../layouts/head.php';
 
         <?php include __DIR__ . '/../../layouts/topbar.php'; ?>
 
-        <main class="dashboard-content" id="mainContent" style="padding: 1.5rem 2rem;">
+        <main class="dashboard-content" id="mainContent">
             <input type="hidden" id="pageCsrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
             <!-- Page Intro & Header -->
-            <div class="fz-page-header" style="background:#ffffff; padding:1.5rem; border-radius:16px; border:1px solid #e2e8f0; margin-bottom:1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+            <header class="fz-card fz-page-header fz-page-header--panel">
                 <div>
-                    <span class="fz-badge fz-badge--success mb-2">PERSONAL TRAINER WORKSPACE</span>
-                    <h1 class="fz-page-header__title" style="color:#0f172a; margin-top:0.25rem; font-size:1.6rem; font-weight:800;">
-                        <?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?>
-                    </h1>
-                    <p class="fz-page-header__subtitle" style="color:#64748b; margin-bottom:0;">
+
+                    <h2 class="fz-page-header__title"><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?>
+                    </h2>
+                    <p class="fz-page-header__subtitle">
                         <?= $showWorkSchedule ? 'Thiết lập khung giờ và quản lý ngày nghỉ.' : 'Xử lý booking, yêu cầu đổi lịch và xem lịch sử buổi tập.' ?>
                     </p>
                 </div>
-                <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+                <div class="fz-page-header__actions">
                     <?php if ($showWorkSchedule): ?>
                     <button type="button" class="fz-btn fz-btn--primary" id="btnOpenScheduleModal">
-                        ➕ Thêm ca làm việc
+                        Thêm ca làm việc
                     </button>
                     <button type="button" class="fz-btn fz-btn--secondary" id="btnOpenLeaveModal" style="border-color:#cbd5e1;">
                         🏖️ Đăng ký nghỉ / Khóa lịch
                     </button>
                     <?php endif; ?>
                     <a href="earnings.php" class="fz-btn fz-btn--secondary">
-                        💰 Thu nhập PT
+                        Thu nhập PT
                     </a>
                 </div>
-            </div>
+            </header>
 
-            <!-- Overview 4 KPI Summary Cards -->
             <div class="fz-summary-cards pt-booking-summary">
-                <div class="fz-summary-card">
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                        <div>
-                            <div class="fz-summary-card__label">Lịch tập hôm nay</div>
-                            <div class="fz-summary-card__value" id="kpiToday" style="color:#0f172a;">0</div>
-                            <div class="fz-summary-card__sub" id="kpiTodaySub">Không có ca tập nào</div>
-                        </div>
-                        <div style="background:#e0f2fe; width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4rem;">
-                            📅
-                        </div>
-                    </div>
+                <div class="fz-summary-card pt-summary-today">
+                    <div class="fz-summary-card__label">Lịch tập hôm nay</div>
+                    <div class="fz-summary-card__value" id="kpiToday">0</div>
+                    <div class="fz-summary-card__sub" id="kpiTodaySub">Không có ca tập nào</div>
                 </div>
-
-                <div class="fz-summary-card">
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                        <div>
-                            <div class="fz-summary-card__label">Chờ bạn xác nhận</div>
-                            <div class="fz-summary-card__value" id="kpiPending" style="color:#d97706;">0</div>
-                            <div class="fz-summary-card__sub">Booking hội viên gửi</div>
-                        </div>
-                        <div style="background:#fef3c7; width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4rem;">
-                            ⏳
-                        </div>
-                    </div>
+                <div class="fz-summary-card pt-summary-pending">
+                    <div class="fz-summary-card__label">Chờ bạn xác nhận</div>
+                    <div class="fz-summary-card__value" id="kpiPending">0</div>
+                    <div class="fz-summary-card__sub">Booking hội viên gửi</div>
                 </div>
-
-                <div class="fz-summary-card">
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                        <div>
-                            <div class="fz-summary-card__label">Yêu cầu đổi lịch</div>
-                            <div class="fz-summary-card__value" id="kpiChange" style="color:#2563eb;">0</div>
-                            <div class="fz-summary-card__sub">Cần bạn duyệt lại</div>
-                        </div>
-                        <div style="background:#dbeafe; width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4rem;">
-                            🔄
-                        </div>
-                    </div>
+                <div class="fz-summary-card pt-summary-change">
+                    <div class="fz-summary-card__label">Yêu cầu đổi lịch</div>
+                    <div class="fz-summary-card__value" id="kpiChange">0</div>
+                    <div class="fz-summary-card__sub">Cần bạn xem xét</div>
                 </div>
-
-                <div class="fz-summary-card">
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                        <div>
-                            <div class="fz-summary-card__label">Buổi tập hoàn thành</div>
-                            <div class="fz-summary-card__value fz-summary-card__value--accent" id="kpiCompleted" style="color:#16a34a;">0</div>
-                            <div class="fz-summary-card__sub">Đã ghi nhận thu nhập</div>
-                        </div>
-                        <div style="background:#dcfce7; width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.4rem;">
-                            🎯
-                        </div>
-                    </div>
+                <div class="fz-summary-card pt-summary-completed">
+                    <div class="fz-summary-card__label">Buổi tập hoàn thành</div>
+                    <div class="fz-summary-card__value fz-summary-card__value--accent" id="kpiCompleted">0</div>
+                    <div class="fz-summary-card__sub">Đã ghi nhận thu nhập</div>
                 </div>
             </div>
 
@@ -189,8 +156,9 @@ include __DIR__ . '/../../layouts/head.php';
                             <span class="fz-badge fz-badge--neutral mb-1">BOOKING MANAGEMENT</span>
                             <h2 class="card-box-title">Quản lý Booking của Hội viên</h2>
                         </div>
-                        <div style="min-width: 260px;">
-                            <input type="text" id="bookingSearchInput" class="fz-form-control" placeholder="🔍 Tìm theo tên, số điện thoại..." style="padding:0.45rem 0.85rem; font-size:0.875rem;">
+                        <div class="pt-booking-search">
+                            <button type="button" id="bookingSearchButton" class="fz-btn fz-btn--secondary" aria-label="Tìm hội viên" title="Tìm hội viên"><span class="fz-search-icon" aria-hidden="true"></span></button>
+                            <input type="search" id="bookingSearchInput" class="fz-form-control" aria-label="Tìm hội viên theo tên hoặc số điện thoại" placeholder="Tên hoặc số điện thoại">
                         </div>
                     </div>
 
@@ -286,7 +254,7 @@ include __DIR__ . '/../../layouts/head.php';
             <h3 class="fz-modal-title" id="modalScheduleTitle">➕ Thiết lập khung giờ làm việc</h3>
             <button type="button" class="btn-close" id="btnCloseScheduleModal" aria-label="Đóng"></button>
         </div>
-        <form id="formScheduleModal">
+        <form novalidate id="formScheduleModal">
             <div class="fz-modal-body">
                 <input type="hidden" id="modalScheduleId">
 
@@ -363,7 +331,7 @@ include __DIR__ . '/../../layouts/head.php';
             <h3 class="fz-modal-title">🏖️ Đăng ký nghỉ / Khóa lịch</h3>
             <button type="button" class="btn-close" id="btnCloseLeaveModal" aria-label="Đóng"></button>
         </div>
-        <form id="formLeaveModal">
+        <form novalidate id="formLeaveModal">
             <div class="fz-modal-body">
                 <p style="font-size:0.85rem; color:#64748b; margin-bottom:1rem;">
                     Khi đăng ký nghỉ, các khung giờ còn trống trong ngày sẽ được tự động khóa lại để hội viên không thể đặt lịch.
@@ -439,7 +407,7 @@ include __DIR__ . '/../../layouts/head.php';
 document.addEventListener("DOMContentLoaded", function () {
     'use strict';
 
-    const API = new FitzoneAPI('../../../backend/api/booking/');
+    const API = new FitzoneAPI('../../../backend/api/booking/', document.getElementById('pageCsrfToken').value);
 
     // DOM Elements
     const calendarGrid = document.getElementById("calendarWeekGrid");
@@ -654,7 +622,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 const isConfirmed = booking.status === 'confirmed';
                 const isPending = booking.status === 'pending';
                 const cardClass = isConfirmed ? 'confirmed' : (isPending ? 'pending' : 'cal-card');
-                const badgeLabel = isConfirmed ? 'Đã xác nhận' : (isPending ? 'Chờ xác nhận' : booking.status);
+                const badgeLabel = FitzoneUI.bookingStatusLabel(booking.status);
 
                 cardsHtml += `
                     <div class="cal-card ${cardClass}" data-click-booking="${booking.booking_id}">
@@ -822,7 +790,6 @@ document.addEventListener("DOMContentLoaded", function () {
         if (activeList.length === 0) {
             bookingsElement.innerHTML = `
                 <div class="fz-empty-state" style="border:1px dashed #e2e8f0; padding:2.5rem 1rem;">
-                    <div class="fz-empty-state__icon">🔍</div>
                     <div class="fz-empty-state__title">Không có booking nào</div>
                     <div class="fz-empty-state__text">Hiện không có lịch tập nào khớp với bộ lọc của bạn.</div>
                 </div>`;
@@ -832,7 +799,9 @@ document.addEventListener("DOMContentLoaded", function () {
         bookingsElement.innerHTML = activeList.map(booking => {
             const actions = [];
 
-            if (booking.status === 'pending') {
+            if (booking.pending_change_request_id) {
+                actions.push(renderChangeActions(booking));
+            } else if (booking.status === 'pending') {
                 actions.push(`
                     <button type="button" class="fz-btn fz-btn--primary fz-btn--sm" data-action="confirm" data-booking-id="${booking.booking_id}">
                         ✅ Xác nhận
@@ -843,11 +812,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 `);
             }
 
-            if (booking.status === 'confirmed') {
-                actions.push(`
+            if (!booking.pending_change_request_id && booking.status === 'confirmed') {
+                if (Number(booking.can_complete) === 1) actions.push(`
                     <button type="button" class="fz-btn fz-btn--primary fz-btn--sm" data-action="complete" data-booking-id="${booking.booking_id}">
                         🎯 Hoàn thành
                     </button>
+                `);
+                if (Number(booking.can_cancel) === 1) actions.push(`
                     <button type="button" class="fz-btn fz-btn--secondary fz-btn--sm" style="color:#ef4444; border-color:#fca5a5;" data-action="cancel" data-booking-id="${booking.booking_id}">
                         🚫 Hủy lịch
                     </button>
@@ -880,14 +851,13 @@ document.addEventListener("DOMContentLoaded", function () {
                             <h3 style="margin:0; font-size:1.05rem; font-weight:700; color:#0f172a;">
                                 ${FitzoneUI.escape(booking.member_name)}
                             </h3>
-                            ${FitzoneUI.statusBadge(booking.status)}
+                            ${FitzoneUI.statusBadge(booking.status, FitzoneUI.bookingStatusLabel(booking.status))}
                             ${booking.member_phone ? `<a href="tel:${FitzoneUI.escape(booking.member_phone)}" style="font-size:0.85rem; color:#2563eb; text-decoration:none; font-weight:600;">📞 ${FitzoneUI.escape(booking.member_phone)}</a>` : ''}
                         </div>
 
                         <div style="color:#475569; font-size:0.875rem; line-height:1.6; margin-top:0.3rem;">
                             📅 Ngày tập: <strong style="color:#0f172a;">${FitzoneUI.formatDate(booking.work_date)}</strong> ·
                             ⏰ Giờ tập: <strong style="color:#0f172a;">${booking.start_time.slice(0, 5)} - ${booking.end_time.slice(0, 5)}</strong>
-                            · Gói tập: <span style="font-weight:600; color:#0f172a;">${FitzoneUI.escape(booking.package_name || 'Gói PT')}</span>
                         </div>
 
                         ${booking.note ? `<div style="background:#f8fafc; border-left:3px solid #cbd5e1; padding:0.4rem 0.75rem; border-radius:4px; margin-top:0.4rem; font-size:0.825rem; color:#475569;"><strong>Ghi chú:</strong> ${FitzoneUI.escape(booking.note)}</div>` : ''}
@@ -917,10 +887,22 @@ document.addEventListener("DOMContentLoaded", function () {
         bookingSearchQuery = e.target.value;
         renderBookings();
     });
+    document.getElementById('bookingSearchButton')?.addEventListener('click', () => {
+        bookingSearchQuery = searchInput.value;
+        renderBookings();
+    });
 
     // ==========================================
     // 3. SESSION HISTORY RENDERING
     // ==========================================
+    function renderChangeActions(booking) {
+        const ids = `data-booking-id="${Number(booking.booking_id)}" data-request-id="${Number(booking.pending_change_request_id)}"`;
+        return `
+            <button type="button" class="fz-btn fz-btn--primary fz-btn--sm" data-change-action="approve" ${ids}>Duyệt đổi lịch</button>
+            <button type="button" class="fz-btn fz-btn--danger fz-btn--sm" data-change-action="reject" ${ids}>Từ chối đổi lịch</button>
+        `;
+    }
+
     function renderHistory() {
         if (!historyElement) return;
         if (!historyElement) return;
@@ -957,8 +939,8 @@ document.addEventListener("DOMContentLoaded", function () {
                         <div>
                             <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
                                 <strong style="color:#0f172a; font-size:1rem;">${FitzoneUI.escape(booking.member_name)}</strong>
-                                ${FitzoneUI.statusBadge(booking.status)}
-                                ${booking.fee_snapshot && Number(booking.fee_snapshot) > 0 ? `<span class="fz-badge fz-badge--success" style="font-size:0.75rem;">+${FitzoneUI.formatCurrency(booking.fee_snapshot)} đ</span>` : ''}
+                                ${FitzoneUI.statusBadge(booking.status, booking.status === 'expired' ? 'Hết hạn giữ chỗ' : FitzoneUI.bookingStatusLabel(booking.status))}
+                                ${booking.fee_snapshot && Number(booking.fee_snapshot) > 0 ? `<span class="fz-badge fz-badge--success" style="font-size:0.75rem;">+${FitzoneUI.formatCurrency(booking.fee_snapshot)}</span>` : ''}
                             </div>
                             <div style="color:#64748b; font-size:0.85rem; margin-top:2px;">
                                 📅 ${FitzoneUI.formatDate(booking.work_date)} (${booking.start_time.slice(0, 5)} - ${booking.end_time.slice(0, 5)})
@@ -1117,10 +1099,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Validations
         if (endTime <= startTime) {
-            feedback.style.display = 'block';
-            feedback.style.background = '#fee2e2';
-            feedback.style.color = '#991b1b';
-            feedback.textContent = 'Giờ kết thúc phải lớn hơn giờ bắt đầu.';
+            FormErrors.show(modalEndTime, 'Giờ kết thúc phải lớn hơn giờ bắt đầu.');
+            modalEndTime.focus();
             return;
         }
 
@@ -1133,10 +1113,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 // Generate batch slots
                 const selectedDays = Array.from(document.querySelectorAll('input[name="recurDay"]:checked')).map(cb => parseInt(cb.value));
                 if (selectedDays.length === 0) {
-                    feedback.style.display = 'block';
-                    feedback.style.background = '#fee2e2';
-                    feedback.style.color = '#991b1b';
-                    feedback.textContent = 'Vui lòng chọn ít nhất một thứ trong tuần để lặp lại.';
+                    const day = formScheduleModal.querySelector('[name="recurDay"]');
+                    FormErrors.show(day, 'Vui lòng chọn ít nhất một thứ trong tuần để lặp lại.');
+                    day.focus();
                     document.getElementById('btnSaveScheduleModal').disabled = false;
                     return;
                 }
@@ -1175,10 +1154,7 @@ document.addEventListener("DOMContentLoaded", function () {
             modalSchedule.style.display = 'none';
             await loadAllData();
         } catch (err) {
-            feedback.style.display = 'block';
-            feedback.style.background = '#fee2e2';
-            feedback.style.color = '#991b1b';
-            feedback.textContent = err.message || 'Lỗi khi lưu khung giờ.';
+            FormErrors.summary(formScheduleModal, err.message || 'Lỗi khi lưu khung giờ.');
         } finally {
             document.getElementById('btnSaveScheduleModal').disabled = false;
         }
@@ -1220,11 +1196,15 @@ document.addEventListener("DOMContentLoaded", function () {
         if (isPartial) {
             payload.start_time = leaveStartTime.value;
             payload.end_time = leaveEndTime.value;
+            if (!payload.start_time || !payload.end_time) {
+                const field = !payload.start_time ? leaveStartTime : leaveEndTime;
+                FormErrors.show(field, 'Vui lòng chọn giờ.');
+                field.focus();
+                return;
+            }
             if (payload.end_time <= payload.start_time) {
-                feedback.style.display = 'block';
-                feedback.style.background = '#fee2e2';
-                feedback.style.color = '#991b1b';
-                feedback.textContent = 'Giờ kết thúc phải lớn hơn giờ bắt đầu.';
+                FormErrors.show(leaveEndTime, 'Giờ kết thúc phải lớn hơn giờ bắt đầu.');
+                leaveEndTime.focus();
                 return;
             }
         }
@@ -1236,10 +1216,7 @@ document.addEventListener("DOMContentLoaded", function () {
             modalLeave.style.display = 'none';
             await loadAllData();
         } catch (err) {
-            feedback.style.display = 'block';
-            feedback.style.background = '#fee2e2';
-            feedback.style.color = '#991b1b';
-            feedback.textContent = err.message || 'Lỗi khi đăng ký nghỉ.';
+            FormErrors.summary(formLeaveModal, err.message || 'Lỗi khi đăng ký nghỉ.');
         } finally {
             document.getElementById('btnSaveLeaveModal').disabled = false;
         }
@@ -1256,7 +1233,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 </div>
                 <div>
                     <h4 style="margin:0; font-size:1.15rem; font-weight:800; color:#0f172a;">${FitzoneUI.escape(b.member_name)}</h4>
-                    <div style="margin-top:2px;">${FitzoneUI.statusBadge(b.status)}</div>
+                    <div style="margin-top:2px;">${FitzoneUI.statusBadge(b.status, b.status === 'expired' ? 'Hết hạn giữ chỗ' : FitzoneUI.bookingStatusLabel(b.status))}</div>
                 </div>
             </div>
 
@@ -1278,14 +1255,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 <span class="detail-label">Khung giờ:</span>
                 <span class="detail-val" style="color:#16a34a;">${b.start_time.slice(0, 5)} - ${b.end_time.slice(0, 5)} ${b.duration_minutes ? `(${b.duration_minutes} phút)` : ''}</span>
             </div>
-            <div class="detail-row">
-                <span class="detail-label">Gói tập:</span>
-                <span class="detail-val">${FitzoneUI.escape(b.package_name || 'Gói PT tiêu chuẩn')}</span>
-            </div>
             ${b.fee_snapshot ? `
             <div class="detail-row">
                 <span class="detail-label">Thu nhập dự kiến:</span>
-                <span class="detail-val" style="color:#16a34a; font-size:1rem;">${FitzoneUI.formatCurrency(b.fee_snapshot)} đ</span>
+                <span class="detail-val" style="color:#16a34a; font-size:1rem;">${FitzoneUI.formatCurrency(b.fee_snapshot)}</span>
             </div>` : ''}
 
             ${b.note ? `
@@ -1309,20 +1282,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div style="color:#92400e; font-size:0.825rem; margin-top:2px;">
                     Lý do: <em>"${FitzoneUI.escape(b.change_request_reason || 'Không có')}"</em>
                 </div>
-                <div style="display:flex; gap:8px; margin-top:10px;">
-                    <button type="button" class="fz-btn fz-btn--primary fz-btn--sm" data-change-action="approve" data-booking-id="${b.booking_id}" data-request-id="${b.pending_change_request_id}">
-                        ✅ Chấp nhận đổi lịch
-                    </button>
-                    <button type="button" class="fz-btn fz-btn--danger fz-btn--sm" data-change-action="reject" data-booking-id="${b.booking_id}" data-request-id="${b.pending_change_request_id}">
-                        ❌ Từ chối đổi lịch
-                    </button>
-                </div>
             </div>` : ''}
         `;
 
         // Render Action Buttons
         const btns = [];
-        if (b.status === 'pending') {
+        if (b.pending_change_request_id) {
+            btns.push(renderChangeActions(b));
+        } else if (b.status === 'pending') {
             btns.push(`
                 <button type="button" class="fz-btn fz-btn--primary" data-action="confirm" data-booking-id="${b.booking_id}">
                     ✅ Xác nhận booking
@@ -1332,10 +1299,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 </button>
             `);
         } else if (b.status === 'confirmed') {
-            btns.push(`
+            if (Number(b.can_complete) === 1) btns.push(`
                 <button type="button" class="fz-btn fz-btn--primary" data-action="complete" data-booking-id="${b.booking_id}">
                     🎯 Đánh dấu hoàn thành
                 </button>
+            `);
+            if (Number(b.can_cancel) === 1) btns.push(`
                 <button type="button" class="fz-btn fz-btn--danger" data-action="cancel" data-booking-id="${b.booking_id}">
                     🚫 Hủy lịch tập
                 </button>
@@ -1402,7 +1371,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     action: action,
                     reason: reason
                 });
-                FitzoneToast.show(action === 'approve' ? "Đã duyệt đổi lịch thành công! 🔄" : "Đã từ chối yêu cầu đổi lịch.", "success");
+                FitzoneToast.show(action === 'approve' ? "Đã duyệt đổi lịch." : "Đã từ chối yêu cầu đổi lịch.", "success", 1600)
+                    .classList.add("fz-toast--compact");
                 modalBookingDetail.style.display = 'none';
                 await loadAllData();
             } catch (err) {

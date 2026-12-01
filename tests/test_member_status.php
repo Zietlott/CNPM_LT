@@ -21,20 +21,20 @@ try {
     }
 
     // TEST 1: Khóa tài khoản
-    $service->updateMemberStatus($memberId, 'locked');
+    $service->updateMemberStatus($memberId, 'Locked', 1);
     $locked = $service->getMemberById($memberId);
 
     echo "TEST 1: ";
-    echo $locked !== null && $locked['status'] === 'locked'
+    echo $locked !== null && $locked['status'] === 'Locked'
         ? "PASS - Khoa tai khoan thanh cong\n"
         : "FAIL - Khoa tai khoan\n";
 
     // TEST 2: Mở khóa tài khoản
-    $service->updateMemberStatus($memberId, 'active');
+    $service->updateMemberStatus($memberId, 'Active', 1);
     $active = $service->getMemberById($memberId);
 
     echo "TEST 2: ";
-    echo $active !== null && $active['status'] === 'active'
+    echo $active !== null && $active['status'] === 'Active'
         ? "PASS - Mo khoa tai khoan thanh cong\n"
         : "FAIL - Mo khoa tai khoan\n";
 
@@ -42,7 +42,7 @@ try {
     $invalidRejected = false;
 
     try {
-        $service->updateMemberStatus($memberId, 'deleted');
+        $service->updateMemberStatus($memberId, 'Deleted', 1);
     } catch (InvalidArgumentException $e) {
         $invalidRejected = true;
     }

@@ -22,12 +22,12 @@ $topbarLabel = $isAdminUser ? 'ADMIN AREA' : 'STAFF AREA';
 $topbarTitle = 'Quản lý Huấn luyện viên';
 $csrfToken   = getCsrfToken();
 $extraCss    = [
-    '../../assets/css/admin-saas.css',
+    '../../assets/css/admin-saas.css?v=' . substr(hash_file('sha256', __DIR__ . '/../../assets/css/admin-saas.css'), 0, 12),
 ];
 
 include __DIR__ . '/../../layouts/head.php';
 ?>
-<body class="dashboard-page" style="background:#f8fafc; color:#0f172a;">
+<body class="dashboard-page">
 <input type="hidden" id="pageCsrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
 <div class="dashboard-layout">
@@ -38,7 +38,7 @@ include __DIR__ . '/../../layouts/head.php';
 
         <?php include __DIR__ . '/../../layouts/topbar.php'; ?>
 
-        <main class="dashboard-content" style="padding: 1.75rem 2rem;">
+        <main class="dashboard-content">
 
             <style>
                 :root {
@@ -88,23 +88,20 @@ include __DIR__ . '/../../layouts/head.php';
             </style>
 
             <!-- PAGE HERO HEADER -->
-            <div class="saas-page-header">
+            <header class="fz-card fz-page-header fz-page-header--panel">
                 <div>
-                    <span class="saas-page-header__tag">TRAINER OPERATIONS</span>
-                    <h1 class="saas-page-header__title">Quản lý Huấn luyện viên (PT)</h1>
-                    <p class="saas-page-header__subtitle">
+
+                    <h2 class="fz-page-header__title">Quản lý Huấn luyện viên (PT)</h2>
+                    <p class="fz-page-header__subtitle">
                         Thêm mới hồ sơ PT, cập nhật chuyên môn, kinh nghiệm và kiểm soát trạng thái nhận lịch của từng huấn luyện viên.
                     </p>
                 </div>
-                <div class="saas-page-header__actions">
-                    <button type="button" class="saas-btn saas-btn--secondary" id="btnRefreshTrainers">
-                        🔄 Làm mới
-                    </button>
-                    <button type="button" class="saas-btn saas-btn--primary" id="btnOpenAddTrainer">
-                        ➕ Thêm Huấn luyện viên
+                <div class="fz-page-header__actions">
+                    <button type="button" class="fz-btn fz-btn--primary" id="btnOpenAddTrainer">
+                        Thêm Huấn luyện viên
                     </button>
                 </div>
-            </div>
+            </header>
 
             <!-- KPI STAT CARDS -->
             <div class="saas-kpi-grid">
@@ -128,7 +125,7 @@ include __DIR__ . '/../../layouts/head.php';
 
                 <div class="saas-kpi-card">
                     <div>
-                        <div class="saas-kpi-label">Tạm ngưng</div>
+                        <div class="saas-kpi-label">Tài khoản đã khóa</div>
                         <div class="saas-kpi-value" id="kpiInactiveTrainers" style="color:#d97706;">0</div>
                         <div class="saas-kpi-sub">Đang tắt nhận lịch mới</div>
                     </div>
@@ -162,27 +159,27 @@ include __DIR__ . '/../../layouts/head.php';
                     <div class="saas-filter-group" id="trainerFilterGroup">
                         <button type="button" class="saas-pill-btn active" data-filter="all">Tất cả</button>
                         <button type="button" class="saas-pill-btn" data-filter="active">Đang hoạt động</button>
-                        <button type="button" class="saas-pill-btn" data-filter="inactive">Tạm ngưng</button>
+                        <button type="button" class="saas-pill-btn" data-filter="inactive">Đã khóa</button>
                     </div>
 
                     <div class="saas-search-wrap">
-                        <span class="saas-search-icon">🔍</span>
+                        <span class="saas-search-icon fz-search-icon" aria-hidden="true"></span>
                         <input type="text" id="trainerSearchInput" class="saas-search-input" placeholder="Tìm theo tên PT, chuyên môn, email...">
                     </div>
                 </div>
 
                 <!-- TABLE -->
-                <div class="saas-table-wrap">
-                    <table class="saas-table">
+                <div class="saas-table-wrap saas-table-scroll" role="region" tabindex="0" aria-label="Danh sách huấn luyện viên">
+                    <table class="saas-table fit-directory-table fit-trainer-table">
                         <thead>
                             <tr>
-                                <th style="width:75px;">Mã PT</th>
+                                <th>Mã PT</th>
                                 <th>Huấn luyện viên</th>
+                                <th>Liên hệ</th>
                                 <th>Chuyên môn</th>
                                 <th>Kinh nghiệm</th>
-                                <th>Mô tả</th>
                                 <th>Trạng thái</th>
-                                <th style="text-align:right;">Thao tác</th>
+                                <th class="table-action-cell">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody id="trainerTableBody">
@@ -208,42 +205,53 @@ include __DIR__ . '/../../layouts/head.php';
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
 <!-- MODAL: THÊM / SỬA HUẤN LUYỆN VIÊN -->
-<div class="modal fade" id="trainerFormModal" tabindex="-1" aria-labelledby="trainerFormModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content" style="border-radius:16px; border:1px solid #e2e8f0; overflow:hidden;">
-            <div class="modal-header" style="background:#f8fafc; border-bottom:1px solid #e2e8f0; padding:16px 22px;">
-                <h5 class="modal-title" id="trainerFormModalLabel" style="font-weight:800; font-size:1.1rem; color:#0f172a;">
-                    ➕ Thêm Huấn luyện viên mới
-                </h5>
+<div class="modal admin-form-modal" id="trainerFormModal" tabindex="-1" aria-labelledby="trainerFormModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form novalidate id="trainerForm" class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="trainerFormModalLabel">Thêm huấn luyện viên</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
-            <form id="trainerForm">
-                <div class="modal-body" style="padding:22px;">
-                    <input type="hidden" id="formTrainerId">
-                    <div class="mb-3">
-                        <label for="trainerFullName" class="saas-form-label">Họ và tên <span style="color:#ef4444;">*</span></label>
-                        <input type="text" id="trainerFullName" class="saas-form-control" required maxlength="150" placeholder="Ví dụ: Nguyễn Minh Anh">
-                    </div>
-                    <div class="mb-3">
-                        <label for="trainerSpecialty" class="saas-form-label">Chuyên môn <span style="color:#ef4444;">*</span></label>
-                        <input type="text" id="trainerSpecialty" class="saas-form-control" required maxlength="255" placeholder="Ví dụ: Tăng cơ, Strength Training, Yoga...">
-                    </div>
-                    <div class="mb-3">
-                        <label for="trainerExperience" class="saas-form-label">Số năm kinh nghiệm <span style="color:#ef4444;">*</span></label>
-                        <input type="number" id="trainerExperience" class="saas-form-control" required min="0" max="60" value="1">
-                    </div>
-                    <div class="mb-1">
-                        <label for="trainerDescription" class="saas-form-label">Giới thiệu / Mô tả</label>
-                        <textarea id="trainerDescription" class="saas-form-control" rows="3" maxlength="1000" placeholder="Mô tả kinh nghiệm, chứng chỉ hoặc thế mạnh huấn luyện..."></textarea>
-                    </div>
-                    <div id="trainerModalError" class="saas-feedback error" style="margin-top:12px; margin-bottom:0;"></div>
+            <div class="modal-body trainer-form-grid" data-form-errors>
+                <input type="hidden" id="formTrainerId">
+                <div class="trainer-form-wide">
+                    <label for="trainerFullName" class="saas-form-label">Họ và tên <span class="admin-form-required" aria-hidden="true">*</span></label>
+                    <input type="text" id="trainerFullName" class="saas-form-control" required maxlength="150" placeholder="Ví dụ: Nguyễn Minh Anh">
                 </div>
-                <div class="modal-footer" style="background:#f8fafc; border-top:1px solid #e2e8f0; padding:12px 22px;">
-                    <button type="button" class="saas-btn saas-btn--secondary" data-bs-dismiss="modal">Hủy</button>
-                    <button type="submit" class="saas-btn saas-btn--primary" id="btnSaveTrainer">💾 Lưu hồ sơ PT</button>
+                <?php if ($isAdminUser): ?>
+                    <div data-trainer-create-field>
+                        <label for="trainerNewEmail" class="saas-form-label">Email đăng nhập <span class="admin-form-required" aria-hidden="true">*</span></label>
+                        <input type="email" name="email" id="trainerNewEmail" class="saas-form-control" placeholder="pt@example.com" maxlength="255" required>
+                    </div>
+                    <div data-trainer-create-field>
+                        <label for="trainerNewPhone" class="saas-form-label">Số điện thoại <span class="admin-form-required" aria-hidden="true">*</span></label>
+                        <input type="tel" name="phone" id="trainerNewPhone" class="saas-form-control" placeholder="0901234567" maxlength="20" required>
+                    </div>
+                <?php endif; ?>
+                <div>
+                    <label for="trainerSpecialty" class="saas-form-label">Chuyên môn <span class="admin-form-required" aria-hidden="true">*</span></label>
+                    <input type="text" id="trainerSpecialty" class="saas-form-control" required maxlength="255" placeholder="Ví dụ: Tăng cơ, Yoga">
                 </div>
-            </form>
-        </div>
+                <?php if ($isAdminUser): ?>
+                    <div class="trainer-form-wide" data-trainer-create-field>
+                        <label for="trainerNewPassword" class="saas-form-label">Mật khẩu khởi tạo <span class="admin-form-required" aria-hidden="true">*</span></label>
+                        <input type="password" name="password" id="trainerNewPassword" class="saas-form-control" placeholder="Tối thiểu 8 ký tự" minlength="8" maxlength="72" autocomplete="new-password" required>
+                    </div>
+                <?php endif; ?>
+                <div class="trainer-form-wide">
+                    <label for="trainerExperience" class="saas-form-label">Số năm kinh nghiệm <span class="admin-form-required" aria-hidden="true">*</span></label>
+                    <input type="number" id="trainerExperience" class="saas-form-control" required min="0" max="60" value="1">
+                </div>
+                <div>
+                    <label for="trainerDescription" class="saas-form-label">Giới thiệu / Mô tả</label>
+                    <textarea id="trainerDescription" class="saas-form-control" rows="3" maxlength="1000" placeholder="Mô tả kinh nghiệm, chứng chỉ hoặc thế mạnh huấn luyện..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="fz-btn fz-btn--secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="submit" class="fz-btn fz-btn--primary" id="btnSaveTrainer">Lưu hồ sơ PT</button>
+            </div>
+        </form>
     </div>
 </div>
 
@@ -283,7 +291,7 @@ include __DIR__ . '/../../layouts/head.php';
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
-<script src="../../assets/js/api-client.js"></script>
+<script src="../../assets/js/api-client.js?v=<?= substr(hash_file('sha256', __DIR__ . '/../../assets/js/api-client.js'), 0, 12) ?>"></script>
 <script src="../../assets/js/dashboard.js"></script>
 
 <script>
@@ -299,6 +307,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const searchInput = document.getElementById("trainerSearchInput");
 
     const formModal = new bootstrap.Modal(document.getElementById("trainerFormModal"));
+    const trainerForm = document.getElementById("trainerForm");
+    const createAccountInputs = trainerForm.querySelectorAll("[data-trainer-create-field] input");
+    document.getElementById("trainerFormModal").addEventListener("hidden.bs.modal", () => trainerForm.reset());
     const detailModal = new bootstrap.Modal(document.getElementById("trainerDetailModal"));
     const statusModal = new bootstrap.Modal(document.getElementById("trainerStatusModal"));
 
@@ -325,7 +336,7 @@ document.addEventListener("DOMContentLoaded", () => {
         trainers.forEach(t => {
             const isActive = Number(t.is_active) === 1;
             if (isActive) activeCount++;
-            else inactiveCount++;
+            if (t.user_status === "Locked") inactiveCount++;
             totalExp += Number(t.experience_years || 0);
         });
 
@@ -343,7 +354,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (currentFilter === "active") {
             list = list.filter(t => Number(t.is_active) === 1);
         } else if (currentFilter === "inactive") {
-            list = list.filter(t => Number(t.is_active) !== 1);
+            list = list.filter(t => t.user_status === "Locked");
         }
 
         if (searchTerm !== "") {
@@ -376,11 +387,18 @@ document.addEventListener("DOMContentLoaded", () => {
             const isActive = Number(t.is_active) === 1;
             const initial = (t.initials || (t.full_name || "PT").trim().charAt(0)).toUpperCase();
             const badgeClass = isActive ? "saas-badge--completed" : "saas-badge--pending";
-            const badgeLabel = isActive ? "Đang hoạt động" : "Tạm ngưng";
-
-            const toggleBtn = isActive
-                ? `<button type="button" class="saas-btn saas-btn--danger saas-btn--sm" data-action="toggle-status" data-id="${t.trainer_id}" data-next="0" title="Tạm ngưng nhận lịch">⏸️ Ngưng</button>`
-                : `<button type="button" class="saas-btn saas-btn--primary saas-btn--sm" data-action="toggle-status" data-id="${t.trainer_id}" data-next="1" title="Kích hoạt lại">▶️ Mở lại</button>`;
+            const archived = t.approval_status === "Archived";
+            const badgeLabel = trainerStatusLabel(t);
+            const locked = t.user_status === "Locked";
+            const next = archived ? "restore" : locked ? "unlock" : "lock";
+            const action = (icon, label, attributes, tone) => FitzoneUI.tableAction(icon, label,
+                { id: t.trainer_id, ...attributes }, { tone });
+            const toggleBtn = ["Active", "Locked"].includes(t.user_status)
+                ? action(next, archived ? "Khôi phục hồ sơ" : locked ? "Mở khóa tài khoản" : "Khóa tài khoản",
+                    { action: "toggle-status", next }, next === "lock" ? "danger" : "primary")
+                : "";
+            const name = FitzoneUI.escape(t.full_name);
+            const email = FitzoneUI.escape(t.email || "—");
 
             return `
                 <tr>
@@ -389,24 +407,20 @@ document.addEventListener("DOMContentLoaded", () => {
                         <div class="person-cell">
                             <div class="person-avatar person-avatar--trainer">${FitzoneUI.escape(initial)}</div>
                             <div class="person-info">
-                                <span class="person-name">${FitzoneUI.escape(t.full_name)}</span>
-                                <span class="person-sub">${t.email ? FitzoneUI.escape(t.email) : (t.phone ? FitzoneUI.escape(t.phone) : 'Chưa liên kết email')}</span>
+                                <span class="person-name" title="${name}">${name}</span>
                             </div>
                         </div>
                     </td>
-                    <td><span style="font-weight:600; color:#0f172a;">${FitzoneUI.escape(t.specialty || "Đa chuyên môn")}</span></td>
+                    <td class="fit-contact"><span title="${email}">${email}</span>${t.phone ? `<small>${FitzoneUI.escape(t.phone)}</small>` : ""}</td>
+                    <td><span class="fit-table-truncate" title="${FitzoneUI.escape(t.specialty || "—")}">${FitzoneUI.escape(t.specialty || "—")}</span></td>
                     <td><strong>${Number(t.experience_years || 0)}</strong> năm</td>
-                    <td>
-                        <div style="max-width:240px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#64748b; font-size:0.825rem;" title="${FitzoneUI.escape(t.description || "")}">
-                            ${FitzoneUI.escape(t.description || "—")}
-                        </div>
-                    </td>
                     <td><span class="saas-badge ${badgeClass}">● ${badgeLabel}</span></td>
-                    <td style="text-align:right;">
-                        <div style="display:inline-flex; gap:6px; align-items:center;">
-                            <button type="button" class="saas-btn saas-btn--secondary saas-btn--sm" data-action="detail" data-id="${t.trainer_id}" title="Xem chi tiết">👁️</button>
-                            <button type="button" class="saas-btn saas-btn--secondary saas-btn--sm" data-action="edit" data-id="${t.trainer_id}" title="Chỉnh sửa">✏️ Sửa</button>
+                    <td class="table-action-cell">
+                        <div class="fit-table-actions">
+                            ${action("detail", "Xem chi tiết", { action: "detail" })}
+                            ${action("edit", "Sửa hồ sơ PT", { action: "edit" })}
                             ${toggleBtn}
+                            ${!archived ? action("archive", "Lưu trữ hồ sơ", { action: "toggle-status", next: "archive" }, "danger") : ""}
                         </div>
                     </td>
                 </tr>
@@ -431,12 +445,18 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    function prepareTrainerForm(creating) {
+        trainerForm.reset();
+        createAccountInputs.forEach(input => {
+            input.disabled = input.parentElement.hidden = !creating;
+        });
+    }
+
     function openAddModal() {
-        document.getElementById("trainerForm").reset();
+        prepareTrainerForm(true);
         document.getElementById("formTrainerId").value = "";
         document.getElementById("trainerExperience").value = "1";
-        document.getElementById("trainerFormModalLabel").textContent = "➕ Thêm Huấn luyện viên mới";
-        document.getElementById("trainerModalError").classList.remove("visible");
+        document.getElementById("trainerFormModalLabel").textContent = "Thêm huấn luyện viên";
         formModal.show();
     }
 
@@ -444,13 +464,13 @@ document.addEventListener("DOMContentLoaded", () => {
         const t = allTrainers.find(x => String(x.trainer_id) === String(trainerId));
         if (!t) return;
 
+        prepareTrainerForm(false);
         document.getElementById("formTrainerId").value = t.trainer_id;
         document.getElementById("trainerFullName").value = t.full_name || "";
         document.getElementById("trainerSpecialty").value = t.specialty || "";
         document.getElementById("trainerExperience").value = Number(t.experience_years || 0);
         document.getElementById("trainerDescription").value = t.description || "";
-        document.getElementById("trainerFormModalLabel").textContent = `✏️ Cập nhật PT #${t.trainer_id}`;
-        document.getElementById("trainerModalError").classList.remove("visible");
+        document.getElementById("trainerFormModalLabel").textContent = `Cập nhật PT #${t.trainer_id}`;
         formModal.show();
     }
 
@@ -468,7 +488,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 <div>
                     <h4 style="margin:0; font-weight:800; color:#0f172a; font-size:1.15rem;">${FitzoneUI.escape(t.full_name)}</h4>
                     <span class="saas-badge ${isActive ? "saas-badge--completed" : "saas-badge--pending"}" style="margin-top:4px;">
-                        ● ${isActive ? "Đang hoạt động" : "Tạm ngưng"}
+                        ● ${trainerStatusLabel(t)}
                     </span>
                 </div>
             </div>
@@ -489,6 +509,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     <span style="color:#64748b;">Số điện thoại</span>
                     <strong>${FitzoneUI.escape(t.phone || "Chưa có")}</strong>
                 </div>
+                <div style="display:flex; justify-content:space-between; padding:8px 12px; background:#f8fafc; border-radius:8px;">
+                    <span style="color:#64748b;">Ngày tham gia</span>
+                    <strong>${FitzoneUI.formatDateTime(t.created_at) || "—"}</strong>
+                </div>
                 <div style="padding:10px 12px; background:#f8fafc; border-radius:8px;">
                     <div style="color:#64748b; font-size:0.8rem; font-weight:700; margin-bottom:4px;">GIỚI THIỆU / MÔ TẢ</div>
                     <div style="color:#0f172a; line-height:1.5;">${FitzoneUI.escape(t.description || "Chưa có mô tả chi tiết.")}</div>
@@ -498,11 +522,10 @@ document.addEventListener("DOMContentLoaded", () => {
         detailModal.show();
     }
 
-    document.getElementById("trainerForm").addEventListener("submit", async (e) => {
+    trainerForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        const errBox = document.getElementById("trainerModalError");
         const saveBtn = document.getElementById("btnSaveTrainer");
-        errBox.classList.remove("visible");
+        if (saveBtn.disabled) return;
 
         const trainerId = document.getElementById("formTrainerId").value;
         const fullName = document.getElementById("trainerFullName").value.trim();
@@ -511,56 +534,58 @@ document.addEventListener("DOMContentLoaded", () => {
         const description = document.getElementById("trainerDescription").value.trim();
 
         if (!fullName || !specialty || Number.isNaN(experienceYears) || experienceYears < 0) {
-            errBox.textContent = "Vui lòng nhập đầy đủ họ tên, chuyên môn và số năm kinh nghiệm hợp lệ.";
-            errBox.classList.add("visible");
+            const id = !fullName ? "trainerFullName" : !specialty ? "trainerSpecialty" : "trainerExperience";
+            const field = document.getElementById(id);
+            FormErrors.show(field, "Vui lòng điền thông tin hợp lệ.");
+            field.focus();
             return;
         }
 
         try {
             saveBtn.disabled = true;
-            let res;
+            const fields = { full_name: fullName, specialty, experience_years: experienceYears, description: description || null };
             if (trainerId) {
-                res = await api.post("trainer/update-trainer.php", {
-                    trainer_id: Number(trainerId),
-                    full_name: fullName,
-                    specialty: specialty,
-                    experience_years: experienceYears,
-                    description: description || null
-                });
+                await api.post("trainer/update-trainer.php", { trainer_id: Number(trainerId), ...fields });
             } else {
-                res = await api.post("trainer/create-trainer.php", {
-                    full_name: fullName,
-                    specialty: specialty,
-                    experience_years: experienceYears,
-                    description: description || null
-                });
+                if (createAccountInputs.length) fields.account = Object.fromEntries(new FormData(trainerForm));
+                await api.post("trainer/create-trainer.php", fields);
             }
             formModal.hide();
-            showNotice(res.message || "Lưu hồ sơ huấn luyện viên thành công.");
+            showNotice(trainerId ? "Đã cập nhật thông tin huấn luyện viên." : "Đã thêm huấn luyện viên.");
             await loadTrainers();
         } catch (err) {
-            errBox.textContent = err.message || "Không thể lưu thông tin huấn luyện viên.";
-            errBox.classList.add("visible");
+            FormErrors.summary(trainerForm, err.message || "Không thể lưu thông tin huấn luyện viên.");
         } finally {
             saveBtn.disabled = false;
         }
     });
 
+    function trainerStatusLabel(trainer) {
+        if (trainer.approval_status === "Archived") return "Đã lưu trữ";
+        if (trainer.user_status === "Locked") return "Đã khóa";
+        if (trainer.user_status === "Disabled") return "Đã vô hiệu hóa";
+        return Number(trainer.is_active) === 1 ? "Đang hoạt động" : "Chưa nhận lịch";
+    }
+
     function openStatusConfirm(trainerId, nextActive) {
         const t = allTrainers.find(x => String(x.trainer_id) === String(trainerId));
         if (!t) return;
 
-        pendingStatusAction = { trainerId: Number(trainerId), isActive: Number(nextActive) };
-        const isDeactivating = Number(nextActive) === 0;
+        const archive = nextActive === "archive";
+        const lock = nextActive === "lock";
+        const restore = nextActive === "restore";
+        const label = archive ? "Lưu trữ hồ sơ PT" : restore ? "Khôi phục hồ sơ PT" : lock ? "Khóa tài khoản" : "Mở khóa";
+        pendingStatusAction = { trainerId: Number(trainerId), isActive: archive || lock ? 0 : 1, archive };
+        if (!archive && !restore) pendingStatusAction.accountLock = lock;
 
-        document.getElementById("trainerStatusModalTitle").textContent = isDeactivating ? "⏸️ Tạm ngưng PT" : "▶️ Kích hoạt lại PT";
-        document.getElementById("trainerStatusModalText").innerHTML = isDeactivating
-            ? `Bạn có chắc muốn <strong>tạm ngưng</strong> nhận lịch của PT <strong>${FitzoneUI.escape(t.full_name)}</strong>?`
-            : `Bạn có muốn <strong>mở lại</strong> trạng thái hoạt động cho PT <strong>${FitzoneUI.escape(t.full_name)}</strong>?`;
+        document.getElementById("trainerStatusModalTitle").textContent = label;
+        document.getElementById("trainerStatusModalText").textContent = archive
+            ? "Các booking tương lai của " + t.full_name + " sẽ được xử lý."
+            : label + " cho " + t.full_name + "?";
 
         const confirmBtn = document.getElementById("btnConfirmTrainerStatus");
-        confirmBtn.className = isDeactivating ? "saas-btn saas-btn--danger saas-btn--sm" : "saas-btn saas-btn--primary saas-btn--sm";
-        confirmBtn.textContent = isDeactivating ? "Tạm ngưng" : "Mở lại";
+        confirmBtn.className = archive || lock ? "saas-btn saas-btn--danger saas-btn--sm" : "saas-btn saas-btn--primary saas-btn--sm";
+        confirmBtn.textContent = label;
         statusModal.show();
     }
 
@@ -571,7 +596,9 @@ document.addEventListener("DOMContentLoaded", () => {
             btn.disabled = true;
             const res = await api.post("trainer/update-trainer-status.php", {
                 trainer_id: pendingStatusAction.trainerId,
-                is_active: pendingStatusAction.isActive
+                is_active: pendingStatusAction.isActive,
+                archive: pendingStatusAction.archive,
+                account_lock: pendingStatusAction.accountLock
             });
             statusModal.hide();
             showNotice(res.message || "Cập nhật trạng thái PT thành công.");
@@ -611,11 +638,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     document.getElementById("btnOpenAddTrainer").addEventListener("click", openAddModal);
-
-    document.getElementById("btnRefreshTrainers").addEventListener("click", async () => {
-        await loadTrainers();
-        showNotice("Đã làm mới danh sách huấn luyện viên.");
-    });
 
     loadTrainers();
 });

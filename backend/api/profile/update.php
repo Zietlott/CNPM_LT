@@ -54,11 +54,8 @@ if (mb_strlen($fullName, 'UTF-8') > 100) {
     profileResponse(400, false, 'Họ tên không được quá 100 ký tự.');
 }
 
-if (
-    strlen($phone) > 20 ||
-    !preg_match('/^\+?[0-9]{9,15}$/', $phone)
-) {
-    profileResponse(400, false, 'Số điện thoại không hợp lệ.');
+if (!preg_match('/^[0-9]{10}$/D', $phone)) {
+    profileResponse(400, false, 'Số điện thoại phải có đúng 10 chữ số.');
 }
 
 try {

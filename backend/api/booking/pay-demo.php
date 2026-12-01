@@ -6,6 +6,10 @@ bookingRequireMethod('POST');
 bookingRequireMember();
 bookingRequireCsrf();
 
+if (getenv('APP_ENV') !== 'local' || getenv('PAYMENT_DEMO_ENABLED') !== '1') {
+    bookingRespond(['success' => false, 'message' => 'Thanh toán demo chưa được bật.'], 403);
+}
+
 $input = bookingReadJsonInput();
 $bookingId = filter_var($input['booking_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $succeed = $input['succeed'] ?? true;

@@ -20,10 +20,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password        = $_POST['password']         ?? '';
     $confirmPassword = $_POST['confirm_password'] ?? '';
 
+    if (($_POST['agree'] ?? '') !== 'on') {
+        http_response_code(422);
+        echo json_encode([
+            'success' => false,
+            'field' => 'agree',
+            'message' => 'Vui lòng đồng ý với điều khoản sử dụng và chính sách quyền riêng tư.',
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     if ($password !== $confirmPassword) {
         http_response_code(400);
         echo json_encode([
             'success' => false,
+            'field' => 'confirm_password',
             'message' => 'Mật khẩu xác nhận không khớp.',
         ], JSON_UNESCAPED_UNICODE);
         exit;
@@ -47,20 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 ?>
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Tạo tài khoản FitZone – Bắt đầu hành trình khỏe mạnh">
-    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?> | FitZone</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
-    <link href="../../assets/css/auth.css" rel="stylesheet">
-</head>
+<?php $extraCss = ['../../assets/css/auth.css']; include __DIR__ . '/../../layouts/head.php'; ?>
 
 <body class="auth-page">
 <main class="container-fluid">
@@ -69,15 +66,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <aside class="auth-visual" aria-hidden="true">
         <div class="auth-visual-content">
             <div class="auth-visual-brand">
-                <span class="brand-mark">F</span> FITZONE
+                <?php include __DIR__ . '/../../layouts/brand.php'; ?>
             </div>
-            <ul class="auth-visual-benefits">
-                <li>✓ Đặt lịch PT nhanh chóng</li>
-                <li>✓ Quản lý gói hội viên tiện lợi</li>
-                <li>✓ Theo dõi lịch tập cá nhân</li>
-                <li>✓ Kết nối với chuyên gia fitness</li>
-            </ul>
-            <div class="auth-visual-decoration">JOIN</div>
+            <p class="auth-visual-title">Gói hội viên và lịch tập của bạn</p>
         </div>
     </aside>
 
@@ -87,13 +78,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             <!-- Mobile brand -->
             <div class="mobile-brand" aria-hidden="true">
-                <span class="brand-mark">F</span> FITZONE
+                <?php include __DIR__ . '/../../layouts/brand.php'; ?>
             </div>
 
             <div class="auth-heading">
-                <p class="eyebrow">JOIN FITZONE</p>
                 <h1>Tạo tài khoản</h1>
-                <p>Điền thông tin bên dưới để bắt đầu hành trình.</p>
+                <p>Đăng ký tài khoản hội viên FitZone.</p>
             </div>
 
             <form action="#" method="post" id="registerForm" novalidate>
@@ -141,7 +131,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         name="phone"
                         placeholder="Ví dụ: 0901234567"
                         autocomplete="tel"
-                        pattern="[0-9+() .\-]{9,15}"
+                        pattern="[0-9+\(\) .\-]{9,15}"
+                        title="Vui lòng nhập số điện thoại hợp lệ, dài từ 9 đến 15 ký tự."
                         required
                         maxlength="20"
                     >
@@ -214,9 +205,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     >
                     <label class="form-check-label" for="agree">
                         Tôi đồng ý với
-                        <a href="#" class="terms-link">điều khoản sử dụng</a>
+                        <a href="legal.php?document=terms" class="terms-link" target="_blank" rel="noopener">điều khoản sử dụng</a>
                         và
-                        <a href="#" class="terms-link">chính sách quyền riêng tư</a>.
+                        <a href="legal.php?document=privacy" class="terms-link" target="_blank" rel="noopener">chính sách quyền riêng tư</a>.
                     </label>
                 </div>
 
@@ -241,7 +232,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </p>
 
             <p class="terms-note">
-                Thông tin của bạn sẽ được sử dụng theo chính sách quyền riêng tư của FitZone.
+                Thông tin của bạn sẽ được sử dụng theo <a href="legal.php?document=privacy" class="terms-link">chính sách quyền riêng tư</a> của FitZone.
             </p>
 
         </div>

@@ -2,6 +2,7 @@
 services:
   web:
     build: .
+    image: fitzone-local-web
     ports:
       - "127.0.0.1:${FITZONE_PORT:-8080}:80"
     environment:
@@ -18,12 +19,29 @@ services:
       SMTP_PORT: "1025"
       SMTP_FROM_EMAIL: no-reply@fitzone.local
       SMTP_FROM_NAME: FitZone
-      APP_URL: http://localhost:8080
+      APP_URL: http://localhost:${FITZONE_PORT:-8080}
 
     depends_on:
       db:
         condition: service_healthy
       mailpit:
+        condition: service_started
+
+  booking-worker:
+    image: fitzone-local-web
+    pull_policy: never
+    environment:
+      APP_ENV: local
+      PAYMENT_DEMO_ENABLED: "1"
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: fitness_center
+      DB_USER: fitzone
+      DB_PASS: ${FITZONE_DB_PASSWORD:-fitzone-local-dev}
+    command: ["sh", "-c", "while php /var/www/html/backend/jobs/expire-booking-holds.php; do sleep 30; done; exit 1"]
+    restart: on-failure
+    depends_on:
+      web:
         condition: service_started
 
   db:
@@ -48,7 +66,7 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports:
-      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:${FITZONE_MAILPIT_PORT:-8025}:8025"
 
 volumes:
   db_data:

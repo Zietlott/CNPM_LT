@@ -20,38 +20,14 @@ document.addEventListener("DOMContentLoaded", () => {
         btn.textContent = isLoading ? "Đang xử lý..." : defaultText;
     }
 
-    function highlightInput(id, hasError = true) {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.classList.toggle("is-invalid", hasError);
-        el.classList.toggle("is-valid",   !hasError);
-    }
-
-    /* ============================================================
-       FORM ĐĂNG NHẬP
-       ============================================================ */
-    const loginForm = document.getElementById("loginForm");
-    if (loginForm) {
-        loginForm.addEventListener("submit", (e) => {
-            if (!loginForm.checkValidity()) {
-                e.preventDefault();
-                loginForm.reportValidity();
-            }
-            // Nếu hợp lệ → submit bình thường (server-side render)
-        });
-
-        // Real-time validation email
-        const emailInput = loginForm.querySelector('[name="email"]');
-        if (emailInput) {
-            emailInput.addEventListener("blur", () => {
-                highlightInput("email", !emailInput.validity.valid);
-            });
-        }
-    }
-
     /* ============================================================
        FORM ĐĂNG KÝ (AJAX)
        ============================================================ */
+    const loginForm = document.getElementById("loginForm");
+    loginForm?.addEventListener("input", () => {
+        document.getElementById("loginFeedback").textContent = "";
+    });
+
     const registerForm = document.getElementById("registerForm");
     if (registerForm) {
         const feedback      = document.getElementById("registerFeedback");
@@ -75,28 +51,18 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         }
 
-        /* Realtime confirm password check */
-        if (confirmInput && passwordInput) {
-            confirmInput.addEventListener("input", () => {
-                const match = confirmInput.value === passwordInput.value;
-                highlightInput("confirmPassword", !match);
-            });
-        }
+        passwordInput?.addEventListener("input", () => FormErrors.clear(confirmInput));
 
         /* Submit */
         registerForm.addEventListener("submit", async (e) => {
             e.preventDefault();
 
-            if (!registerForm.checkValidity()) {
-                registerForm.reportValidity();
-                return;
-            }
-
             const pwd     = passwordInput?.value || "";
             const confirm = confirmInput?.value  || "";
 
             if (pwd !== confirm) {
-                showMsg(feedback, "Mật khẩu xác nhận không khớp.", "error");
+                showMsg(feedback, "", "error");
+                FormErrors.show(confirmInput, "Mật khẩu xác nhận không khớp.");
                 confirmInput?.focus();
                 return;
             }
@@ -116,6 +82,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 const result = await response.json();
 
                 if (!response.ok || !result.success) {
+                    const field = registerForm.elements.namedItem(result.field || "");
+                    if (field) {
+                        showMsg(feedback, "", "error");
+                        FormErrors.show(field, result.message);
+                        field.focus();
+                        return;
+                    }
                     showMsg(feedback, result.message || "Đăng ký thất bại. Vui lòng thử lại.", "error");
                     return;
                 }
@@ -130,17 +103,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 registerForm.dataset.submitting = "false";
                 setLoading(submitBtn, false, DEFAULT_TEXT);
             }
-        });
-    }
-
-    /* ============================================================
-       QUÊN MẬT KHẨU (placeholder)
-       ============================================================ */
-    const forgotBtn = document.getElementById("forgotPassword");
-    if (forgotBtn) {
-        forgotBtn.addEventListener("click", (e) => {
-            e.preventDefault();
-            window.alert("Chức năng quên mật khẩu sẽ được bổ sung sau.\nHãy liên hệ quản trị viên FitZone.");
         });
     }
 

@@ -3,14 +3,6 @@
     margin-inline: auto;
 }
 
-.member-booking-page .member-booking-header {
-    align-items: center;
-    gap: 1rem;
-    padding: clamp(1rem, 3vw, 1.75rem);
-    border: 1px solid var(--fz-border);
-    border-left: 4px solid var(--primary);
-}
-
 .member-booking-page .member-booking-layout {
     grid-template-columns: minmax(0, 1fr) minmax(250px, .55fr);
     margin-top: 0;
@@ -97,6 +89,84 @@
 .member-booking-entry .booking-change-pending {
     max-width: none;
     margin-top: .65rem;
+}
+
+.member-booking-page .booking-payments {
+    container-type: inline-size;
+    margin-top: 1rem;
+    padding: 0;
+}
+
+.booking-payments > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    color: var(--fit-ink);
+    font-weight: 750;
+    cursor: pointer;
+    list-style: none;
+}
+
+.booking-payments > summary::-webkit-details-marker { display: none; }
+
+.booking-payments > summary::after {
+    flex: 0 0 8px;
+    height: 8px;
+    border-right: 2px solid var(--fit-primary);
+    border-bottom: 2px solid var(--fit-primary);
+    margin-inline-end: .2rem;
+    content: "";
+    transform: translateY(-2px) rotate(45deg);
+}
+
+.booking-payments[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+
+.booking-payments__body {
+    padding: .9rem 1.25rem 1.25rem;
+    border-top: 1px solid var(--fit-line);
+}
+
+.booking-payments__list {
+    display: grid;
+    gap: .55rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.booking-payments__item {
+    border: 1px solid var(--fit-line);
+    border-radius: 10px;
+    background: #f7faf7;
+}
+
+.booking-payments__item dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, 1fr));
+    gap: .8rem;
+    margin: 0;
+    padding: .85rem 1rem;
+    font-size: .875rem;
+}
+
+.booking-payments__item dt,
+.booking-payments__meta,
+.booking-payments__notice { color: var(--fit-muted); }
+
+.booking-payments__item dt { margin-bottom: .25rem; font-size: .775rem; font-weight: 700; }
+.booking-payments__item dd { margin: 0; overflow-wrap: anywhere; }
+.booking-payments__item .fz-badge { display: table; margin-top: .3rem; white-space: normal; }
+.booking-payments__item .booking-payments__meta { margin-top: .15rem; font-size: .775rem; }
+.booking-payments__notice { margin: 0; font-size: .875rem; }
+
+@container (max-width: 640px) {
+    .booking-payments__item dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (max-width: 290px) {
+    .booking-payments__item dl { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 890px) {

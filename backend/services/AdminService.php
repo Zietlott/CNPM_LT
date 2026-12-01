@@ -167,7 +167,7 @@ class AdminService
         string $status,
         int $actorId
     ): bool {
-        if ($memberId <= 0 || !in_array($status, ['Active', 'Locked'], true)) {
+        if ($memberId <= 0 || !in_array($status, ['Active', 'Locked', 'Disabled'], true)) {
             throw new InvalidArgumentException(
                 'Trang thai tai khoan khong hop le'
             );

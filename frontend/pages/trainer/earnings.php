@@ -18,13 +18,13 @@ $sidebarRole = 'trainer';
 $activeNav   = 'earnings';
 $csrfToken   = getCsrfToken();
 $extraCss    = [
-    '../../assets/css/components.css',
-    '../../assets/css/earnings.css',
+    '../../assets/css/components.css?v=' . substr(hash_file('sha256', __DIR__ . '/../../assets/css/components.css'), 0, 12),
+    '../../assets/css/earnings.css?v=' . substr(hash_file('sha256', __DIR__ . '/../../assets/css/earnings.css'), 0, 12),
 ];
 
 include __DIR__ . '/../../layouts/head.php';
 ?>
-<body class="dashboard-page" style="background:#f8fafc; color:#0f172a;">
+<body class="dashboard-page">
 <div class="dashboard-layout">
 
 <?php include __DIR__ . '/../../layouts/sidebar.php'; ?>
@@ -33,54 +33,55 @@ include __DIR__ . '/../../layouts/head.php';
 
 <?php include __DIR__ . '/../../layouts/topbar.php'; ?>
 
-<main class="dashboard-content" id="mainContent" style="padding: 1.5rem 2rem;">
+<main class="dashboard-content" id="mainContent">
     <input type="hidden" id="pageCsrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
     <!-- Page Header -->
-    <div class="fz-page-header" style="background:#ffffff; padding:1.5rem; border-radius:16px; border:1px solid #e2e8f0; margin-bottom:1.5rem;">
+    <header class="fz-card fz-page-header fz-page-header--panel">
         <div>
-            <span class="fz-badge fz-badge--success mb-2">TRAINER EARNINGS</span>
-            <h1 class="fz-page-header__title" style="color:#0f172a; margin-top:0.25rem;">💰 Thu nhập của tôi</h1>
-            <p class="fz-page-header__subtitle" style="color:#64748b;">
+
+            <h2 class="fz-page-header__title">Thu nhập của tôi</h2>
+            <p class="fz-page-header__subtitle">
                 Theo dõi thu nhập thực tế từ các ca tập đã hoàn thành, tiến độ thanh toán và đối soát chi tiết
             </p>
         </div>
-        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+        <div class="fz-page-header__actions">
             <a href="pt-bookings.php" class="fz-btn fz-btn--secondary">
                 ← Về Lịch & Booking
             </a>
             <button class="fz-btn fz-btn--primary" id="btnExport">
-                📥 Xuất Báo Cáo CSV
+                Xuất Báo Cáo CSV
             </button>
         </div>
-    </div>
+    </header>
 
     <!-- Filter Bar (Tháng, Trạng thái, Tìm kiếm) -->
     <div class="fz-earnings-filters">
         <div class="fz-earnings-filters__grid">
             <div class="filter-item">
-                <label for="filterMonth">Lọc theo tháng:</label>
-                <input type="month" id="filterMonth" value="<?= date('Y-m') ?>" style="width:180px;">
+                <label for="filterMonth">Lọc theo tháng</label>
+                <input type="month" id="filterMonth" value="<?= date('Y-m') ?>">
             </div>
 
             <div class="filter-item">
-                <label for="filterStatus">Trạng thái thanh toán:</label>
-                <select id="filterStatus" style="width:190px;">
+                <label for="filterStatus">Trạng thái thanh toán</label>
+                <select id="filterStatus">
                     <option value="all">Tất cả trạng thái</option>
                     <option value="Paid">Đã thanh toán</option>
                     <option value="Pending">Chờ thanh toán</option>
                 </select>
             </div>
 
-            <div class="filter-item" style="flex:1; min-width:220px;">
-                <label for="filterSearch">Tìm kiếm hội viên:</label>
-                <input type="text" id="filterSearch" placeholder="Nhập họ tên hoặc SĐT hội viên...">
+            <div class="filter-item">
+                <label for="filterSearch">Tìm kiếm hội viên</label>
+                <div class="pt-earnings-search-field">
+                    <span class="fz-search-icon" aria-hidden="true"></span>
+                    <input type="search" id="filterSearch" placeholder="Tên hoặc SĐT">
+                </div>
             </div>
 
-            <div style="display:flex; gap:0.5rem; align-items:center;">
-                <button class="fz-btn fz-btn--primary" id="btnApplyFilter">
-                    🔍 Tìm kiếm
-                </button>
+            <div class="pt-earnings-filter-actions">
+                <button type="button" class="fz-btn fz-btn--primary" id="btnApplyFilter">Lọc</button>
                 <button class="fz-btn fz-btn--secondary" id="btnClearFilter" title="Xem tất cả thời gian và xóa tìm kiếm">
                     Xem tất cả
                 </button>
@@ -88,62 +89,30 @@ include __DIR__ . '/../../layouts/head.php';
         </div>
     </div>
 
-    <!-- 4 Summary KPI Cards -->
-    <div class="fz-summary-cards" id="summaryCards">
-        <!-- 1. Tổng thu nhập -->
-        <div class="fz-summary-card">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                <div>
-                    <div class="fz-summary-card__label">Tổng thu nhập</div>
-                    <div class="fz-summary-card__value card-val--total" id="statTotal">—</div>
-                    <div class="fz-summary-card__sub" id="statPeriodSub">Tổng hoàn thành trong kỳ</div>
-                </div>
-                <div class="fz-summary-card__icon-wrap" style="background:#dcfce7; color:#16a34a;">
-                    💵
-                </div>
-            </div>
+    <div class="fz-summary-cards pt-earnings-summary" id="summaryCards">
+        <div class="fz-summary-card earnings-card--total">
+            <span class="fz-summary-card__label">Tổng thu nhập</span>
+            <span class="fz-summary-card__icon-wrap" aria-hidden="true">💵</span>
+            <strong class="fz-summary-card__value card-val--total" id="statTotal">—</strong>
+            <span class="fz-summary-card__sub" id="statPeriodSub">Tổng hoàn thành trong kỳ</span>
         </div>
-
-        <!-- 2. Đã thanh toán -->
-        <div class="fz-summary-card">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                <div>
-                    <div class="fz-summary-card__label">Đã thanh toán</div>
-                    <div class="fz-summary-card__value card-val--paid" id="statPaid">—</div>
-                    <div class="fz-summary-card__sub">Tiền PT đã thực nhận</div>
-                </div>
-                <div class="fz-summary-card__icon-wrap" style="background:#d1fae5; color:#059669;">
-                    ✅
-                </div>
-            </div>
+        <div class="fz-summary-card earnings-card--paid">
+            <span class="fz-summary-card__label">Đã thanh toán</span>
+            <span class="fz-summary-card__icon-wrap" aria-hidden="true">✓</span>
+            <strong class="fz-summary-card__value card-val--paid" id="statPaid">—</strong>
+            <span class="fz-summary-card__sub">Tiền PT đã thực nhận</span>
         </div>
-
-        <!-- 3. Chờ thanh toán -->
-        <div class="fz-summary-card">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                <div>
-                    <div class="fz-summary-card__label">Chờ thanh toán</div>
-                    <div class="fz-summary-card__value card-val--pending" id="statPending">—</div>
-                    <div class="fz-summary-card__sub">Chờ phòng gym chi trả</div>
-                </div>
-                <div class="fz-summary-card__icon-wrap" style="background:#fef3c7; color:#d97706;">
-                    ⏳
-                </div>
-            </div>
+        <div class="fz-summary-card earnings-card--pending">
+            <span class="fz-summary-card__label">Chờ thanh toán</span>
+            <span class="fz-summary-card__icon-wrap" aria-hidden="true">⏳</span>
+            <strong class="fz-summary-card__value card-val--pending" id="statPending">—</strong>
+            <span class="fz-summary-card__sub">Chờ phòng gym chi trả</span>
         </div>
-
-        <!-- 4. Số buổi hoàn thành -->
-        <div class="fz-summary-card">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                <div>
-                    <div class="fz-summary-card__label">Số buổi hoàn thành</div>
-                    <div class="fz-summary-card__value card-val--sessions" id="statSessions">—</div>
-                    <div class="fz-summary-card__sub">Buổi tập hội viên đã hoàn tất</div>
-                </div>
-                <div class="fz-summary-card__icon-wrap" style="background:#e0f2fe; color:#0284c7;">
-                    📋
-                </div>
-            </div>
+        <div class="fz-summary-card earnings-card--sessions">
+            <span class="fz-summary-card__label">Số buổi hoàn thành</span>
+            <span class="fz-summary-card__icon-wrap" aria-hidden="true">📋</span>
+            <strong class="fz-summary-card__value card-val--sessions" id="statSessions">—</strong>
+            <span class="fz-summary-card__sub">Buổi tập hội viên đã hoàn tất</span>
         </div>
     </div>
 
@@ -242,7 +211,7 @@ include __DIR__ . '/../../layouts/head.php';
     let chartInstance = null;
 
     function fmt(n) {
-        return FitzoneUI.formatCurrency(n) + ' đ';
+        return FitzoneUI.formatCurrency(n);
     }
 
     // Modal elements
@@ -448,14 +417,14 @@ include __DIR__ . '/../../layouts/head.php';
                         callbacks: {
                             label: function(context) {
                                 const val = context.parsed.y || 0;
-                                return `${context.dataset.label}: ${FitzoneUI.formatCurrency(val)} đ`;
+                                return `${context.dataset.label}: ${FitzoneUI.formatCurrency(val)}`;
                             },
                             footer: function(tooltipItems) {
                                 let sum = 0;
                                 tooltipItems.forEach(item => {
                                     sum += item.parsed.y || 0;
                                 });
-                                return `Tổng thu nhập tháng: ${FitzoneUI.formatCurrency(sum)} đ`;
+                                return `Tổng thu nhập tháng: ${FitzoneUI.formatCurrency(sum)}`;
                             }
                         }
                     }
@@ -512,7 +481,7 @@ include __DIR__ . '/../../layouts/head.php';
             const slice = rows.slice(start, start + pageSize);
 
             const html = `
-            <div class="fz-table-wrapper">
+            <div class="fz-table-wrapper" role="region" tabindex="0" aria-label="Dữ liệu thu nhập">
               <table class="fz-table" id="earningsTable">
                 <thead>
                   <tr>

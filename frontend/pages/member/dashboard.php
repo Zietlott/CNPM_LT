@@ -29,20 +29,7 @@ $csrfToken   = getCsrfToken();
 $extraCss    = [];
 $extraJs     = ['../../assets/js/api-client.js'];
 ?>
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="FitZone – Trang chủ hội viên">
-    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?> | FitZone</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
-    <link href="../../assets/css/dashboard.css" rel="stylesheet">
-</head>
+<?php include __DIR__ . '/../../layouts/head.php'; ?>
 
 <body class="dashboard-page">
 <div class="dashboard-layout">
@@ -58,14 +45,12 @@ $extraJs     = ['../../assets/js/api-client.js'];
             <!-- BANNER CHÀO MỪNG -->
             <section class="welcome-banner">
                 <div>
-                    <p class="banner-label">CHÀO MỪNG ĐẾN VỚI FITZONE</p>
-                    <h2>Bắt đầu hành trình khỏe mạnh của bạn!</h2>
+                    <h2>Gói tập và lịch tập của bạn</h2>
                     <p>Quản lý gói tập, tìm huấn luyện viên và chủ động lịch tập.</p>
                     <a href="membership.php" class="primary-link">
                         Khám phá gói tập <span>→</span>
                     </a>
                 </div>
-                <div class="banner-decoration" aria-hidden="true">FIT</div>
             </section>
 
             <!-- TỔNG QUAN -->
@@ -113,11 +98,11 @@ $extraJs     = ['../../assets/js/api-client.js'];
                 </div>
 
                 <div class="quick-grid">
-                    <a href="membership.php" class="quick-card">
+                    <a href="my-membership.php" class="quick-card">
                         <span class="quick-icon" aria-hidden="true">▣</span>
                         <div>
-                            <h3>Xem gói hội viên</h3>
-                            <p>Tìm hiểu và đăng ký các gói tập tại FitZone.</p>
+                            <h3>Gói của tôi</h3>
+                            <p>Xem gói đang sử dụng và lịch sử đăng ký.</p>
                         </div>
                         <span class="quick-arrow" aria-hidden="true">→</span>
                     </a>
@@ -131,11 +116,11 @@ $extraJs     = ['../../assets/js/api-client.js'];
                         <span class="quick-arrow" aria-hidden="true">→</span>
                     </a>
 
-                    <a href="../trainer/schedule.php" class="quick-card">
+                    <a href="my-bookings.php" class="quick-card">
                         <span class="quick-icon" aria-hidden="true">◷</span>
                         <div>
-                            <h3>Lịch rảnh PT</h3>
-                            <p>Xem các khung giờ PT còn trống để đặt lịch.</p>
+                            <h3>Lịch tập của tôi</h3>
+                            <p>Theo dõi buổi tập và xử lý lịch đã đặt.</p>
                         </div>
                         <span class="quick-arrow" aria-hidden="true">→</span>
                     </a>

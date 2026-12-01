@@ -13,9 +13,16 @@
 
 require_once __DIR__ . '/../../middleware/auth-middleware.php';
 require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../helpers/permissions.php';
 
 AuthMiddleware::requireMethod('GET');
 AuthMiddleware::requireRole(['admin', 'staff']);
+if (!hasStaffPermission('REPORT_VIEW')) {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['success' => false, 'message' => 'Bạn không có quyền xem báo cáo.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 
 $ptIdParam = isset($_GET['pt_id'])
     ? filter_var($_GET['pt_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])

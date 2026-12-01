@@ -65,11 +65,14 @@ $trainerId = filter_var(
 );
 
 $isActive = $input['is_active'] ?? null;
+$archive = $input['archive'] ?? false;
+$accountLock = $input['account_lock'] ?? null;
 
 if (
     $trainerId === false ||
     $trainerId === null ||
-    !in_array($isActive, [0, 1], true)
+    !in_array($isActive, [0, 1], true) || !is_bool($archive) ||
+    ($accountLock !== null && (!is_bool($accountLock) || $archive))
 ) {
     http_response_code(400);
     echo json_encode([
@@ -80,11 +83,24 @@ if (
 }
 
 try {
+    if ($accountLock !== null) {
+        $updated = (new TrainerService())->setTrainerAccountLocked((int) $trainerId, $accountLock);
+        http_response_code($updated ? 200 : 409);
+        echo json_encode([
+            'success' => $updated,
+            'message' => $updated
+                ? ($accountLock ? 'Đã khóa tài khoản PT.' : 'Đã mở khóa tài khoản PT.')
+                : 'Trạng thái hiện tại của tài khoản PT không cho phép thao tác này.',
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     $controller = new TrainerController();
 
     $result = $controller->updateTrainerStatus(
         (int) $trainerId,
-        (bool) $isActive
+        (bool) $isActive,
+        $archive
     );
 
     http_response_code($result['success'] ? 200 : 404);

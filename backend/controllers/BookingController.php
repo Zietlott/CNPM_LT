@@ -22,6 +22,11 @@ class BookingController
         return $this->service->getAvailableSlots($trainerId, $workDate, $this->requireMemberId());
     }
 
+    public function getMonthlyAvailability(int $trainerId, string $month): array
+    {
+        return $this->service->getMonthlyAvailability($trainerId, $month, $this->requireMemberId());
+    }
+
     public function getMyBookings(): array
     {
         return $this->service->getMemberBookings($this->requireMemberId());

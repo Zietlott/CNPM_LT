@@ -23,21 +23,7 @@ $topbarLabel = match ($role) {
 };
 $topbarTitle = 'Thông tin cá nhân';
 ?>
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="FitZone – Xem và cập nhật thông tin cá nhân">
-    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?> | FitZone</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
-    <link href="../../assets/css/dashboard.css" rel="stylesheet">
-    <link href="../../assets/css/profile.css" rel="stylesheet">
-</head>
+<?php $extraCss = ['../../assets/css/profile.css']; include __DIR__ . '/../../layouts/head.php'; ?>
 
 <body class="dashboard-page">
 <div class="dashboard-layout">
@@ -51,11 +37,12 @@ $topbarTitle = 'Thông tin cá nhân';
         <main class="dashboard-content">
 
             <!-- PAGE INTRO -->
-            <section class="page-intro">
-                <p class="banner-label">ACCOUNT PROFILE</p>
-                <h2>Thông tin cá nhân</h2>
-                <p>Xem chi tiết tài khoản và cập nhật thông tin liên hệ của bạn tại FitZone.</p>
-            </section>
+            <header class="fz-card fz-page-header fz-page-header--panel">
+                <div>
+                    <h2 class="fz-page-header__title">Thông tin cá nhân</h2>
+                    <p class="fz-page-header__subtitle">Xem thông tin tài khoản và cập nhật thông tin liên hệ.</p>
+                </div>
+            </header>
 
             <!-- FEEDBACK THÔNG BÁO -->
             <div id="profileFeedback" class="profile-feedback" role="status" aria-live="polite"></div>
@@ -63,21 +50,17 @@ $topbarTitle = 'Thông tin cá nhân';
             <section class="section-block">
                 <div class="profile-layout">
 
-                    <!-- CỘT TRÁI: THẺ TÓM TẮT HỒ SƠ -->
                     <aside class="profile-summary-card">
-                        <div class="profile-avatar-wrap">
-                            <div class="profile-avatar" id="summaryAvatar">FZ</div>
-                        </div>
-
-                        <div class="profile-summary-info">
-                            <h3 id="summaryName">Đang tải...</h3>
-                            <span class="profile-role-badge" id="summaryRole">-</span>
-                            <div style="margin-top: 8px;">
-                                <span class="profile-status-badge" id="summaryStatus">Đang hoạt động</span>
+                        <div class="profile-identity">
+                            <div class="profile-avatar" id="summaryAvatar" aria-hidden="true">FZ</div>
+                            <div class="profile-summary-info">
+                                <h2 id="summaryName">Đang tải…</h2>
+                                <div class="profile-identity-badges">
+                                    <span class="profile-role-badge" id="summaryRole"></span>
+                                    <span class="profile-status-badge" id="summaryStatus"></span>
+                                </div>
                             </div>
                         </div>
-
-                        <div class="profile-summary-divider"></div>
 
                         <div class="profile-summary-list">
                             <div class="profile-summary-item">
@@ -99,18 +82,16 @@ $topbarTitle = 'Thông tin cá nhân';
                         </div>
                     </aside>
 
-                    <!-- CỘT PHẢI: FORM CHỈNH SỬA THÔNG TIN -->
                     <div class="profile-form-card">
                         <div class="form-heading">
                             <h2>Cập nhật thông tin</h2>
-                            <p>Các thông tin có thể chỉnh sửa bao gồm họ tên và số điện thoại.</p>
                         </div>
 
                         <form id="profileForm" novalidate>
                             <div class="profile-form-grid">
 
                                 <!-- Họ và tên -->
-                                <div class="profile-field full-width">
+                                <div class="profile-field">
                                     <label for="fullName" class="form-label">
                                         <span>Họ và tên <strong class="text-danger">*</strong></span>
                                     </label>
@@ -138,16 +119,18 @@ $topbarTitle = 'Thông tin cá nhân';
                                         name="phone"
                                         class="form-control"
                                         required
-                                        pattern="[0-9+() .\-]{9,15}"
-                                        maxlength="20"
+                                        inputmode="numeric"
+                                        pattern="[0-9]{10}"
+                                        title="Số điện thoại phải có đúng 10 chữ số."
+                                        minlength="10"
+                                        maxlength="10"
                                         placeholder="Ví dụ: 0901234567"
                                         autocomplete="tel"
                                     >
-                                    <span class="form-text">Định dạng số điện thoại từ 9 đến 15 chữ số</span>
                                 </div>
 
                                 <?php if ($role === 'trainer'): ?>
-                                <div class="profile-field full-width">
+                                <div class="profile-field">
                                     <label for="ptSpecialty" class="form-label">Chuyên môn PT</label>
                                     <input type="text" id="ptSpecialty" class="form-control" maxlength="255" required>
                                 </div>
@@ -161,54 +144,6 @@ $topbarTitle = 'Thông tin cá nhân';
                                 </div>
                                 <?php endif; ?>
 
-                                <!-- Email (Không đổi) -->
-                                <div class="profile-field">
-                                    <label for="email" class="form-label">
-                                        <span>Địa chỉ email</span>
-                                        <span class="profile-readonly-badge">Cố định</span>
-                                    </label>
-                                    <input
-                                        type="email"
-                                        id="email"
-                                        name="email"
-                                        class="form-control"
-                                        disabled
-                                        readonly
-                                        autocomplete="email"
-                                    >
-                                    <span class="form-text">Dùng làm tên đăng nhập tài khoản</span>
-                                </div>
-
-                                <!-- Vai trò tài khoản -->
-                                <div class="profile-field">
-                                    <label for="roleText" class="form-label">
-                                        <span>Vai trò hệ thống</span>
-                                        <span class="profile-readonly-badge">Phân quyền</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="roleText"
-                                        class="form-control"
-                                        disabled
-                                        readonly
-                                    >
-                                </div>
-
-                                <!-- Ngày tạo tài khoản -->
-                                <div class="profile-field">
-                                    <label for="createdAt" class="form-label">
-                                        <span>Ngày kích hoạt</span>
-                                        <span class="profile-readonly-badge">Tự động</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        id="createdAt"
-                                        class="form-control"
-                                        disabled
-                                        readonly
-                                    >
-                                </div>
-
                             </div>
 
                             <!-- Nút thao tác -->
@@ -216,9 +151,6 @@ $topbarTitle = 'Thông tin cá nhân';
                                 <button type="submit" class="profile-submit-btn" id="saveBtn">
                                     <span>Lưu thay đổi</span>
                                     <span aria-hidden="true">→</span>
-                                </button>
-                                <button type="button" class="profile-cancel-btn" id="resetBtn">
-                                    Khôi phục dữ liệu ban đầu
                                 </button>
                             </div>
                         </form>
@@ -255,17 +187,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const feedbackEl    = document.getElementById("profileFeedback");
     const formEl        = document.getElementById("profileForm");
     const saveBtn       = document.getElementById("saveBtn");
-    const resetBtn      = document.getElementById("resetBtn");
 
     const inputName     = document.getElementById("fullName");
     const inputPhone    = document.getElementById("phone");
-    const inputEmail    = document.getElementById("email");
-    const inputRole     = document.getElementById("roleText");
-    const inputCreated  = document.getElementById("createdAt");
     const ptSpecialty = document.getElementById("ptSpecialty");
     const ptExperience = document.getElementById("ptExperience");
     const ptBio = document.getElementById("ptBio");
-    let initialTrainerProfile = null;
 
     const summaryAvatar = document.getElementById("summaryAvatar");
     const summaryName   = document.getElementById("summaryName");
@@ -275,8 +202,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const summaryEmail  = document.getElementById("summaryEmail");
     const summaryPhone  = document.getElementById("summaryPhone");
     const summaryCreated= document.getElementById("summaryCreated");
-
-    let initialProfile = null;
 
     const roleNameMap = {
         admin:   "Quản trị viên",
@@ -309,17 +234,12 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function renderProfile(profile) {
-        initialProfile = profile;
-
         const roleText = roleNameMap[profile.role] || profile.role || "Hội viên";
         const createdDate = profile.created_at ? FitzoneUI.formatDate(profile.created_at.split(" ")[0]) : "-";
 
         // Cập nhật form
         inputName.value    = profile.full_name || "";
         inputPhone.value   = profile.phone || "";
-        inputEmail.value   = profile.email || "";
-        inputRole.value    = roleText;
-        inputCreated.value = profile.created_at || "";
 
         // Cập nhật tóm tắt bên trái
         summaryAvatar.textContent  = getInitials(profile.full_name);
@@ -345,7 +265,6 @@ document.addEventListener("DOMContentLoaded", () => {
             renderProfile(data);
             if (ptSpecialty && ptExperience && ptBio) {
                 const ptData = await api.get("trainer/my-profile.php");
-                initialTrainerProfile = ptData;
                 ptSpecialty.value = ptData.specialty || "";
                 ptExperience.value = ptData.experience_years ?? 0;
                 ptBio.value = ptData.description || "";
@@ -358,16 +277,13 @@ document.addEventListener("DOMContentLoaded", () => {
     formEl.addEventListener("submit", async (e) => {
         e.preventDefault();
 
-        if (!formEl.checkValidity()) {
-            formEl.reportValidity();
-            return;
-        }
-
         const fullName = inputName.value.trim();
         const phone    = inputPhone.value.trim();
 
         if (!fullName || !phone) {
-            showNotice("Vui lòng điền đầy đủ họ tên và số điện thoại.", true);
+            const field = !fullName ? inputName : inputPhone;
+            FormErrors.show(field, "Vui lòng điền thông tin này.");
+            field.focus();
             return;
         }
 
@@ -393,22 +309,10 @@ document.addEventListener("DOMContentLoaded", () => {
             showNotice(res?.message || "Cập nhật thông tin cá nhân thành công!", false);
             await fetchProfile();
         } catch (error) {
-            showNotice(error.message || "Cập nhật thông tin thất bại. Vui lòng thử lại.", true);
+            FormErrors.summary(formEl, error.message || "Cập nhật thông tin thất bại. Vui lòng thử lại.");
         } finally {
             saveBtn.disabled = false;
             saveBtn.innerHTML = `<span>Lưu thay đổi</span> <span aria-hidden="true">→</span>`;
-        }
-    });
-
-    resetBtn.addEventListener("click", () => {
-        if (initialProfile) {
-            renderProfile(initialProfile);
-            if (initialTrainerProfile && ptSpecialty && ptExperience && ptBio) {
-                ptSpecialty.value = initialTrainerProfile.specialty || "";
-                ptExperience.value = initialTrainerProfile.experience_years ?? 0;
-                ptBio.value = initialTrainerProfile.description || "";
-            }
-            showNotice("Đã khôi phục dữ liệu ban đầu.", false);
         }
     });
 

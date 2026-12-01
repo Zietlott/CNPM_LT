@@ -70,7 +70,7 @@ try {
             (int) $memberId,
             (int) $planId
         );
-    } catch (InvalidArgumentException $e) {
+    } catch (InvalidArgumentException | DomainException $e) {
         $duplicateRejected = true;
     }
 

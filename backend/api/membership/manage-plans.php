@@ -15,9 +15,12 @@ function membershipManagePlansRespond(int $status, array $body): void
 }
 
 if (!isLoggedIn()) membershipManagePlansRespond(401, ['success' => false, 'message' => 'Bạn cần đăng nhập.']);
-if (!hasStaffPermission('MEMBERSHIP_MANAGE')) membershipManagePlansRespond(403, ['success' => false, 'message' => 'Bạn không có quyền quản lý gói tập.']);
-
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
+$canManagePlans = hasStaffPermission('PLAN_MANAGE');
+$canReadPlans = $canManagePlans || hasStaffPermission('PLAN_VIEW');
+if ($method === 'GET' ? !$canReadPlans : !$canManagePlans) {
+    membershipManagePlansRespond(403, ['success' => false, 'message' => 'Bạn không có quyền thực hiện thao tác này với gói tập.']);
+}
 $controller = new MembershipController();
 
 if ($method === 'GET') {
