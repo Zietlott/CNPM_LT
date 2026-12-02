@@ -66,3 +66,14 @@ Get-ChildItem .\backend -Recurse -Filter *.php |
 ```
 
 Các kiểm thử DB phải chạy trên XAMPP với extension `pdo_mysql` và database `fitness_center` đã được khởi tạo. Môi trường kiểm tra trong phiên này không có extension `pdo_mysql`/MySQL server, vì vậy chưa thể xác nhận các luồng DB end-to-end tại đây.
+
+## Quy tắc ngày hiệu lực Membership (đã thống nhất)
+
+- Gói chỉ bắt đầu khi giao dịch thanh toán thành công; `start_date` là ngày Việt Nam tại thời điểm thanh toán.
+- `end_date` là ngày cuối cùng được sử dụng và được tính bao gồm cả ngày bắt đầu: `end_date = start_date + duration_days - 1`. Ví dụ gói 30 ngày bắt đầu 01/06 thì sử dụng đến hết 30/06.
+- Gói còn hiệu lực trong toàn bộ ngày `end_date`; chỉ chuyển `Expired` từ ngày kế tiếp. Các API kiểm tra Membership và đặt lịch đều dùng điều kiện ngày kết thúc bao gồm (`>=`).
+- Gia hạn chỉ được tạo sau khi gói cũ hết hạn. Gói mới bắt đầu vào ngày thanh toán thành công; thời gian chờ thanh toán chưa được tính vào thời hạn.
+
+## Dữ liệu demo 2026
+
+Nạp `database/seed_2026.sql` sau `schema.sql` và `seed.sql`. Script bổ sung 3 PT, 4 Member mẫu, lịch làm việc PT trong khoảng 01/06–31/12/2026, booking mẫu tập trung trong tháng 07–08, giao dịch và hoàn tiền. Xem `docs/PROFILE_FIELDS.md` để biết trường hồ sơ, quyền xem và quyền sửa.

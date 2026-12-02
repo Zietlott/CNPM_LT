@@ -38,8 +38,16 @@ if (!is_array($input)) {
 
 $fullName = $input['full_name'] ?? null;
 $phone = $input['phone'] ?? null;
+$birthDate = $input['date_of_birth'] ?? null;
+$gender = $input['gender'] ?? null;
+$address = $input['address'] ?? null;
+$emergencyContact = $input['emergency_contact'] ?? null;
 
-if (!is_string($fullName) || !is_string($phone)) {
+if (!is_string($fullName) || !is_string($phone)
+    || ($birthDate !== null && $birthDate !== '' && !is_string($birthDate))
+    || ($gender !== null && $gender !== '' && !in_array($gender, ['Male','Female','Other'], true))
+    || ($address !== null && !is_string($address))
+    || ($emergencyContact !== null && !is_string($emergencyContact))) {
     profileResponse(400, false, 'Họ tên và số điện thoại phải là chuỗi.');
 }
 
@@ -62,6 +70,14 @@ try {
     $user = currentUser();
     $pdo = getDBConnection();
 
+    if ($birthDate === '') $birthDate = null;
+    if ($gender === '') $gender = null;
+    if ($birthDate !== null) {
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $birthDate);
+        if (!$date || $date->format('Y-m-d') !== $birthDate || $date > new DateTimeImmutable('today')) {
+            profileResponse(422, false, 'Ngày sinh không hợp lệ.');
+        }
+    }
     $stmt = $pdo->prepare(
         'UPDATE users
          SET full_name = ?, phone = ?
@@ -74,6 +90,15 @@ try {
         $user['member_id'],
         'Active'
     ]);
+
+    $profile = $pdo->prepare(
+        'INSERT INTO member_profiles (user_id, date_of_birth, gender, address, emergency_contact)
+         SELECT id, ?, ?, ?, ? FROM users WHERE id = ? AND role = \'Member\'
+         ON DUPLICATE KEY UPDATE date_of_birth = VALUES(date_of_birth), gender = VALUES(gender),
+             address = VALUES(address), emergency_contact = VALUES(emergency_contact)'
+    );
+    $profile->execute([$birthDate, $gender, trim((string)$address) ?: null,
+        trim((string)$emergencyContact) ?: null, $user['member_id']]);
 
     // Đồng bộ thông tin session sau khi cập nhật.
     $_SESSION['full_name'] = $fullName;

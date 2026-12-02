@@ -59,7 +59,8 @@ include __DIR__ . '/../../layouts/head.php';
                         </div>
                     </div>
                     ${trainer.experience_years ? `<p class="pt-trainer-experience">${escape(trainer.experience_years)} năm kinh nghiệm</p>` : ""}
-                    <p class="pt-trainer-description">${escape(trainer.description || "")}</p>
+                    <p class="pt-trainer-description">${escape(trainer.description || "Chưa có phần giới thiệu.")}</p>
+                    <p class="pt-trainer-rate"><strong>Đơn giá:</strong> ${trainer.hourly_rate ? new Intl.NumberFormat("vi-VN", {style:"currency",currency:"VND",maximumFractionDigits:0}).format(Number(trainer.hourly_rate)) + " / giờ" : "Chưa cập nhật"}</p>
                     <a class="fz-btn fz-btn--primary" href="calendar.php?trainer_id=${encodeURIComponent(trainer.trainer_id)}"
                         aria-label="Chọn huấn luyện viên ${escape(name)}">Chọn PT <span aria-hidden="true">→</span></a>
                 </article>`;

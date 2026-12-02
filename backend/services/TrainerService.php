@@ -18,17 +18,13 @@ class TrainerService
     public function getAllTrainers(): array
     {
         $sql = "SELECT
-                    trainer_id,
-                    full_name,
-                    specialty,
-                    experience_years,
-                    description,
-                    initials,
-                    color_class,
-                    is_active
-                FROM personal_trainer
-                WHERE is_active = 1
-                ORDER BY trainer_id ASC";
+                    pt.trainer_id, pt.full_name, pt.specialty,
+                    pt.experience_years, pt.description, pt.initials,
+                    pt.color_class, pt.is_active, pp.hourly_rate
+                FROM personal_trainer pt
+                INNER JOIN pt_profiles pp ON pp.user_id = pt.trainer_id
+                WHERE pt.is_active = 1
+                ORDER BY pt.trainer_id ASC";
 
         $stmt = $this->db->prepare($sql);
         $stmt->execute();
@@ -55,6 +51,7 @@ class TrainerService
                     pt.is_active,
                     p.approval_status,
                     p.accepting_bookings,
+                    p.hourly_rate,
                     u.status AS user_status,
                     u.created_at
                 FROM personal_trainer pt
@@ -75,17 +72,14 @@ class TrainerService
     public function getTrainerById(int $trainerId): ?array
     {
         $sql = "SELECT
-                    trainer_id,
-                    full_name,
-                    specialty,
-                    experience_years,
-                    description,
-                    initials,
-                    color_class,
-                    is_active
-                FROM personal_trainer
-                WHERE trainer_id = :trainer_id
-                AND is_active = 1
+                    pt.trainer_id, pt.full_name, pt.specialty,
+                    pt.experience_years, pt.description, pt.initials,
+                    pt.color_class, pt.is_active, pp.hourly_rate,
+                    pp.bio, pp.approval_status, pp.accepting_bookings
+                FROM personal_trainer pt
+                INNER JOIN pt_profiles pp ON pp.user_id = pt.trainer_id
+                WHERE pt.trainer_id = :trainer_id
+                  AND pt.is_active = 1
                 LIMIT 1";
 
         $stmt = $this->db->prepare($sql);
@@ -202,7 +196,7 @@ class TrainerService
         $stmt = $this->db->prepare(
             "SELECT u.id AS trainer_id, u.full_name, u.email, u.phone,
                     p.specialty, p.experience_years, p.bio AS description,
-                    p.hourly_rate, p.approval_status, p.accepting_bookings
+                    p.hourly_rate, p.approval_status, p.accepting_bookings, p.date_of_birth, p.gender
              FROM users u
              INNER JOIN pt_profiles p ON p.user_id = u.id
              WHERE u.id = ? AND u.role = 'PT' AND u.status = 'Active'
@@ -222,7 +216,9 @@ class TrainerService
         string $fullName,
         string $specialty,
         int $experienceYears,
-        ?string $bio
+        ?string $bio,
+        ?string $dateOfBirth = null,
+        ?string $gender = null
     ): bool {
         $fullName = trim($fullName);
         $specialty = trim($specialty);
@@ -256,10 +252,10 @@ class TrainerService
 
             $stmt = $this->db->prepare(
                 'UPDATE pt_profiles
-                 SET specialty = ?, experience_years = ?, bio = ?
+                 SET specialty = ?, experience_years = ?, bio = ?, date_of_birth = ?, gender = ?
                  WHERE user_id = ?'
             );
-            $stmt->execute([$specialty, $experienceYears, $bio, $userId]);
+            $stmt->execute([$specialty, $experienceYears, $bio, $dateOfBirth, $gender, $userId]);
             $this->db->commit();
             return true;
         } catch (Throwable $error) {

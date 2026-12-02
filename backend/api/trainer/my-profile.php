@@ -45,12 +45,22 @@ $fullName = $input['full_name'] ?? null;
 $specialty = $input['specialty'] ?? null;
 $experience = filter_var($input['experience_years'] ?? null, FILTER_VALIDATE_INT);
 $bio = $input['description'] ?? null;
+$dateOfBirth = $input['date_of_birth'] ?? null;
+$gender = $input['gender'] ?? null;
 if (!is_string($fullName) || !is_string($specialty) || $experience === false
-    || ($bio !== null && !is_string($bio))) {
+    || ($bio !== null && !is_string($bio))
+    || ($dateOfBirth !== null && $dateOfBirth !== '' && !is_string($dateOfBirth))
+    || ($gender !== null && $gender !== '' && !in_array($gender, ['Male','Female','Other'], true))) {
     trainerProfileRespond(422, ['success' => false, 'message' => 'Thông tin hồ sơ PT không hợp lệ.']);
 }
 try {
-    $service->updateOwnProfile((int)$_SESSION['member_id'], $fullName, $specialty, (int)$experience, $bio);
+    if ($dateOfBirth !== null && $dateOfBirth !== '') {
+        $parsedBirthDate = DateTimeImmutable::createFromFormat('!Y-m-d', $dateOfBirth);
+        if (!$parsedBirthDate || $parsedBirthDate->format('Y-m-d') !== $dateOfBirth || $parsedBirthDate > new DateTimeImmutable('today')) {
+            trainerProfileRespond(422, ['success' => false, 'message' => 'Ngày sinh không hợp lệ.']);
+        }
+    }
+    $service->updateOwnProfile((int)$_SESSION['member_id'], $fullName, $specialty, (int)$experience, $bio, ($dateOfBirth === '' ? null : $dateOfBirth), ($gender === '' ? null : $gender));
     $_SESSION['full_name'] = trim($fullName);
     trainerProfileRespond(200, ['success' => true, 'message' => 'Cập nhật hồ sơ PT thành công.']);
 } catch (InvalidArgumentException $error) {

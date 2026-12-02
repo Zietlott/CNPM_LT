@@ -28,3 +28,10 @@ Chạy từ thư mục dự án sau khi pull bản mới. Lệnh nâng cấp c�
 docker compose up -d --build
 docker compose exec -T web php backend/jobs/upgrade-local-database.php
 ```
+
+
+## Dữ liệu demo FitZone 2026 (01/06–31/12)
+
+Sau khi tạo database bằng `database/schema.sql` và nạp `database/seed.sql`, chạy thêm `database/seed_2026.sql` để tạo ba PT bổ sung, các Member mẫu ở trạng thái có gói/chờ thanh toán/hết hạn/chưa có gói, lịch PT phủ bảy tháng và lịch sử buổi tập tập trung trong tháng 07–08/2026. Tất cả tài khoản mẫu dùng mật khẩu `Fitness@123`.
+
+Nếu database đã được tạo trước khi bổ sung trường hồ sơ PT, chạy một lần `database/migrations/2026_12_pt_profile_fields.sql` trước khi cập nhật hồ sơ PT. Quy ước trường hồ sơ được ghi tại `docs/PROFILE_FIELDS.md`.

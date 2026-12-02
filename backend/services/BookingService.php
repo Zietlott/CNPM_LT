@@ -562,7 +562,7 @@ class BookingService
                  WHERE member_id = :member_id
                    AND status = 'active'
                    AND start_date <= :start_date
-                   AND end_date > :end_date
+                   AND end_date >= :end_date
                  ORDER BY end_date DESC, membership_id DESC
                  LIMIT 1
                  FOR UPDATE"
@@ -946,9 +946,16 @@ class BookingService
                 );
             }
 
-            if ($schedule['status'] !== 'available' || $this->scheduleHasBookings($scheduleId)) {
+            if ($schedule['status'] !== 'available') {
                 throw new BookingException(
-                    'Không thể sửa khung giờ đã có booking hoặc đã bị khóa.',
+                    'Khung giờ đã bị khóa nên không thể chỉnh sửa.',
+                    'TRAINER_SCHEDULE_CLOSED',
+                    409
+                );
+            }
+            if ($this->scheduleHasBookings($scheduleId)) {
+                throw new BookingException(
+                    'Khung giờ này đã có người đặt. Bạn không thể sửa ca đã phát sinh Booking; hãy tạo ca mới thay thế.',
                     'TRAINER_SCHEDULE_IN_USE',
                     409
                 );
@@ -2127,7 +2134,7 @@ class BookingService
              WHERE member_id = :member_id
                AND status = 'active'
                AND start_date <= :start_date
-               AND end_date > :end_date
+               AND end_date >= :end_date
              ORDER BY end_date DESC, membership_id DESC
              LIMIT 1
              FOR UPDATE"

@@ -99,6 +99,16 @@ class PaymentService
             }
             if ($succeed) {
                 if ((int)$membership['duration_days_snapshot'] < 1) throw new DomainException('Thoi han goi tap khong hop le');
+                // end_date là ngày cuối cùng còn hiệu lực (inclusive); chỉ hết hạn từ ngày kế tiếp.
+                $expired = $this->pdo->prepare(
+                    "SELECT id FROM memberships WHERE member_id = ? AND status = 'Active'
+                     AND end_date < DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR) FOR UPDATE"
+                );
+                $expired->execute([$memberId]);
+                foreach ($expired->fetchAll(PDO::FETCH_COLUMN) as $expiredId) {
+                    $this->pdo->prepare("UPDATE memberships SET status = 'Expired' WHERE id = ?")->execute([$expiredId]);
+                    $this->pdo->prepare("INSERT INTO membership_status_history (membership_id,old_status,new_status,reason,changed_by) VALUES (?,'Active','Expired','Membership hết hạn',NULL)")->execute([$expiredId]);
+                }
                 $stmt = $this->pdo->prepare("SELECT id FROM memberships WHERE member_id = ? AND status = 'Active' LIMIT 1");
                 $stmt->execute([$memberId]);
                 if ($stmt->fetch()) throw new DomainException('Hoi vien da co goi tap Active');
@@ -107,6 +117,7 @@ class PaymentService
                 $stmt->execute(['DEMO-' . bin2hex(random_bytes(12)), $paymentId]);
                 if ($stmt->rowCount() !== 1) throw new RuntimeException('Khong the cap nhat giao dich');
 
+                // Ngày bắt đầu tính từ ngày thanh toán thành công; end_date là ngày cuối được sử dụng (tính cả ngày bắt đầu).
                 $stmt = $this->pdo->prepare("UPDATE memberships SET status = 'Active', start_date = DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR), end_date = DATE_ADD(DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR), INTERVAL (duration_days_snapshot - 1) DAY) WHERE id = ? AND status = 'PendingPayment'");
                 $stmt->execute([$membership['id']]);
                 if ($stmt->rowCount() !== 1) throw new RuntimeException('Khong the kich hoat goi tap');

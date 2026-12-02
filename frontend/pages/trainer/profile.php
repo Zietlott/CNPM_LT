@@ -129,6 +129,33 @@ $topbarTitle = 'Thông tin cá nhân';
                                     >
                                 </div>
 
+                                <?php if (in_array($role, ['member', 'trainer'], true)): ?>
+                                <div class="profile-field">
+                                    <label for="profileBirthDate" class="form-label">Ngày sinh <span>(không bắt buộc)</span></label>
+                                    <input type="date" id="profileBirthDate" class="form-control">
+                                </div>
+                                <div class="profile-field">
+                                    <label for="profileGender" class="form-label">Giới tính <span>(không bắt buộc)</span></label>
+                                    <select id="profileGender" class="form-control">
+                                        <option value="">Chưa cung cấp</option>
+                                        <option value="Male">Nam</option>
+                                        <option value="Female">Nữ</option>
+                                        <option value="Other">Khác</option>
+                                    </select>
+                                </div>
+                                <?php if ($role === 'member'): ?>
+                                <div class="profile-field">
+                                    <label for="profileAddress" class="form-label">Địa chỉ <span>(không bắt buộc)</span></label>
+                                    <input type="text" id="profileAddress" class="form-control" maxlength="255">
+                                </div>
+                                <div class="profile-field">
+                                    <label for="profileEmergency" class="form-label">Người liên hệ khẩn cấp <span>(không bắt buộc)</span></label>
+                                    <input type="text" id="profileEmergency" class="form-control" maxlength="150">
+                                </div>
+                                <?php endif; ?>
+
+                                <?php endif; ?>
+
                                 <?php if ($role === 'trainer'): ?>
                                 <div class="profile-field">
                                     <label for="ptSpecialty" class="form-label">Chuyên môn PT</label>
@@ -193,6 +220,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const ptSpecialty = document.getElementById("ptSpecialty");
     const ptExperience = document.getElementById("ptExperience");
     const ptBio = document.getElementById("ptBio");
+    const profileBirthDate = document.getElementById("profileBirthDate");
+    const profileGender = document.getElementById("profileGender");
+    const profileAddress = document.getElementById("profileAddress");
+    const profileEmergency = document.getElementById("profileEmergency");
 
     const summaryAvatar = document.getElementById("summaryAvatar");
     const summaryName   = document.getElementById("summaryName");
@@ -205,6 +236,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const roleNameMap = {
         admin:   "Quản trị viên",
+        PT:      "Huấn luyện viên",
         staff:   "Nhân viên",
         trainer: "Huấn luyện viên",
         member:  "Hội viên"
@@ -240,6 +272,10 @@ document.addEventListener("DOMContentLoaded", () => {
         // Cập nhật form
         inputName.value    = profile.full_name || "";
         inputPhone.value   = profile.phone || "";
+        if (profileBirthDate) profileBirthDate.value = profile.role === 'PT' ? (profile.pt_date_of_birth || '') : (profile.member_date_of_birth || '');
+        if (profileGender) profileGender.value = profile.role === 'PT' ? (profile.pt_gender || '') : (profile.member_gender || '');
+        if (profileAddress) profileAddress.value = profile.address || '';
+        if (profileEmergency) profileEmergency.value = profile.emergency_contact || '';
 
         // Cập nhật tóm tắt bên trái
         summaryAvatar.textContent  = getInitials(profile.full_name);
@@ -268,6 +304,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 ptSpecialty.value = ptData.specialty || "";
                 ptExperience.value = ptData.experience_years ?? 0;
                 ptBio.value = ptData.description || "";
+                if (profileBirthDate) profileBirthDate.value = ptData.date_of_birth || '';
+                if (profileGender) profileGender.value = ptData.gender || '';
             }
         } catch (error) {
             showNotice(error.message || "Không thể tải thông tin hồ sơ.", true);
@@ -294,7 +332,11 @@ document.addEventListener("DOMContentLoaded", () => {
         try {
             const res = await api.post("profile/update.php", {
                 full_name: fullName,
-                phone:     phone
+                phone:     phone,
+                date_of_birth: profileBirthDate?.value || null,
+                gender: profileGender?.value || null,
+                address: profileAddress?.value || null,
+                emergency_contact: profileEmergency?.value || null
             });
 
             if (ptSpecialty && ptExperience && ptBio) {
@@ -302,7 +344,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     full_name: fullName,
                     specialty: ptSpecialty.value.trim(),
                     experience_years: Number(ptExperience.value),
-                    description: ptBio.value
+                    description: ptBio.value,
+                    date_of_birth: profileBirthDate?.value || null,
+                    gender: profileGender?.value || null
                 });
             }
 

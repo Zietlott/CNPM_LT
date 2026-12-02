@@ -30,11 +30,7 @@ try {
     $pdo = getDBConnection();
 
     $stmt = $pdo->prepare(
-        'SELECT id AS member_id, full_name, email, phone,
-                role, status, created_at
-         FROM users
-         WHERE id = ? AND status = ?
-         LIMIT 1'
+        'SELECT u.id AS member_id, u.full_name, u.email, u.phone, u.role, u.status, u.created_at, mp.date_of_birth AS member_date_of_birth, mp.gender AS member_gender, mp.address, mp.emergency_contact, pp.date_of_birth AS pt_date_of_birth, pp.gender AS pt_gender FROM users u LEFT JOIN member_profiles mp ON mp.user_id = u.id LEFT JOIN pt_profiles pp ON pp.user_id = u.id WHERE u.id = ? AND u.status = ? LIMIT 1'
     );
     
     $stmt->execute([

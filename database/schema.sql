@@ -48,6 +48,8 @@ CREATE TABLE pt_profiles (
   specialty          VARCHAR(255) NOT NULL,
   bio                TEXT NULL,
   experience_years   TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  date_of_birth      DATE NULL,
+  gender             ENUM('Male','Female','Other') NULL,
   hourly_rate        DECIMAL(12,2) NULL,             -- NULL khi hồ sơ PT chưa có đơn giá
   approval_status    ENUM('Pending','Approved','Rejected','Archived') NOT NULL DEFAULT 'Pending', -- chỉ Admin sửa
   accepting_bookings TINYINT(1) NOT NULL DEFAULT 1,                                     -- chỉ Admin/Staff sửa

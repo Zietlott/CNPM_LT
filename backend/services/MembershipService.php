@@ -323,7 +323,9 @@ class MembershipService
                     plan_name_snapshot AS plan_name, price_snapshot AS price,
                     duration_days_snapshot AS duration_days,
                     GREATEST(1, ROUND(duration_days_snapshot / 30)) AS duration_months,
-                    start_date, end_date, status, renewed_from_id, created_at
+                    start_date, end_date, status, renewed_from_id, created_at,
+                    CASE WHEN start_date IS NOT NULL AND end_date IS NOT NULL THEN DATEDIFF(end_date, start_date) + 1 ELSE duration_days_snapshot END AS validity_days,
+                    CASE WHEN status = 'Active' AND end_date >= DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR) THEN DATEDIFF(end_date, DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)) + 1 ELSE 0 END AS days_remaining
              FROM memberships WHERE member_id = ?
              ORDER BY created_at DESC, id DESC"
         );
@@ -340,11 +342,13 @@ class MembershipService
                     plan_name_snapshot AS plan_name, price_snapshot AS price,
                     duration_days_snapshot AS duration_days,
                     GREATEST(1, ROUND(duration_days_snapshot / 30)) AS duration_months,
-                    start_date, end_date, status, created_at
+                    start_date, end_date, status, created_at,
+                    DATEDIFF(end_date, start_date) + 1 AS validity_days,
+                    DATEDIFF(end_date, DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)) + 1 AS days_remaining
              FROM memberships
              WHERE member_id = ? AND status = 'Active'
                AND start_date <= DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)
-               AND end_date > DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)
+               AND end_date >= DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)
              ORDER BY end_date DESC, id DESC LIMIT 1"
         );
         $stmt->execute([$memberId]);
@@ -391,7 +395,7 @@ class MembershipService
             $stmt = $this->db->prepare(
                 "SELECT id FROM memberships
                  WHERE member_id = ? AND status = 'Active'
-                   AND end_date <= DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)
+                   AND end_date < DATE(UTC_TIMESTAMP() + INTERVAL 7 HOUR)
                  FOR UPDATE"
             );
             $stmt->execute([$memberId]);

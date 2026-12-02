@@ -62,7 +62,15 @@
                     <strong class="membership-price">${currency(plan.price)}</strong>
                     <span>/ ${escape(plan.duration_days)} ngày</span>
                 </div>
-                <p class="membership-description">${escape(plan.description || "")}</p>
+                <p class="membership-description">${escape(plan.description || "Chưa có mô tả quyền lợi.")}</p>
+                <details class="membership-plan-details">
+                    <summary>Xem chi tiết quyền lợi và thời hạn</summary>
+                    <p><strong>Giá:</strong> ${currency(plan.price)}</p>
+                    <p><strong>Thời hạn:</strong> ${Number(plan.duration_days)} ngày liên tục, tính cả ngày bắt đầu.</p>
+                    <p><strong>Hiệu lực:</strong> Bắt đầu từ ngày thanh toán thành công; ngày hết hạn là ngày cuối cùng được sử dụng (tính cả ngày này).</p>
+                    <p><strong>Gia hạn:</strong> Chỉ tạo yêu cầu gia hạn sau khi gói hiện tại hết hạn; gói mới bắt đầu vào ngày thanh toán thành công, không tự cộng chồng thời gian.</p>
+                    <p><strong>Quyền lợi:</strong> ${escape(plan.description || "Theo quyền lợi được FitZone công bố cho gói này.")}</p>
+                </details>
                 ${canRegister ? `<button type="button" class="fz-btn fz-btn--primary" data-action="${Number(plan.id)}">
                     ${renewal ? "Gia hạn với gói này" : "Đăng ký gói"}
                 </button>` : ""}
@@ -95,7 +103,9 @@
         const membershipFields = item => [
             term("Gói tập", `<strong>${escape(item.plan_name)}</strong>`, "membership-mine-name"),
             term("Ngày bắt đầu", date(item.start_date)),
-            term("Ngày hết hạn", date(item.end_date)),
+            term("Ngày hết hạn (được sử dụng đến hết ngày)", date(item.end_date)),
+            term("Thời hạn", `${Number(item.validity_days || item.duration_days)} ngày`),
+            term("Còn lại", item.status === "Active" ? `${Number(item.days_remaining || 0)} ngày` : "—"),
             term("Trạng thái", status(item.status))
         ].join("");
         const current = await api.get("membership/current.php");
