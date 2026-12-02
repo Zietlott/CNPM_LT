@@ -16,6 +16,7 @@ $calendarParams = array_filter(array_intersect_key($_GET, ['work_date' => true, 
 $calendarHref = 'calendar.php?' . http_build_query(['trainer_id' => $trainerId] + $calendarParams);
 $csrfToken = getCsrfToken();
 $extraCss = ['../../assets/css/member-calendar.css'];
+include __DIR__ . '/../../layouts/membership-gate.php';
 include __DIR__ . '/../../layouts/head.php';
 ?>
 <body class="dashboard-page">
@@ -23,7 +24,15 @@ include __DIR__ . '/../../layouts/head.php';
     <?php include __DIR__ . '/../../layouts/sidebar.php'; ?>
     <div class="main-area">
         <?php include __DIR__ . '/../../layouts/topbar.php'; ?>
+        <?php if (!$hasActiveMembership): ?>
+        <main class="dashboard-content pt-flow">
+            <?php renderMembershipPreviewBar($previewMode, $realMembership, $buildPreviewUrl); ?>
+            <a class="pt-back-link" href="trainer.php"><span aria-hidden="true">←</span> Quay lại danh sách PT</a>
+            <?php renderMembershipGateCard('Cần có gói hội viên để đặt buổi tập PT'); ?>
+        </main>
+        <?php else: ?>
         <main class="dashboard-content pt-flow" id="ptSession" data-trainer="<?= $trainerId ?>" data-csrf="<?= e($csrfToken) ?>">
+            <?php renderMembershipPreviewBar($previewMode, $realMembership, $buildPreviewUrl); ?>
             <a class="pt-back-link" href="<?= e($calendarHref) ?>"><span aria-hidden="true">←</span> Chọn lại lịch</a>
             <header class="fz-card fz-page-header fz-page-header--panel">
                 <div>
@@ -52,11 +61,14 @@ include __DIR__ . '/../../layouts/head.php';
                 </aside>
             </div>
         </main>
+        <?php endif; ?>
     </div>
 </div>
 <div id="sidebarOverlay" class="sidebar-overlay"></div>
 <script src="../../assets/js/dashboard.js"></script>
 <script src="../../assets/js/api-client.js"></script>
+<?php if ($hasActiveMembership): ?>
 <script src="<?= fitzoneAssetUrl('../../assets/js/member-calendar.js') ?>"></script>
+<?php endif; ?>
 </body>
 </html>

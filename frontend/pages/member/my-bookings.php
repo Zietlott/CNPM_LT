@@ -13,6 +13,7 @@ $topbarLabel = 'MEMBER AREA';
 $topbarTitle = $pageTitle;
 $csrfToken = getCsrfToken();
 $extraCss = ['../../assets/css/booking.css', '../../assets/css/member-booking.css'];
+include __DIR__ . '/../../layouts/membership-gate.php';
 include __DIR__ . '/../../layouts/head.php';
 ?>
 <body class="dashboard-page">
@@ -24,6 +25,10 @@ include __DIR__ . '/../../layouts/head.php';
         <?php include __DIR__ . '/../../layouts/topbar.php'; ?>
 
         <main class="dashboard-content member-booking-page">
+            <?php renderMembershipPreviewBar($previewMode, $realMembership, $buildPreviewUrl); ?>
+            <?php if (!$hasActiveMembership): ?>
+                <?php renderMembershipGateCard('Cần có gói hội viên để xem và quản lý Lịch tập của tôi'); ?>
+            <?php else: ?>
             <header class="fz-page-header fz-card fz-page-header--panel">
                 <div>
                     <h2 class="fz-page-header__title"><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></h2>
@@ -104,6 +109,7 @@ include __DIR__ . '/../../layouts/head.php';
                 </form>
             </dialog>
             <input type="hidden" id="bookingCsrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+            <?php endif; ?>
 
             <footer class="dashboard-footer">
                 © <?= date("Y") ?> FitZone. All rights reserved.
@@ -113,10 +119,13 @@ include __DIR__ . '/../../layouts/head.php';
 </div>
 
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
+<?php if ($hasActiveMembership): ?>
 <?php include __DIR__ . '/../../layouts/booking-confirmation.php'; ?>
 <script src="../../assets/js/booking-confirmation.js"></script>
 <script src="../../assets/js/booking-history.js"></script>
+<?php endif; ?>
 <script src="../../assets/js/dashboard.js"></script>
+<?php if ($hasActiveMembership): ?>
 <script src="<?= fitzoneAssetUrl('../../assets/js/api-client.js') ?>"></script>
 <script src="<?= fitzoneAssetUrl('../../assets/js/components.js') ?>"></script>
 <script>
@@ -554,5 +563,6 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
+<?php endif; ?>
 </body>
 </html>

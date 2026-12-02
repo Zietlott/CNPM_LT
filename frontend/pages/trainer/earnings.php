@@ -55,11 +55,21 @@ include __DIR__ . '/../../layouts/head.php';
         </div>
     </header>
 
-    <!-- Filter Bar (Tháng, Trạng thái, Tìm kiếm) -->
+    <!-- Filter Bar (Từ ngày, Đến ngày, Tháng, Trạng thái, Tìm kiếm) -->
     <div class="fz-earnings-filters">
         <div class="fz-earnings-filters__grid">
             <div class="filter-item">
-                <label for="filterMonth">Lọc theo tháng</label>
+                <label for="filterFromDate">Từ ngày</label>
+                <input type="date" id="filterFromDate" value="<?= date('Y-m-01') ?>">
+            </div>
+
+            <div class="filter-item">
+                <label for="filterToDate">Đến ngày</label>
+                <input type="date" id="filterToDate" value="<?= date('Y-m-t') ?>">
+            </div>
+
+            <div class="filter-item">
+                <label for="filterMonth">Chọn nhanh theo tháng</label>
                 <input type="month" id="filterMonth" value="<?= date('Y-m') ?>">
             </div>
 
@@ -116,16 +126,16 @@ include __DIR__ . '/../../layouts/head.php';
         </div>
     </div>
 
-    <!-- Biểu đồ thu nhập 6 tháng gần nhất -->
+    <!-- Biểu đồ thu nhập theo kỳ lọc -->
     <div class="fz-chart-box">
         <div class="fz-chart-header">
             <div>
                 <h2 class="fz-chart-title">
                     <span>📊</span>
-                    <span>Biểu đồ thu nhập 6 tháng gần nhất</span>
+                    <span id="chartTitle">Biểu đồ thu nhập theo khoảng ngày</span>
                 </h2>
-                <div style="font-size:0.85rem; color:#64748b; margin-top:0.25rem;">
-                    Thống kê tổng thu nhập thực tế, phân tách tiền đã thanh toán và chờ thanh toán
+                <div style="font-size:0.85rem; color:#64748b; margin-top:0.25rem;" id="chartSubtitle">
+                    Thống kê tổng thu nhập thực tế, phân tách tiền đã thanh toán và chờ thanh toán (khớp với bảng bên dưới)
                 </div>
             </div>
             <div class="fz-chart-legend">
@@ -139,8 +149,13 @@ include __DIR__ . '/../../layouts/head.php';
                 </div>
             </div>
         </div>
-        <div class="fz-chart-canvas-wrapper">
+        <div class="fz-chart-canvas-wrapper" id="chartCanvasWrap">
             <canvas id="earningsChart"></canvas>
+        </div>
+        <div id="chartEmptyState" class="fz-empty-state" style="display:none; border:1px dashed #e2e8f0; padding:2rem 1rem; margin-top:0.5rem;">
+            <div class="fz-empty-state__icon">📊</div>
+            <div class="fz-empty-state__title">Không có dữ liệu biểu đồ</div>
+            <div class="fz-empty-state__text" id="chartEmptyText">Không có thu nhập trong khoảng ngày đã chọn.</div>
         </div>
     </div>
 
@@ -288,18 +303,41 @@ include __DIR__ . '/../../layouts/head.php';
         modalBackdrop.style.display = 'flex';
     }
 
+    function formatDateVi(isoDate) {
+        if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || '';
+        const [y, m, d] = isoDate.split('-');
+        return `${d}/${m}/${y}`;
+    }
+
+    function buildPeriodLabel(fromDate, toDate, month) {
+        if (fromDate && toDate) return `${formatDateVi(fromDate)} – ${formatDateVi(toDate)}`;
+        if (fromDate) return `Từ ${formatDateVi(fromDate)}`;
+        if (toDate) return `Đến ${formatDateVi(toDate)}`;
+        if (month) return `Tháng ${month.slice(5)}/${month.slice(0, 4)}`;
+        return 'Tất cả thời gian';
+    }
+
     // Load Data Function
     async function loadData() {
-        const month  = document.getElementById('filterMonth').value.trim();
-        const status = document.getElementById('filterStatus').value.trim();
-        const search = document.getElementById('filterSearch').value.trim();
+        const fromDate = document.getElementById('filterFromDate').value.trim();
+        const toDate   = document.getElementById('filterToDate').value.trim();
+        const month    = document.getElementById('filterMonth').value.trim();
+        const status   = document.getElementById('filterStatus').value.trim();
+        const search   = document.getElementById('filterSearch').value.trim();
+
+        if (fromDate && toDate && fromDate > toDate) {
+            FitzoneToast.show('Từ ngày không được lớn hơn Đến ngày.', 'warning');
+            return;
+        }
 
         tbody.innerHTML = `<div class="fz-loading-row"><span class="fz-spinner"></span><span>Đang tải dữ liệu thu nhập…</span></div>`;
         pager.innerHTML = '';
         document.getElementById('tableRecordCount').textContent = '';
 
         const params = {};
-        if (month) params.month = month;
+        if (fromDate) params.from_date = fromDate;
+        if (toDate) params.to_date = toDate;
+        if (!fromDate && !toDate && month) params.month = month;
         if (status && status !== 'all') params.status = status;
         if (search) params.search = search;
 
@@ -325,10 +363,15 @@ include __DIR__ . '/../../layouts/head.php';
             document.getElementById('statPending').textContent  = fmt(summary.pending_earnings || 0);
             document.getElementById('statSessions').textContent = (summary.total_sessions || 0) + ' buổi';
 
-            const periodLabel = month
-                ? `Tháng ${month.slice(5)}/${month.slice(0, 4)}`
-                : 'Tất cả thời gian';
+            const periodLabel = buildPeriodLabel(fromDate, toDate, month);
             document.getElementById('statPeriodSub').textContent = `Tổng hoàn thành trong kỳ (${periodLabel})`;
+
+            const chartTitleEl = document.getElementById('chartTitle');
+            if (chartTitleEl) {
+                chartTitleEl.textContent = (fromDate || toDate)
+                    ? `Biểu đồ thu nhập (${periodLabel})`
+                    : 'Biểu đồ thu nhập theo tháng';
+            }
 
             // 2. Cập nhật Tiêu đề bảng
             let headingText = `Lịch sử thu nhập – ${periodLabel}`;
@@ -343,8 +386,8 @@ include __DIR__ . '/../../layouts/head.php';
                 ? `Tổng cộng: ${rows.length} bản ghi`
                 : '';
 
-            // 3. Render Biểu đồ 6 tháng
-            renderChart(chart);
+            // 3. Render Biểu đồ khớp với bảng
+            renderChart(chart, periodLabel);
 
             // 4. Render Bảng chi tiết
             renderTable(rows, periodLabel);
@@ -366,10 +409,27 @@ include __DIR__ . '/../../layouts/head.php';
     }
 
     // Render Chart.js
-    function renderChart(chartData) {
-        if (!chartData || !chartData.length) return;
-        const canvas = document.getElementById('earningsChart');
+    function renderChart(chartData, periodLabel) {
+        const canvasWrap = document.getElementById('chartCanvasWrap');
+        const emptyBox   = document.getElementById('chartEmptyState');
+        const emptyText  = document.getElementById('chartEmptyText');
+        const canvas     = document.getElementById('earningsChart');
         if (!canvas) return;
+
+        const hasValues = Array.isArray(chartData) && chartData.some(c => (c.total_earnings || 0) > 0 || (c.sessions_count || 0) > 0);
+        if (!chartData || !chartData.length || !hasValues) {
+            if (chartInstance) {
+                chartInstance.destroy();
+                chartInstance = null;
+            }
+            if (canvasWrap) canvasWrap.style.display = 'none';
+            if (emptyBox) emptyBox.style.display = 'block';
+            if (emptyText) emptyText.textContent = `Không có thu nhập nào trong kỳ (${periodLabel || 'khoảng đã chọn'}).`;
+            return;
+        }
+
+        if (canvasWrap) canvasWrap.style.display = 'block';
+        if (emptyBox) emptyBox.style.display = 'none';
 
         const labels   = chartData.map(c => c.label);
         const paidVals = chartData.map(c => c.paid_earnings || 0);
@@ -572,13 +632,38 @@ include __DIR__ . '/../../layouts/head.php';
     // ---- Sự kiện Bộ Lọc & Tìm Kiếm ----
     document.getElementById('btnApplyFilter').addEventListener('click', loadData);
 
-    document.getElementById('filterMonth').addEventListener('change', loadData);
+    document.getElementById('filterFromDate').addEventListener('change', () => {
+        document.getElementById('filterMonth').value = '';
+        loadData();
+    });
+
+    document.getElementById('filterToDate').addEventListener('change', () => {
+        document.getElementById('filterMonth').value = '';
+        loadData();
+    });
+
+    document.getElementById('filterMonth').addEventListener('change', (e) => {
+        const val = e.target.value.trim();
+        if (val && /^\d{4}-\d{2}$/.test(val)) {
+            const [y, m] = val.split('-').map(Number);
+            const lastDay = new Date(y, m, 0).getDate();
+            document.getElementById('filterFromDate').value = `${val}-01`;
+            document.getElementById('filterToDate').value = `${val}-${String(lastDay).padStart(2, '0')}`;
+        } else {
+            document.getElementById('filterFromDate').value = '';
+            document.getElementById('filterToDate').value = '';
+        }
+        loadData();
+    });
+
     document.getElementById('filterStatus').addEventListener('change', loadData);
     document.getElementById('filterSearch').addEventListener('keydown', e => {
         if (e.key === 'Enter') loadData();
     });
 
     document.getElementById('btnClearFilter').addEventListener('click', () => {
+        document.getElementById('filterFromDate').value = '';
+        document.getElementById('filterToDate').value = '';
         document.getElementById('filterMonth').value = '';
         document.getElementById('filterStatus').value = 'all';
         document.getElementById('filterSearch').value = '';
@@ -631,8 +716,12 @@ include __DIR__ . '/../../layouts/head.php';
         const url  = URL.createObjectURL(blob);
         const a    = document.createElement('a');
 
+        const fromVal  = document.getElementById('filterFromDate').value.trim();
+        const toVal    = document.getElementById('filterToDate').value.trim();
         const monthVal = document.getElementById('filterMonth').value.trim();
-        const suffix = monthVal ? `thang-${monthVal}` : 'tat-ca';
+        const suffix = (fromVal || toVal)
+            ? `${fromVal || 'dau'}-den-${toVal || 'cuoi'}`
+            : (monthVal ? `thang-${monthVal}` : 'tat-ca');
         a.href     = url;
         a.download = `fitzone-thu-nhap-pt-${suffix}-${new Date().toISOString().slice(0, 10)}.csv`;
         document.body.appendChild(a);

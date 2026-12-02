@@ -4,55 +4,11 @@
  * Thu nhập của Huấn luyện viên (trainer xem thu nhập của chính mình)
  *
  * Query params:
- *   ?month=YYYY-MM       (tuỳ chọn) – lọc theo tháng, để trống để xem tất cả
- *   ?status=Paid|Pending (tuỳ chọn) – lọc theo trạng thái thanh toán
- *   ?search=xxx          (tuỳ chọn) – tìm kiếm theo tên hoặc SĐT hội viên
- *
- * Response:
- *   {
- *     success: true,
- *     data: {
- *       summary: {
- *         total_earnings: float,
- *         paid_earnings: float,
- *         pending_earnings: float,
- *         total_sessions: int,
- *         avg_per_session: float
- *       },
- *       chart: [
- *         { month: "YYYY-MM", label: "TXX/YYYY", total_earnings: float, paid_earnings: float, pending_earnings: float, sessions_count: int },
- *         ...
- *       ],
- *       rows: [
- *         {
- *           earning_id: int,
- *           booking_id: int,
- *           session_date: string,
- *           session_time: string,
- *           start_at: string,
- *           end_at: string,
- *           duration_minutes: int,
- *           member_id: int,
- *           member_name: string,
- *           member_phone: string,
- *           member_email: string,
- *           sessions_count: int,
- *           amount: float,
- *           fee_snapshot: float,
- *           payment_status: "Paid"|"Pending",
- *           payment_status_text: "Đã thanh toán"|"Chờ thanh toán",
- *           recorded_at: string,
- *           paid_at: string|null,
- *           note: string|null
- *         }
- *       ],
- *       filters: {
- *         month: string|null,
- *         status: string,
- *         search: string
- *       }
- *     }
- *   }
+ *   ?from_date=YYYY-MM-DD (tuỳ chọn) – lọc từ ngày
+ *   ?to_date=YYYY-MM-DD   (tuỳ chọn) – lọc đến ngày
+ *   ?month=YYYY-MM        (tuỳ chọn) – lọc theo tháng (khi không truyền from_date/to_date)
+ *   ?status=Paid|Pending  (tuỳ chọn) – lọc theo trạng thái thanh toán
+ *   ?search=xxx           (tuỳ chọn) – tìm kiếm theo tên hoặc SĐT hội viên
  */
 
 require_once __DIR__ . '/../../middleware/auth-middleware.php';
@@ -61,9 +17,34 @@ require_once __DIR__ . '/../../config/database.php';
 AuthMiddleware::requireMethod('GET');
 $user = AuthMiddleware::requireRole('trainer');
 
+$parseDate = static function (string $value): ?string {
+    $value = trim($value);
+    if ($value === '') {
+        return null;
+    }
+    $dt = DateTime::createFromFormat('Y-m-d', $value);
+    if (!$dt || $dt->format('Y-m-d') !== $value) {
+        return null;
+    }
+    return $value;
+};
+
+$fromDateRaw = trim($_GET['from_date'] ?? '');
+$toDateRaw   = trim($_GET['to_date'] ?? '');
+$fromDate    = $parseDate($fromDateRaw);
+$toDate      = $parseDate($toDateRaw);
+
+if (($fromDateRaw !== '' && $fromDate === null) || ($toDateRaw !== '' && $toDate === null)) {
+    AuthMiddleware::json(false, 'Định dạng ngày lọc không hợp lệ (YYYY-MM-DD).', null, 422, 'INVALID_DATE_RANGE');
+}
+
+if ($fromDate !== null && $toDate !== null && $fromDate > $toDate) {
+    AuthMiddleware::json(false, 'Từ ngày không được lớn hơn Đến ngày.', null, 422, 'INVALID_DATE_RANGE');
+}
+
 $monthParam = trim($_GET['month'] ?? '');
 $validMonth = null;
-if ($monthParam !== '' && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $monthParam)) {
+if ($fromDate === null && $toDate === null && $monthParam !== '' && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $monthParam)) {
     $validMonth = $monthParam;
 }
 
@@ -91,27 +72,50 @@ try {
 
     $trainerId = (int) $ptRow['trainer_id'];
 
-    // 2. Xây dựng điều kiện lọc tháng cho thống kê KPI
-    $kpiMonthFilter = '';
-    $kpiParams = ['trainer_id' => $trainerId];
+    // 2. Điều kiện lọc thống nhất cho KPI, Biểu đồ và Bảng chi tiết
+    $baseFrom = "FROM pt_earnings e
+                 JOIN bookings b ON b.id = e.booking_id
+                 JOIN users m    ON m.id = b.member_id";
+
+    $conditions = ['e.pt_id = :trainer_id'];
+    $params     = ['trainer_id' => $trainerId];
+
+    if ($fromDate !== null) {
+        $conditions[] = 'e.recorded_at >= :from_dt';
+        $params['from_dt'] = $fromDate . ' 00:00:00';
+    }
+    if ($toDate !== null) {
+        $conditions[] = 'e.recorded_at <= :to_dt';
+        $params['to_dt'] = $toDate . ' 23:59:59';
+    }
     if ($validMonth !== null) {
-        $kpiMonthFilter = " AND DATE_FORMAT(e.recorded_at, '%Y-%m') = :month";
-        $kpiParams['month'] = $validMonth;
+        $conditions[] = "DATE_FORMAT(e.recorded_at, '%Y-%m') = :filter_month";
+        $params['filter_month'] = $validMonth;
+    }
+    if ($validStatus !== null) {
+        $conditions[] = 'e.payment_status = :filter_status';
+        $params['filter_status'] = $validStatus;
+    }
+    if ($searchParam !== '') {
+        $conditions[] = '(m.full_name LIKE :search_name OR m.phone LIKE :search_phone)';
+        $params['search_name']  = '%' . $searchParam . '%';
+        $params['search_phone'] = '%' . $searchParam . '%';
     }
 
-    // 4 THẺ THỐNG KÊ (Tổng thu nhập, Đã thanh toán, Chờ thanh toán, Số buổi hoàn thành)
+    $whereClause = ' WHERE ' . implode(' AND ', $conditions);
+
+    // 3. 4 THẺ THỐNG KÊ (đồng bộ hoàn toàn với bảng & biểu đồ)
     $sqlSummary = "SELECT
                        COALESCE(SUM(e.amount), 0) AS total_earnings,
                        COALESCE(SUM(CASE WHEN e.payment_status = 'Paid' THEN e.amount ELSE 0 END), 0) AS paid_earnings,
                        COALESCE(SUM(CASE WHEN e.payment_status = 'Pending' THEN e.amount ELSE 0 END), 0) AS pending_earnings,
                        COUNT(*)                   AS total_sessions,
                        COALESCE(AVG(e.amount), 0) AS avg_per_session
-                   FROM pt_earnings e
-                   WHERE e.pt_id = :trainer_id
-                   {$kpiMonthFilter}";
+                   {$baseFrom}
+                   {$whereClause}";
 
     $stmtSum = $db->prepare($sqlSummary);
-    $stmtSum->execute($kpiParams);
+    $stmtSum->execute($params);
     $summary = $stmtSum->fetch(PDO::FETCH_ASSOC) ?: [
         'total_earnings'   => 0,
         'paid_earnings'    => 0,
@@ -120,97 +124,87 @@ try {
         'avg_per_session'  => 0,
     ];
 
-    // 3. BIỂU ĐỒ THU NHẬP 6 THÁNG GẦN NHẤT
-    // Xác định mốc 6 tháng kết thúc tại tháng hiện tại (hoặc tháng lọc nếu lớn hơn)
-    $endMonthDate = new DateTime();
-    if ($validMonth !== null) {
-        $filterDate = DateTime::createFromFormat('Y-m-d', $validMonth . '-01');
-        if ($filterDate && $filterDate > $endMonthDate) {
-            $endMonthDate = $filterDate;
-        }
-    }
-    // Lấy ngày cuối của tháng kết thúc
-    $endMonthDate->modify('last day of this month')->setTime(23, 59, 59);
-    $startMonthDate = clone $endMonthDate;
-    $startMonthDate->modify('-5 months')->modify('first day of this month')->setTime(0, 0, 0);
+    // 4. BIỂU ĐỒ THU NHẬP (khớp 100% số liệu với bảng theo khoảng lọc)
+    $hasDateRange = ($fromDate !== null || $toDate !== null);
+    $groupByDay = false;
 
-    $sqlChart = "SELECT
-                     DATE_FORMAT(e.recorded_at, '%Y-%m') AS month_key,
-                     COALESCE(SUM(e.amount), 0) AS total_earnings,
-                     COALESCE(SUM(CASE WHEN e.payment_status = 'Paid' THEN e.amount ELSE 0 END), 0) AS paid_earnings,
-                     COALESCE(SUM(CASE WHEN e.payment_status = 'Pending' THEN e.amount ELSE 0 END), 0) AS pending_earnings,
-                     COUNT(*) AS sessions_count
-                 FROM pt_earnings e
-                 WHERE e.pt_id = :trainer_id
-                   AND e.recorded_at >= :start_date
-                   AND e.recorded_at <= :end_date
-                 GROUP BY DATE_FORMAT(e.recorded_at, '%Y-%m')
-                 ORDER BY month_key ASC";
-
-    $stmtChart = $db->prepare($sqlChart);
-    $stmtChart->execute([
-        'trainer_id' => $trainerId,
-        'start_date' => $startMonthDate->format('Y-m-d H:i:s'),
-        'end_date'   => $endMonthDate->format('Y-m-d H:i:s'),
-    ]);
-    $chartRaw = $stmtChart->fetchAll(PDO::FETCH_ASSOC);
-
-    // Map kết quả thành dictionary theo month_key
-    $chartDict = [];
-    foreach ($chartRaw as $cr) {
-        $chartDict[$cr['month_key']] = $cr;
+    if ($fromDate !== null && $toDate !== null) {
+        $d1 = new DateTime($fromDate);
+        $d2 = new DateTime($toDate);
+        $diffDays = (int) $d1->diff($d2)->days;
+        $groupByDay = ($diffDays <= 31);
     }
 
-    // Sinh đúng 6 tháng liên tục để biểu đồ không bị khuyết
     $chartData = [];
-    $iterDate = clone $startMonthDate;
-    while ($iterDate <= $endMonthDate) {
-        $mKey = $iterDate->format('Y-m');
-        $label = 'T' . $iterDate->format('m/Y');
-        if (isset($chartDict[$mKey])) {
-            $chartData[] = [
-                'month'            => $mKey,
-                'label'            => $label,
-                'total_earnings'   => (float) $chartDict[$mKey]['total_earnings'],
-                'paid_earnings'    => (float) $chartDict[$mKey]['paid_earnings'],
-                'pending_earnings' => (float) $chartDict[$mKey]['pending_earnings'],
-                'sessions_count'   => (int) $chartDict[$mKey]['sessions_count'],
-            ];
+    if ((int) $summary['total_sessions'] > 0) {
+        if ($groupByDay) {
+            $sqlChart = "SELECT
+                             DATE(e.recorded_at) AS period_key,
+                             COALESCE(SUM(e.amount), 0) AS total_earnings,
+                             COALESCE(SUM(CASE WHEN e.payment_status = 'Paid' THEN e.amount ELSE 0 END), 0) AS paid_earnings,
+                             COALESCE(SUM(CASE WHEN e.payment_status = 'Pending' THEN e.amount ELSE 0 END), 0) AS pending_earnings,
+                             COUNT(*) AS sessions_count
+                         {$baseFrom}
+                         {$whereClause}
+                         GROUP BY DATE(e.recorded_at)
+                         ORDER BY period_key ASC";
+            $stmtChart = $db->prepare($sqlChart);
+            $stmtChart->execute($params);
+            $chartRaw = $stmtChart->fetchAll(PDO::FETCH_ASSOC);
+
+            $chartDict = [];
+            foreach ($chartRaw as $cr) {
+                $chartDict[$cr['period_key']] = $cr;
+            }
+
+            $iter = new DateTime($fromDate);
+            $end  = new DateTime($toDate);
+            while ($iter <= $end) {
+                $k = $iter->format('Y-m-d');
+                $label = $iter->format('d/m');
+                $row = $chartDict[$k] ?? null;
+                $chartData[] = [
+                    'period'           => $k,
+                    'label'            => $label,
+                    'total_earnings'   => $row ? (float) $row['total_earnings'] : 0.0,
+                    'paid_earnings'    => $row ? (float) $row['paid_earnings'] : 0.0,
+                    'pending_earnings' => $row ? (float) $row['pending_earnings'] : 0.0,
+                    'sessions_count'   => $row ? (int) $row['sessions_count'] : 0,
+                ];
+                $iter->modify('+1 day');
+            }
         } else {
-            $chartData[] = [
-                'month'            => $mKey,
-                'label'            => $label,
-                'total_earnings'   => 0.0,
-                'paid_earnings'    => 0.0,
-                'pending_earnings' => 0.0,
-                'sessions_count'   => 0,
-            ];
+            $sqlChart = "SELECT
+                             DATE_FORMAT(e.recorded_at, '%Y-%m') AS period_key,
+                             COALESCE(SUM(e.amount), 0) AS total_earnings,
+                             COALESCE(SUM(CASE WHEN e.payment_status = 'Paid' THEN e.amount ELSE 0 END), 0) AS paid_earnings,
+                             COALESCE(SUM(CASE WHEN e.payment_status = 'Pending' THEN e.amount ELSE 0 END), 0) AS pending_earnings,
+                             COUNT(*) AS sessions_count
+                         {$baseFrom}
+                         {$whereClause}
+                         GROUP BY DATE_FORMAT(e.recorded_at, '%Y-%m')
+                         ORDER BY period_key ASC";
+            $stmtChart = $db->prepare($sqlChart);
+            $stmtChart->execute($params);
+            $chartRaw = $stmtChart->fetchAll(PDO::FETCH_ASSOC);
+
+            foreach ($chartRaw as $cr) {
+                $mKey = $cr['period_key'];
+                $dt = DateTime::createFromFormat('Y-m', $mKey);
+                $label = $dt ? ('T' . $dt->format('m/Y')) : $mKey;
+                $chartData[] = [
+                    'period'           => $mKey,
+                    'label'            => $label,
+                    'total_earnings'   => (float) $cr['total_earnings'],
+                    'paid_earnings'    => (float) $cr['paid_earnings'],
+                    'pending_earnings' => (float) $cr['pending_earnings'],
+                    'sessions_count'   => (int) $cr['sessions_count'],
+                ];
+            }
         }
-        $iterDate->modify('+1 month');
     }
 
-    // 4. DANH SÁCH CHI TIẾT (LỊCH SỬ THU NHẬP)
-    $rowConditions = ['e.pt_id = :trainer_id'];
-    $rowParams = ['trainer_id' => $trainerId];
-
-    if ($validMonth !== null) {
-        $rowConditions[] = "DATE_FORMAT(e.recorded_at, '%Y-%m') = :row_month";
-        $rowParams['row_month'] = $validMonth;
-    }
-
-    if ($validStatus !== null) {
-        $rowConditions[] = "e.payment_status = :row_status";
-        $rowParams['row_status'] = $validStatus;
-    }
-
-    if ($searchParam !== '') {
-        $rowConditions[] = "(m.full_name LIKE :search_name OR m.phone LIKE :search_phone)";
-        $rowParams['search_name']  = '%' . $searchParam . '%';
-        $rowParams['search_phone'] = '%' . $searchParam . '%';
-    }
-
-    $whereClause = ' WHERE ' . implode(' AND ', $rowConditions);
-
+    // 5. DANH SÁCH CHI TIẾT (LỊCH SỬ THU NHẬP)
     $sqlRows = "SELECT
                     e.id                AS earning_id,
                     e.booking_id,
@@ -228,14 +222,12 @@ try {
                     m.full_name         AS member_name,
                     m.phone             AS member_phone,
                     m.email             AS member_email
-                FROM pt_earnings e
-                JOIN bookings b ON b.id = e.booking_id
-                JOIN users m    ON m.id = b.member_id
+                {$baseFrom}
                 {$whereClause}
                 ORDER BY e.recorded_at DESC, e.id DESC";
 
     $stmtRows = $db->prepare($sqlRows);
-    $stmtRows->execute($rowParams);
+    $stmtRows->execute($params);
     $rows = $stmtRows->fetchAll(PDO::FETCH_ASSOC);
 
     $formattedRows = array_map(function ($r) {
@@ -259,10 +251,10 @@ try {
             'end_at'              => $r['end_at'],
             'duration_minutes'    => (int) $r['duration_minutes'],
             'member_id'           => (int) $r['member_id'],
-            'member_name'         => $r['member_name'], // Đảm bảo luôn là tên hội viên
+            'member_name'         => $r['member_name'],
             'member_phone'        => $r['member_phone'] ?: '',
             'member_email'        => $r['member_email'] ?: '',
-            'sessions_count'      => 1, // Mỗi booking tương ứng 1 buổi tập
+            'sessions_count'      => 1,
             'amount'              => (float) $r['amount'],
             'fee_snapshot'        => (float) $r['fee_snapshot'],
             'payment_status'      => $status,
@@ -282,11 +274,14 @@ try {
             'avg_per_session'  => (float) $summary['avg_per_session'],
         ],
         'chart'   => $chartData,
+        'chart_mode' => $groupByDay ? 'day' : 'month',
         'rows'    => $formattedRows,
         'filters' => [
-            'month'  => $validMonth,
-            'status' => $validStatus ?? 'all',
-            'search' => $searchParam,
+            'from_date' => $fromDate,
+            'to_date'   => $toDate,
+            'month'     => $validMonth,
+            'status'    => $validStatus ?? 'all',
+            'search'    => $searchParam,
         ],
     ]);
 

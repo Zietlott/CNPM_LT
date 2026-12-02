@@ -13,6 +13,7 @@ $pageTitle = $topbarTitle = 'Lịch huấn luyện viên';
 $sidebarRole = 'member';
 $activeNav = 'trainers';
 $extraCss = ['../../assets/css/member-calendar.css'];
+include __DIR__ . '/../../layouts/membership-gate.php';
 include __DIR__ . '/../../layouts/head.php';
 ?>
 <body class="dashboard-page">
@@ -20,7 +21,15 @@ include __DIR__ . '/../../layouts/head.php';
     <?php include __DIR__ . '/../../layouts/sidebar.php'; ?>
     <div class="main-area">
         <?php include __DIR__ . '/../../layouts/topbar.php'; ?>
+        <?php if (!$hasActiveMembership): ?>
+        <main class="dashboard-content pt-flow">
+            <?php renderMembershipPreviewBar($previewMode, $realMembership, $buildPreviewUrl); ?>
+            <a class="pt-back-link" href="trainer.php"><span aria-hidden="true">←</span> Quay lại danh sách PT</a>
+            <?php renderMembershipGateCard('Cần có gói hội viên để đặt lịch với PT'); ?>
+        </main>
+        <?php else: ?>
         <main class="dashboard-content pt-flow" id="ptCalendar" data-trainer="<?= $trainerId ?>">
+            <?php renderMembershipPreviewBar($previewMode, $realMembership, $buildPreviewUrl); ?>
             <a class="pt-back-link" href="trainer.php"><span aria-hidden="true">←</span> Chọn lại PT</a>
             <header class="fz-card fz-page-header fz-page-header--panel">
                 <div>
@@ -70,11 +79,14 @@ include __DIR__ . '/../../layouts/head.php';
                 </section>
             </div>
         </main>
+        <?php endif; ?>
     </div>
 </div>
 <div id="sidebarOverlay" class="sidebar-overlay"></div>
 <script src="../../assets/js/dashboard.js"></script>
 <script src="../../assets/js/api-client.js"></script>
+<?php if ($hasActiveMembership): ?>
 <script src="<?= fitzoneAssetUrl('../../assets/js/member-calendar.js') ?>"></script>
+<?php endif; ?>
 </body>
 </html>
