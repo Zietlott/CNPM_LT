@@ -76,7 +76,10 @@ class AuthController
         $result = $this->authService->login($email, $password);
 
         if ($result['success']) {
-            loginUser($result['user']);
+            $rememberRaw = $_POST['remember'] ?? null;
+            $remember = $rememberRaw === true
+                || (is_string($rememberRaw) && in_array(strtolower(trim($rememberRaw)), ['on', '1', 'true', 'yes'], true));
+            loginUser($result['user'], $remember);
         }
 
         return $result;

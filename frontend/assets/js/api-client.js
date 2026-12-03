@@ -130,6 +130,7 @@ const FitzoneUI = {
             archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
             restore: '<path d="M4 11a8 8 0 1 1 1.8 6M4 5v6h6"/>',
             stop: '<circle cx="12" cy="12" r="8"/><path d="M7 17 17 7"/>',
+            trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 11v6"/><path d="M14 11v6"/>',
         };
         const text = this.escape(label);
         const data = Object.entries(attributes).map(([key, value]) => `data-${key}="${this.escape(value)}"`).join(" ");

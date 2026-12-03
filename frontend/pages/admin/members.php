@@ -450,7 +450,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             ${action("detail", "Xem chi tiết", { action: "detail" })}
                             ${action("edit", "Sửa hội viên", { action: "edit" })}
                             ${toggleBtn}
-                            ${m.status !== "Disabled" ? action("stop", "Vô hiệu hóa", { action: "toggle-status", next: "Disabled" }, "danger") : ""}
+                            ${action("trash", "Xóa tài khoản", { action: "delete" }, "danger")}
                         </div>
                     </td>
                 </tr>
@@ -570,16 +570,60 @@ document.addEventListener("DOMContentLoaded", () => {
         const m = allMembers.find(x => String(x.member_id) === String(memberId));
         if (!m) return;
 
-        pendingStatusAction = { memberId: Number(memberId), status: nextStatus };
+        pendingStatusAction = { type: "status", memberId: Number(memberId), status: nextStatus };
         const titles = { Locked: "Khóa tài khoản", Active: "Kích hoạt lại", Disabled: "Vô hiệu hóa tài khoản" };
         const title = titles[nextStatus];
         document.getElementById("statusModalTitle").textContent = title;
-        document.getElementById("statusModalText").textContent = title + " của " + m.full_name + "?" +
-            (nextStatus === "Disabled" ? " Các lịch tương lai sẽ được xử lý theo trạng thái." : "");
+        document.getElementById("statusModalText").textContent = title + " của " + m.full_name + "?";
         const confirmBtn = document.getElementById("btnConfirmStatusChange");
+        confirmBtn.style.display = "";
         confirmBtn.className = nextStatus === "Active" ? "saas-btn saas-btn--primary saas-btn--sm" : "saas-btn saas-btn--danger saas-btn--sm";
         confirmBtn.textContent = title;
         statusModal.show();
+    }
+
+    async function openDeleteFlow(memberId) {
+        const m = allMembers.find(x => String(x.member_id) === String(memberId));
+        if (!m) return;
+
+        try {
+            const check = await api.post("admin/delete-member.php", {
+                member_id: Number(memberId),
+                check_only: true
+            });
+            const modalTitle = document.getElementById("statusModalTitle");
+            const modalBody = document.getElementById("statusModalText");
+            const confirmBtn = document.getElementById("btnConfirmStatusChange");
+
+            if (!check.eligible) {
+                pendingStatusAction = null;
+                modalTitle.textContent = "Không thể xóa tài khoản";
+                const reasonsHtml = (check.reasons || ["Tài khoản vẫn còn ràng buộc dữ liệu."])
+                    .map(r => `<li>${FitzoneUI.escape(r)}</li>`)
+                    .join("");
+                modalBody.innerHTML = `
+                    <p style="margin:0 0 8px;">Tài khoản <strong>${FitzoneUI.escape(m.full_name)}</strong> được giữ lại vì:</p>
+                    <ul style="margin:0; padding-left:18px; color:#991b1b; display:grid; gap:4px;">${reasonsHtml}</ul>
+                `;
+                confirmBtn.style.display = "none";
+                statusModal.show();
+                showNotice("Không thể xóa tài khoản " + m.full_name + ": " + (check.reasons || []).join(" "), true);
+                return;
+            }
+
+            pendingStatusAction = { type: "delete", memberId: Number(memberId), fullName: m.full_name };
+            modalTitle.textContent = "Xác nhận xóa tài khoản";
+            modalBody.innerHTML = `
+                <p style="margin:0;">Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản hội viên <strong>${FitzoneUI.escape(m.full_name)}</strong> (${FitzoneUI.escape(m.email || "")})?</p>
+                <p style="margin:8px 0 0; color:#64748b; font-size:0.82rem;">Tài khoản chưa có lịch tập, gói tập hay giao dịch phát sinh nên có thể xóa an toàn.</p>
+            `;
+            confirmBtn.style.display = "";
+            confirmBtn.className = "saas-btn saas-btn--danger saas-btn--sm";
+            confirmBtn.textContent = "Xóa tài khoản";
+            statusModal.show();
+        } catch (err) {
+            showNotice(err.message || "Không thể kiểm tra điều kiện xóa tài khoản.", true);
+        }
     }
 
     document.getElementById("btnConfirmStatusChange").addEventListener("click", async () => {
@@ -587,16 +631,25 @@ document.addEventListener("DOMContentLoaded", () => {
         const btn = document.getElementById("btnConfirmStatusChange");
         try {
             btn.disabled = true;
-            const res = await api.post("admin/update-status.php", {
-                member_id: pendingStatusAction.memberId,
-                status: pendingStatusAction.status
-            });
-            statusModal.hide();
-            showNotice(res.message || "Đã cập nhật trạng thái hội viên.");
-            await loadMembers();
+            if (pendingStatusAction.type === "delete") {
+                const res = await api.post("admin/delete-member.php", {
+                    member_id: pendingStatusAction.memberId
+                });
+                statusModal.hide();
+                showNotice(res.message || "Đã xóa tài khoản hội viên.");
+                await loadMembers();
+            } else {
+                const res = await api.post("admin/update-status.php", {
+                    member_id: pendingStatusAction.memberId,
+                    status: pendingStatusAction.status
+                });
+                statusModal.hide();
+                showNotice(res.message || "Đã cập nhật trạng thái hội viên.");
+                await loadMembers();
+            }
         } catch (err) {
             statusModal.hide();
-            showNotice(err.message || "Không thể cập nhật trạng thái.", true);
+            showNotice(err.message || "Không thể thực hiện thao tác.", true);
         } finally {
             btn.disabled = false;
             pendingStatusAction = null;
@@ -612,6 +665,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (action === "detail") openDetail(id);
         else if (action === "edit") openEdit(id);
         else if (action === "toggle-status") openStatusConfirm(id, btn.dataset.next);
+        else if (action === "delete") openDeleteFlow(id);
     });
 
     document.querySelectorAll("#memberFilterGroup .saas-pill-btn").forEach(pill => {

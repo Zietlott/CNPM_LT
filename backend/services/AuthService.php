@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/NotificationService.php';
 
 class AuthService
 {
@@ -102,6 +103,16 @@ class AuthService
                 )->execute([$actorId, $memberId, json_encode(['email' => $email, 'role' => 'Member'])]);
             }
             $this->db->commit();
+
+            if ($actorId === null) {
+                NotificationService::notifyAdmins(
+                    $this->db,
+                    'System',
+                    'Hội viên mới đăng ký',
+                    'Hội viên ' . $fullName . ' (' . $email . ') vừa tạo tài khoản mới.',
+                    $memberId
+                );
+            }
 
             return [
                 'success' => true,
@@ -269,10 +280,10 @@ class AuthService
             ];
         }
 
-        if (strlen($newPassword) < 8) {
+        if (strlen($newPassword) < 8 || strlen($newPassword) > 72) {
             return [
                 'success' => false,
-                'message' => 'Mật khẩu mới phải có ít nhất 8 ký tự.'
+                'message' => 'Mật khẩu mới phải dài từ 8 đến 72 byte.'
             ];
         }
 
@@ -343,6 +354,18 @@ class AuthService
                     'success' => false,
                     'message' => 'Mật khẩu đã thay đổi trong phiên khác. Vui lòng thử lại.'
                 ];
+            }
+
+            // Vô hiệu hóa các token đặt lại mật khẩu chưa dùng và các phiên ghi nhớ khác.
+            $this->db->prepare(
+                'UPDATE password_reset_tokens
+                 SET used_at = UTC_TIMESTAMP()
+                 WHERE user_id = ? AND used_at IS NULL'
+            )->execute([$userId]);
+
+            if (function_exists('revokeUserAuthSessions')) {
+                $currentRememberHash = $_SESSION['remember_token_hash'] ?? null;
+                revokeUserAuthSessions($userId, is_string($currentRememberHash) ? $currentRememberHash : null);
             }
 
             return [
@@ -459,7 +482,7 @@ class AuthService
                 // Token chưa gửi được thì vô hiệu hóa.
                 $disable = $this->db->prepare(
                     "UPDATE password_reset_tokens
-                     SET used_at = NOW()
+                     SET used_at = UTC_TIMESTAMP()
                      WHERE id = ?
                        AND used_at IS NULL"
                 );
@@ -467,6 +490,11 @@ class AuthService
                 $disable->execute([$tokenId]);
 
                 error_log('Password reset email could not be delivered.');
+
+                return [
+                    'success' => false,
+                    'message' => 'Không thể gửi email đặt lại mật khẩu lúc này. Vui lòng kiểm tra cấu hình SMTP hoặc thử lại sau.'
+                ];
             }
 
             return $genericResponse;
@@ -487,6 +515,89 @@ class AuthService
     }
 
     /**
+     * Kiểm tra trạng thái token đặt lại mật khẩu (hợp lệ, đã dùng hay đã hết hạn).
+     */
+    public function validatePasswordResetToken(string $token): array
+    {
+        $token = trim($token);
+
+        if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return [
+                'valid' => false,
+                'reason' => 'invalid',
+                'errorCode' => 'TOKEN_INVALID',
+                'message' => 'Liên kết đặt lại mật khẩu không hợp lệ.'
+            ];
+        }
+
+        try {
+            $stmt = $this->db->prepare(
+                'SELECT prt.id, prt.user_id, prt.used_at,
+                        (prt.expires_at <= UTC_TIMESTAMP()) AS is_expired,
+                        u.status AS user_status
+                 FROM password_reset_tokens prt
+                 INNER JOIN users u ON u.id = prt.user_id
+                 WHERE prt.token_hash = ?
+                 LIMIT 1'
+            );
+            $stmt->execute([hash('sha256', $token)]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$row) {
+                return [
+                    'valid' => false,
+                    'reason' => 'invalid',
+                    'errorCode' => 'TOKEN_INVALID',
+                    'message' => 'Liên kết đặt lại mật khẩu không hợp lệ hoặc không tồn tại.'
+                ];
+            }
+
+            if ($row['used_at'] !== null) {
+                return [
+                    'valid' => false,
+                    'reason' => 'used',
+                    'errorCode' => 'TOKEN_USED',
+                    'message' => 'Liên kết đặt lại mật khẩu này đã được sử dụng hoặc đã bị thay thế. Vui lòng gửi yêu cầu mới nếu cần.'
+                ];
+            }
+
+            if ((int) $row['is_expired'] === 1) {
+                return [
+                    'valid' => false,
+                    'reason' => 'expired',
+                    'errorCode' => 'TOKEN_EXPIRED',
+                    'message' => 'Liên kết đặt lại mật khẩu đã hết hạn (hiệu lực 15 phút). Vui lòng gửi lại yêu cầu quên mật khẩu.'
+                ];
+            }
+
+            if ($row['user_status'] !== 'Active') {
+                return [
+                    'valid' => false,
+                    'reason' => 'inactive',
+                    'errorCode' => 'ACCOUNT_INACTIVE',
+                    'message' => 'Tài khoản liên kết không còn hoạt động.'
+                ];
+            }
+
+            return [
+                'valid' => true,
+                'reason' => 'ok',
+                'errorCode' => null,
+                'message' => '',
+                'user_id' => (int) $row['user_id']
+            ];
+        } catch (Throwable $e) {
+            error_log('Validate reset token failed: ' . get_class($e));
+            return [
+                'valid' => false,
+                'reason' => 'error',
+                'errorCode' => 'INTERNAL_ERROR',
+                'message' => 'Không thể xác minh liên kết lúc này. Vui lòng thử lại sau.'
+            ];
+        }
+    }
+
+    /**
      * AUTH-07: Đặt lại mật khẩu bằng token gửi qua email.
      */
     public function resetPassword(
@@ -499,14 +610,15 @@ class AuthService
         if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
             return [
                 'success' => false,
-                'message' => 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.'
+                'errorCode' => 'TOKEN_INVALID',
+                'message' => 'Liên kết đặt lại mật khẩu không hợp lệ.'
             ];
         }
 
-        if (strlen($newPassword) < 8) {
+        if (strlen($newPassword) < 8 || strlen($newPassword) > 72) {
             return [
                 'success' => false,
-                'message' => 'Mật khẩu mới phải có ít nhất 8 ký tự.'
+                'message' => 'Mật khẩu mới phải dài từ 8 đến 72 byte.'
             ];
         }
 
@@ -520,13 +632,11 @@ class AuthService
         try {
             $this->db->beginTransaction();
 
-            // Khóa bản ghi token để ngăn sử dụng đồng thời.
+            // Khóa bản ghi token để ngăn sử dụng đồng thời và phân biệt rõ lý do lỗi.
             $stmt = $this->db->prepare(
-                "SELECT id, user_id
+                "SELECT id, user_id, used_at, (expires_at <= UTC_TIMESTAMP()) AS is_expired
                  FROM password_reset_tokens
                  WHERE token_hash = ?
-                   AND used_at IS NULL
-                   AND expires_at > NOW()
                  LIMIT 1
                  FOR UPDATE"
             );
@@ -539,7 +649,28 @@ class AuthService
 
                 return [
                     'success' => false,
-                    'message' => 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.'
+                    'errorCode' => 'TOKEN_INVALID',
+                    'message' => 'Liên kết đặt lại mật khẩu không hợp lệ hoặc không tồn tại.'
+                ];
+            }
+
+            if ($resetRecord['used_at'] !== null) {
+                $this->db->rollBack();
+
+                return [
+                    'success' => false,
+                    'errorCode' => 'TOKEN_USED',
+                    'message' => 'Liên kết đặt lại mật khẩu này đã được sử dụng hoặc đã bị thay thế. Vui lòng gửi yêu cầu mới.'
+                ];
+            }
+
+            if ((int) $resetRecord['is_expired'] === 1) {
+                $this->db->rollBack();
+
+                return [
+                    'success' => false,
+                    'errorCode' => 'TOKEN_EXPIRED',
+                    'message' => 'Liên kết đặt lại mật khẩu đã hết hạn (hiệu lực 15 phút). Vui lòng gửi lại yêu cầu quên mật khẩu.'
                 ];
             }
 
@@ -562,7 +693,8 @@ class AuthService
 
                 return [
                     'success' => false,
-                    'message' => 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn.'
+                    'errorCode' => 'ACCOUNT_INACTIVE',
+                    'message' => 'Tài khoản liên kết không còn hoạt động.'
                 ];
             }
 
@@ -584,12 +716,20 @@ class AuthService
             // Vô hiệu hóa tất cả token đặt lại mật khẩu của tài khoản.
             $invalidate = $this->db->prepare(
                 "UPDATE password_reset_tokens
-                 SET used_at = NOW()
+                 SET used_at = UTC_TIMESTAMP()
                  WHERE user_id = ?
                    AND used_at IS NULL"
             );
 
             $invalidate->execute([$userId]);
+
+            // Thu hồi toàn bộ phiên ghi nhớ đăng nhập khi mật khẩu được đặt lại.
+            $this->db->prepare(
+                "UPDATE auth_sessions
+                 SET revoked_at = UTC_TIMESTAMP()
+                 WHERE user_id = ?
+                   AND revoked_at IS NULL"
+            )->execute([$userId]);
 
             $this->db->commit();
 

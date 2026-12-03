@@ -6,9 +6,9 @@ class TrainerService
 {
     private PDO $db;
 
-    public function __construct()
+    public function __construct(?PDO $db = null)
     {
-        $this->db = getDBConnection();
+        $this->db = $db ?? getDBConnection();
     }
 
 
@@ -167,7 +167,171 @@ class TrainerService
                AND p.approval_status <> 'Archived'"
         );
         $stmt->execute([$locked ? 'Locked' : 'Active', $trainerId, $locked ? 'Active' : 'Locked']);
-        return $stmt->rowCount() === 1;
+        if ($stmt->rowCount() === 1) {
+            if ($locked && function_exists('revokeUserAuthSessions')) {
+                revokeUserAuthSessions($trainerId);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Kiểm tra điều kiện xóa tài khoản PT và thực hiện xóa nếu đủ điều kiện.
+     */
+    public function deleteTrainer(
+        int $trainerId,
+        int $actorId,
+        bool $checkOnly = false
+    ): array {
+        if ($trainerId <= 0 || $actorId <= 0) {
+            throw new InvalidArgumentException('Thông tin xóa huấn luyện viên không hợp lệ.');
+        }
+
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT u.id, u.full_name, u.email, u.phone, u.status,
+                        p.specialty, p.approval_status
+                 FROM users u
+                 LEFT JOIN pt_profiles p ON p.user_id = u.id
+                 WHERE u.id = ? AND u.role = 'PT'
+                 FOR UPDATE"
+            );
+            $stmt->execute([$trainerId]);
+            $trainer = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$trainer) {
+                if ($ownsTransaction && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return [
+                    'success' => false,
+                    'not_found' => true,
+                    'eligible' => false,
+                    'reasons' => ['Không tìm thấy tài khoản huấn luyện viên.'],
+                    'message' => 'Không tìm thấy tài khoản huấn luyện viên.'
+                ];
+            }
+
+            $reasons = $this->collectTrainerDeletionConstraints($trainerId);
+            $eligible = count($reasons) === 0;
+
+            if ($checkOnly) {
+                if ($ownsTransaction) {
+                    $this->db->commit();
+                }
+                return [
+                    'success' => true,
+                    'eligible' => $eligible,
+                    'reasons' => $reasons,
+                    'message' => $eligible
+                        ? 'Tài khoản PT đủ điều kiện để xóa.'
+                        : 'Không thể xóa tài khoản PT vì còn ràng buộc nghiệp vụ.'
+                ];
+            }
+
+            if (!$eligible) {
+                if ($ownsTransaction && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return [
+                    'success' => false,
+                    'eligible' => false,
+                    'reasons' => $reasons,
+                    'message' => 'Không thể xóa tài khoản PT và tài khoản đã được giữ lại: ' . implode(' ', $reasons)
+                ];
+            }
+
+            foreach ([
+                'DELETE FROM pt_profiles WHERE user_id = ?',
+                'DELETE FROM notifications WHERE user_id = ?',
+                'DELETE FROM auth_sessions WHERE user_id = ?',
+                'DELETE FROM password_reset_tokens WHERE user_id = ?',
+            ] as $sql) {
+                $this->db->prepare($sql)->execute([$trainerId]);
+            }
+
+            $del = $this->db->prepare("DELETE FROM users WHERE id = ? AND role = 'PT'");
+            $del->execute([$trainerId]);
+            if ($del->rowCount() !== 1) {
+                throw new RuntimeException('Không thể xóa tài khoản huấn luyện viên.');
+            }
+
+            $this->db->prepare(
+                "INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, old_value, new_value)
+                 VALUES (?, 'TRAINER_DELETED', 'PT', ?, ?, ?)"
+            )->execute([
+                $actorId,
+                $trainerId,
+                json_encode([
+                    'full_name' => $trainer['full_name'],
+                    'email' => $trainer['email'],
+                    'phone' => $trainer['phone'],
+                    'specialty' => $trainer['specialty'],
+                    'approval_status' => $trainer['approval_status'],
+                    'status' => $trainer['status'],
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE),
+                json_encode(['deleted' => true], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)
+            ]);
+
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
+
+            return [
+                'success' => true,
+                'eligible' => true,
+                'reasons' => [],
+                'message' => 'Đã xóa tài khoản huấn luyện viên thành công.'
+            ];
+        } catch (Throwable $e) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    private function collectTrainerDeletionConstraints(int $trainerId): array
+    {
+        $reasons = [];
+
+        $check = function (string $sql, array $params): int {
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            return (int) $stmt->fetchColumn();
+        };
+
+        if ($check('SELECT COUNT(*) FROM bookings WHERE pt_id = ? OR cancelled_by = ?', [$trainerId, $trainerId]) > 0) {
+            $reasons[] = 'Huấn luyện viên đã có lịch tập (Booking) gắn với hội viên.';
+        }
+        if ($check('SELECT COUNT(*) FROM schedules WHERE pt_id = ?', [$trainerId]) > 0) {
+            $reasons[] = 'Huấn luyện viên đã có khung giờ làm việc được tạo.';
+        }
+        if ($check('SELECT COUNT(*) FROM pt_earnings WHERE pt_id = ?', [$trainerId]) > 0) {
+            $reasons[] = 'Huấn luyện viên đã có dữ liệu thu nhập PT.';
+        }
+        if ($check('SELECT COUNT(*) FROM booking_change_requests WHERE requested_by = ? OR reviewed_by = ?', [$trainerId, $trainerId]) > 0) {
+            $reasons[] = 'Huấn luyện viên đã có dữ liệu yêu cầu đổi lịch.';
+        }
+        if ($check('SELECT COUNT(*) FROM trainer_leaves WHERE pt_id = ?', [$trainerId]) > 0) {
+            $reasons[] = 'Huấn luyện viên đã có lịch nghỉ / khóa lịch.';
+        }
+        $otherRefs = $check('SELECT COUNT(*) FROM payments WHERE member_id = ?', [$trainerId])
+            + $check('SELECT COUNT(*) FROM memberships WHERE member_id = ?', [$trainerId])
+            + $check('SELECT COUNT(*) FROM membership_status_history WHERE changed_by = ?', [$trainerId])
+            + $check('SELECT COUNT(*) FROM staff_permissions WHERE staff_id = ? OR granted_by = ?', [$trainerId, $trainerId])
+            + $check('SELECT COUNT(*) FROM audit_logs WHERE actor_id = ?', [$trainerId]);
+        if ($otherRefs > 0) {
+            $reasons[] = 'Tài khoản có dữ liệu giao dịch hoặc ràng buộc nghiệp vụ khác trong hệ thống.';
+        }
+
+        return $reasons;
     }
 
     public function findTrainerById(int $trainerId): ?array

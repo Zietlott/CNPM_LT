@@ -150,4 +150,34 @@ class AdminController
         }
     }
 
+    // Xóa tài khoản hội viên - chỉ Admin
+    public function deleteMember(int $memberId, bool $checkOnly = false): array
+    {
+        if (!isAdmin()) {
+            return [
+                'success' => false,
+                'message' => 'Bạn không có quyền truy cập.'
+            ];
+        }
+
+        try {
+            $actor = currentUser();
+            if (!$actor || (int) $actor['member_id'] <= 0) {
+                throw new RuntimeException('Không xác định được Admin.');
+            }
+
+            return $this->service->deleteMember($memberId, (int) $actor['member_id'], $checkOnly);
+        } catch (InvalidArgumentException $e) {
+            return [
+                'success' => false,
+                'eligible' => false,
+                'reasons' => [$e->getMessage()],
+                'message' => $e->getMessage()
+            ];
+        } catch (Throwable $e) {
+            error_log('Admin delete member failed: ' . $e->getMessage());
+            throw $e;
+        }
+    }
+
 }

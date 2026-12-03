@@ -324,7 +324,7 @@ CREATE TABLE pt_earnings (
 CREATE TABLE notifications (
   id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id      BIGINT UNSIGNED NOT NULL,
-  type         ENUM('Booking','Payment','Refund','Membership','System') NOT NULL,
+  type         ENUM('Booking','Reschedule','Payment','Refund','Membership','System') NOT NULL,
   title        VARCHAR(150) NOT NULL,
   content      VARCHAR(500) NOT NULL,
   reference_id BIGINT UNSIGNED NULL,                -- id Booking/Payment/... liên quan

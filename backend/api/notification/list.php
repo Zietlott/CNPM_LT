@@ -55,10 +55,11 @@ try {
     $db = getDBConnection();
 
     $controller = new NotificationController($db);
+    $role = (string) ($_SESSION['role'] ?? '');
 
     notificationListResponse(
         200,
-        $controller->list($userId)
+        $controller->list($userId, $role)
     );
 
 } catch (Throwable $e) {

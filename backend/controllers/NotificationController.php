@@ -11,11 +11,11 @@ class NotificationController
         $this->service = new NotificationService($db);
     }
 
-    public function list(int $userId): array
+    public function list(int $userId, string $role = ''): array
     {
         return [
             'success' => true,
-            'data' => $this->service->getNotifications($userId)
+            'data' => $this->service->getNotifications($userId, 30, $role)
         ];
     }
 

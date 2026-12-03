@@ -29,6 +29,10 @@ $db->exec(
        ENUM('Pending','Approved','Rejected','Archived') NOT NULL DEFAULT 'Pending'"
 );
 $db->exec(
+    "ALTER TABLE notifications MODIFY type
+       ENUM('Booking','Reschedule','Payment','Refund','Membership','System') NOT NULL"
+);
+$db->exec(
     'CREATE TABLE IF NOT EXISTS trainer_leaves (
        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
        pt_id BIGINT UNSIGNED NOT NULL,

@@ -213,4 +213,18 @@ class TrainerController
         ];
     }
 
+    public function deleteTrainer(int $trainerId, int $actorId, bool $checkOnly = false): array
+    {
+        if ($trainerId <= 0 || $actorId <= 0) {
+            return [
+                'success' => false,
+                'eligible' => false,
+                'reasons' => ['ID huấn luyện viên không hợp lệ.'],
+                'message' => 'ID huấn luyện viên không hợp lệ.'
+            ];
+        }
+
+        return $this->trainerService->deleteTrainer($trainerId, $actorId, $checkOnly);
+    }
+
 }

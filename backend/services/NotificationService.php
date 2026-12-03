@@ -6,7 +6,152 @@ class NotificationService
         private PDO $db
     ) {}
 
-    public function getNotifications(int $userId, int $limit = 30): array
+    public static function classifyNotification(array $row): array
+    {
+        $type = (string) ($row['type'] ?? 'System');
+        $haystack = mb_strtolower(
+            trim((string) ($row['title'] ?? '') . ' ' . (string) ($row['content'] ?? '')),
+            'UTF-8'
+        );
+
+        if ($type === 'Reschedule' || ($type === 'Booking' && str_contains($haystack, 'đổi lịch'))) {
+            return ['category' => 'Reschedule', 'category_label' => 'Đổi lịch'];
+        }
+        if ($type === 'Membership') {
+            return ['category' => 'Membership', 'category_label' => 'Gói hội viên'];
+        }
+        if ($type === 'Payment' || $type === 'Refund') {
+            return ['category' => 'PaymentRefund', 'category_label' => 'Thanh toán/Hoàn tiền'];
+        }
+        if ($type === 'Booking') {
+            return ['category' => 'Booking', 'category_label' => 'Booking'];
+        }
+
+        return ['category' => 'System', 'category_label' => 'Hệ thống'];
+    }
+
+    public static function resolveTargetUrl(array $row, string $role): ?string
+    {
+        $role = strtolower(trim($role));
+        $refId = isset($row['reference_id']) && $row['reference_id'] !== null
+            ? (int) $row['reference_id']
+            : 0;
+        $type = (string) ($row['type'] ?? 'System');
+        ['category' => $category] = self::classifyNotification($row);
+        $haystack = mb_strtolower(
+            trim((string) ($row['title'] ?? '') . ' ' . (string) ($row['content'] ?? '')),
+            'UTF-8'
+        );
+
+        if ($category === 'Reschedule') {
+            $suffix = $refId > 0 ? '&booking_id=' . $refId . '&highlight=change' : '';
+            return match ($role) {
+                'trainer' => '/frontend/pages/trainer/pt-bookings.php?filter=change' . $suffix,
+                'admin', 'staff' => '/frontend/pages/admin/bookings.php?filter=change' . $suffix,
+                default => '/frontend/pages/member/my-bookings.php?filter=change' . $suffix,
+            };
+        }
+
+        if ($category === 'Booking') {
+            $suffix = $refId > 0 ? '?booking_id=' . $refId : '';
+            return match ($role) {
+                'trainer' => '/frontend/pages/trainer/pt-bookings.php' . $suffix,
+                'admin', 'staff' => '/frontend/pages/admin/bookings.php' . $suffix,
+                default => '/frontend/pages/member/my-bookings.php' . $suffix,
+            };
+        }
+
+        if ($category === 'Membership') {
+            return match ($role) {
+                'admin', 'staff' => '/frontend/pages/admin/operations.php?section=memberships' . ($refId > 0 ? '&highlight=' . $refId : ''),
+                default => '/frontend/pages/member/my-membership.php' . ($refId > 0 ? '?membership_id=' . $refId : ''),
+            };
+        }
+
+        if ($category === 'PaymentRefund') {
+            if ($role === 'trainer') {
+                return '/frontend/pages/trainer/earnings.php';
+            }
+            if ($role === 'admin' || $role === 'staff') {
+                return '/frontend/pages/admin/operations.php?section=payments' . ($refId > 0 ? '&highlight=' . $refId : '');
+            }
+            $isBookingRelated = $type === 'Refund'
+                || str_contains($haystack, 'booking')
+                || str_contains($haystack, 'hoàn tiền')
+                || str_contains($haystack, 'lịch tập');
+            if ($isBookingRelated) {
+                return '/frontend/pages/member/my-bookings.php?open=payments' . ($refId > 0 ? '&booking_id=' . $refId : '');
+            }
+            return '/frontend/pages/member/membership-transactions.php' . ($refId > 0 ? '?highlight=' . $refId : '');
+        }
+
+        return null;
+    }
+
+    public static function notifyUser(
+        PDO $db,
+        int $userId,
+        string $type,
+        string $title,
+        string $content,
+        ?int $referenceId = null
+    ): void {
+        if ($userId <= 0) {
+            return;
+        }
+
+        $title = mb_substr(trim($title), 0, 150, 'UTF-8');
+        $content = mb_substr(trim($content), 0, 500, 'UTF-8');
+        if ($title === '' || $content === '') {
+            return;
+        }
+
+        $allowed = ['Booking', 'Reschedule', 'Payment', 'Refund', 'Membership', 'System'];
+        $safeType = in_array($type, $allowed, true) ? $type : 'System';
+
+        try {
+            $stmt = $db->prepare(
+                'INSERT INTO notifications (user_id, type, title, content, reference_id)
+                 VALUES (?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([$userId, $safeType, $title, $content, $referenceId]);
+        } catch (Throwable $e) {
+            // Tương thích ngược nếu DB cũ chưa chạy migration ENUM 'Reschedule'.
+            if ($safeType === 'Reschedule') {
+                try {
+                    $fallback = $db->prepare(
+                        "INSERT INTO notifications (user_id, type, title, content, reference_id)
+                         VALUES (?, 'Booking', ?, ?, ?)"
+                    );
+                    $fallback->execute([$userId, $title, $content, $referenceId]);
+                    return;
+                } catch (Throwable $inner) {
+                    error_log('Notification fallback failed: ' . $inner->getMessage());
+                }
+            }
+            error_log('Notification insert failed: ' . $e->getMessage());
+        }
+    }
+
+    public static function notifyAdmins(
+        PDO $db,
+        string $type,
+        string $title,
+        string $content,
+        ?int $referenceId = null
+    ): void {
+        try {
+            $stmt = $db->query("SELECT id FROM users WHERE role = 'Admin' AND status = 'Active'");
+            $adminIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($adminIds as $adminId) {
+                self::notifyUser($db, (int) $adminId, $type, $title, $content, $referenceId);
+            }
+        } catch (Throwable $e) {
+            error_log('Notify admins failed: ' . $e->getMessage());
+        }
+    }
+
+    public function getNotifications(int $userId, int $limit = 30, string $role = ''): array
     {
         if ($userId <= 0) {
             throw new InvalidArgumentException('Invalid user ID');
@@ -30,9 +175,18 @@ class NotificationService
              LIMIT $limit"
         );
         $stmt->execute(['user_id' => $userId]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($rows as &$row) {
+            $classified = self::classifyNotification($row);
+            $row['category'] = $classified['category'];
+            $row['category_label'] = $classified['category_label'];
+            $row['target_url'] = self::resolveTargetUrl($row, $role);
+        }
+        unset($row);
 
         return [
-            'notifications' => $stmt->fetchAll(PDO::FETCH_ASSOC),
+            'notifications' => $rows,
             'unread_count' => (int) $countStmt->fetchColumn()
         ];
     }

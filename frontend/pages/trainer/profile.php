@@ -183,6 +183,87 @@ $topbarTitle = 'Thông tin cá nhân';
                         </form>
                     </div>
 
+                    <div class="profile-form-card">
+                        <div class="form-heading">
+                            <h2>Đổi mật khẩu</h2>
+                            <p>Nhập mật khẩu hiện tại để thiết lập mật khẩu mới cho tài khoản.</p>
+                        </div>
+
+                        <div id="passwordFeedback" class="profile-feedback" role="status" aria-live="polite"></div>
+
+                        <form id="passwordForm" novalidate>
+                            <div class="profile-form-grid">
+                                <div class="profile-field full-width">
+                                    <label for="currentPassword" class="form-label">
+                                        <span>Mật khẩu hiện tại <strong class="text-danger">*</strong></span>
+                                    </label>
+                                    <div class="input-with-toggle">
+                                        <input
+                                            type="password"
+                                            id="currentPassword"
+                                            name="current_password"
+                                            class="form-control"
+                                            required
+                                            autocomplete="current-password"
+                                            placeholder="Nhập mật khẩu hiện tại"
+                                        >
+                                        <button type="button" class="toggle-password" data-target="currentPassword"
+                                                aria-label="Hiện/ẩn mật khẩu hiện tại" aria-pressed="false">Hiện</button>
+                                    </div>
+                                </div>
+
+                                <div class="profile-field">
+                                    <label for="newPassword" class="form-label">
+                                        <span>Mật khẩu mới <strong class="text-danger">*</strong></span>
+                                    </label>
+                                    <div class="input-with-toggle">
+                                        <input
+                                            type="password"
+                                            id="newPassword"
+                                            name="new_password"
+                                            class="form-control"
+                                            required
+                                            minlength="8"
+                                            maxlength="72"
+                                            autocomplete="new-password"
+                                            placeholder="Tối thiểu 8 ký tự"
+                                        >
+                                        <button type="button" class="toggle-password" data-target="newPassword"
+                                                aria-label="Hiện/ẩn mật khẩu mới" aria-pressed="false">Hiện</button>
+                                    </div>
+                                </div>
+
+                                <div class="profile-field">
+                                    <label for="confirmNewPassword" class="form-label">
+                                        <span>Xác nhận mật khẩu mới <strong class="text-danger">*</strong></span>
+                                    </label>
+                                    <div class="input-with-toggle">
+                                        <input
+                                            type="password"
+                                            id="confirmNewPassword"
+                                            name="confirm_password"
+                                            class="form-control"
+                                            required
+                                            minlength="8"
+                                            maxlength="72"
+                                            autocomplete="new-password"
+                                            placeholder="Nhập lại mật khẩu mới"
+                                        >
+                                        <button type="button" class="toggle-password" data-target="confirmNewPassword"
+                                                aria-label="Hiện/ẩn xác nhận mật khẩu mới" aria-pressed="false">Hiện</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="profile-actions">
+                                <button type="submit" class="profile-submit-btn" id="changePasswordBtn">
+                                    <span>Đổi mật khẩu</span>
+                                    <span aria-hidden="true">→</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
                 </div>
             </section>
 
@@ -361,6 +442,79 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     fetchProfile();
+
+    const passwordForm = document.getElementById("passwordForm");
+    const passwordFeedback = document.getElementById("passwordFeedback");
+    const changePasswordBtn = document.getElementById("changePasswordBtn");
+    const currentPasswordInput = document.getElementById("currentPassword");
+    const newPasswordInput = document.getElementById("newPassword");
+    const confirmNewPasswordInput = document.getElementById("confirmNewPassword");
+
+    document.querySelectorAll("#passwordForm .toggle-password").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const input = document.getElementById(btn.dataset.target);
+            if (!input) return;
+            const isPassword = input.type === "password";
+            input.type = isPassword ? "text" : "password";
+            btn.textContent = isPassword ? "Ẩn" : "Hiện";
+            btn.setAttribute("aria-pressed", String(isPassword));
+        });
+    });
+
+    function showPasswordNotice(text, isError = false) {
+        if (!passwordFeedback) return;
+        passwordFeedback.textContent = text;
+        passwordFeedback.classList.toggle("is-error", isError);
+        passwordFeedback.classList.add("is-visible");
+    }
+
+    passwordForm?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        passwordFeedback?.classList.remove("is-visible", "is-error");
+
+        const currentPassword = currentPasswordInput.value;
+        const newPassword = newPasswordInput.value;
+        const confirmPassword = confirmNewPasswordInput.value;
+
+        if (!currentPassword || !newPassword || !confirmPassword) {
+            const field = !currentPassword ? currentPasswordInput : !newPassword ? newPasswordInput : confirmNewPasswordInput;
+            FormErrors.show(field, "Vui lòng điền thông tin này.");
+            field.focus();
+            return;
+        }
+        if (newPassword.length < 8 || newPassword.length > 72) {
+            FormErrors.show(newPasswordInput, "Mật khẩu mới phải từ 8 đến 72 ký tự.");
+            newPasswordInput.focus();
+            return;
+        }
+        if (newPassword !== confirmPassword) {
+            FormErrors.show(confirmNewPasswordInput, "Xác nhận mật khẩu mới không khớp.");
+            confirmNewPasswordInput.focus();
+            return;
+        }
+        if (currentPassword === newPassword) {
+            FormErrors.show(newPasswordInput, "Mật khẩu mới phải khác mật khẩu hiện tại.");
+            newPasswordInput.focus();
+            return;
+        }
+
+        changePasswordBtn.disabled = true;
+        changePasswordBtn.innerHTML = "<span>Đang cập nhật...</span>";
+        try {
+            const res = await api.post("profile/change-password.php", {
+                current_password: currentPassword,
+                new_password: newPassword,
+                confirm_password: confirmPassword
+            });
+            passwordForm.reset();
+            showPasswordNotice(res?.message || "Đổi mật khẩu thành công!", false);
+        } catch (error) {
+            showPasswordNotice(error.message || "Không thể đổi mật khẩu.", true);
+        } finally {
+            changePasswordBtn.disabled = false;
+            changePasswordBtn.innerHTML = `<span>Đổi mật khẩu</span> <span aria-hidden="true">→</span>`;
+        }
+    });
 });
 </script>
 

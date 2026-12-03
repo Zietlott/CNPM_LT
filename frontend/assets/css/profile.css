@@ -210,6 +210,33 @@
     font-size: 12px;
 }
 
+.profile-field .input-with-toggle {
+    position: relative;
+}
+
+.profile-field .input-with-toggle .form-control {
+    padding-right: 60px;
+}
+
+.profile-field .toggle-password {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 3px 8px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.profile-field .toggle-password:hover {
+    color: #16a34a;
+}
+
 /* ---- Nút thao tác ---- */
 
 .profile-actions {

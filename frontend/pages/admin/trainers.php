@@ -420,7 +420,7 @@ document.addEventListener("DOMContentLoaded", () => {
                             ${action("detail", "Xem chi tiết", { action: "detail" })}
                             ${action("edit", "Sửa hồ sơ PT", { action: "edit" })}
                             ${toggleBtn}
-                            ${!archived ? action("archive", "Lưu trữ hồ sơ", { action: "toggle-status", next: "archive" }, "danger") : ""}
+                            ${action("trash", "Xóa tài khoản", { action: "delete" }, "danger")}
                         </div>
                     </td>
                 </tr>
@@ -575,18 +575,61 @@ document.addEventListener("DOMContentLoaded", () => {
         const lock = nextActive === "lock";
         const restore = nextActive === "restore";
         const label = archive ? "Lưu trữ hồ sơ PT" : restore ? "Khôi phục hồ sơ PT" : lock ? "Khóa tài khoản" : "Mở khóa";
-        pendingStatusAction = { trainerId: Number(trainerId), isActive: archive || lock ? 0 : 1, archive };
+        pendingStatusAction = { type: "status", trainerId: Number(trainerId), isActive: archive || lock ? 0 : 1, archive };
         if (!archive && !restore) pendingStatusAction.accountLock = lock;
 
         document.getElementById("trainerStatusModalTitle").textContent = label;
-        document.getElementById("trainerStatusModalText").textContent = archive
-            ? "Các booking tương lai của " + t.full_name + " sẽ được xử lý."
-            : label + " cho " + t.full_name + "?";
+        document.getElementById("trainerStatusModalText").textContent = label + " cho " + t.full_name + "?";
 
         const confirmBtn = document.getElementById("btnConfirmTrainerStatus");
+        confirmBtn.style.display = "";
         confirmBtn.className = archive || lock ? "saas-btn saas-btn--danger saas-btn--sm" : "saas-btn saas-btn--primary saas-btn--sm";
         confirmBtn.textContent = label;
         statusModal.show();
+    }
+
+    async function openDeleteTrainerFlow(trainerId) {
+        const t = allTrainers.find(x => String(x.trainer_id) === String(trainerId));
+        if (!t) return;
+
+        try {
+            const check = await api.post("trainer/delete-trainer.php", {
+                trainer_id: Number(trainerId),
+                check_only: true
+            });
+            const modalTitle = document.getElementById("trainerStatusModalTitle");
+            const modalBody = document.getElementById("trainerStatusModalText");
+            const confirmBtn = document.getElementById("btnConfirmTrainerStatus");
+
+            if (!check.eligible) {
+                pendingStatusAction = null;
+                modalTitle.textContent = "Không thể xóa tài khoản PT";
+                const reasonsHtml = (check.reasons || ["Tài khoản vẫn còn ràng buộc nghiệp vụ."])
+                    .map(r => `<li>${FitzoneUI.escape(r)}</li>`)
+                    .join("");
+                modalBody.innerHTML = `
+                    <p style="margin:0 0 8px;">Tài khoản PT <strong>${FitzoneUI.escape(t.full_name)}</strong> được giữ lại vì:</p>
+                    <ul style="margin:0; padding-left:18px; color:#991b1b; display:grid; gap:4px;">${reasonsHtml}</ul>
+                `;
+                confirmBtn.style.display = "none";
+                statusModal.show();
+                showNotice("Không thể xóa tài khoản PT " + t.full_name + ": " + (check.reasons || []).join(" "), true);
+                return;
+            }
+
+            pendingStatusAction = { type: "delete", trainerId: Number(trainerId), fullName: t.full_name };
+            modalTitle.textContent = "Xác nhận xóa tài khoản PT";
+            modalBody.innerHTML = `
+                <p style="margin:0;">Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản PT <strong>${FitzoneUI.escape(t.full_name)}</strong>?</p>
+                <p style="margin:8px 0 0; color:#64748b; font-size:0.82rem;">Hồ sơ PT này chưa có lịch làm việc, lịch tập hay thu nhập phát sinh nên có thể xóa an toàn.</p>
+            `;
+            confirmBtn.style.display = "";
+            confirmBtn.className = "saas-btn saas-btn--danger saas-btn--sm";
+            confirmBtn.textContent = "Xóa tài khoản";
+            statusModal.show();
+        } catch (err) {
+            showNotice(err.message || "Không thể kiểm tra điều kiện xóa tài khoản PT.", true);
+        }
     }
 
     document.getElementById("btnConfirmTrainerStatus").addEventListener("click", async () => {
@@ -594,18 +637,27 @@ document.addEventListener("DOMContentLoaded", () => {
         const btn = document.getElementById("btnConfirmTrainerStatus");
         try {
             btn.disabled = true;
-            const res = await api.post("trainer/update-trainer-status.php", {
-                trainer_id: pendingStatusAction.trainerId,
-                is_active: pendingStatusAction.isActive,
-                archive: pendingStatusAction.archive,
-                account_lock: pendingStatusAction.accountLock
-            });
-            statusModal.hide();
-            showNotice(res.message || "Cập nhật trạng thái PT thành công.");
-            await loadTrainers();
+            if (pendingStatusAction.type === "delete") {
+                const res = await api.post("trainer/delete-trainer.php", {
+                    trainer_id: pendingStatusAction.trainerId
+                });
+                statusModal.hide();
+                showNotice(res.message || "Đã xóa tài khoản PT.");
+                await loadTrainers();
+            } else {
+                const res = await api.post("trainer/update-trainer-status.php", {
+                    trainer_id: pendingStatusAction.trainerId,
+                    is_active: pendingStatusAction.isActive,
+                    archive: pendingStatusAction.archive,
+                    account_lock: pendingStatusAction.accountLock
+                });
+                statusModal.hide();
+                showNotice(res.message || "Cập nhật trạng thái PT thành công.");
+                await loadTrainers();
+            }
         } catch (err) {
             statusModal.hide();
-            showNotice(err.message || "Không thể cập nhật trạng thái PT.", true);
+            showNotice(err.message || "Không thể thực hiện thao tác.", true);
         } finally {
             btn.disabled = false;
             pendingStatusAction = null;
@@ -621,6 +673,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (action === "detail") openDetailModal(id);
         else if (action === "edit") openEditModal(id);
         else if (action === "toggle-status") openStatusConfirm(id, btn.dataset.next);
+        else if (action === "delete") openDeleteTrainerFlow(id);
     });
 
     document.querySelectorAll("#trainerFilterGroup .saas-pill-btn").forEach(pill => {

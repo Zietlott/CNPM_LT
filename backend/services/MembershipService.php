@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/NotificationService.php';
 
 class MembershipService
 {
@@ -309,6 +310,17 @@ class MembershipService
                 $changedBy
             );
             $this->db->commit();
+
+            if ($manageAnyMember && (int) $membership['member_id'] !== $changedBy) {
+                NotificationService::notifyUser(
+                    $this->db,
+                    (int) $membership['member_id'],
+                    'Membership',
+                    'Gói hội viên đã bị hủy',
+                    'Gói hội viên #' . $membershipId . ' đã bị quản trị viên hủy' . ($reason ? ': ' . $reason : '.'),
+                    $membershipId
+                );
+            }
         } catch (Throwable $error) {
             if ($this->db->inTransaction()) $this->db->rollBack();
             throw $error;

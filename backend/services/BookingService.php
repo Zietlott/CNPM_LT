@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/NotificationService.php';
 
 class BookingException extends RuntimeException
 {
@@ -706,6 +707,13 @@ class BookingService
             $this->createNotification(
                 (int) $booking['pt_id'], (int) $booking['id'], 'Lịch tập đã bị hủy', $booking['reason']
             );
+            NotificationService::notifyAdmins(
+                $this->db,
+                'Booking',
+                'Hệ thống tự động hủy Booking #' . (int) $booking['id'],
+                $booking['reason'],
+                (int) $booking['id']
+            );
         }
         return count($bookings);
     }
@@ -759,11 +767,25 @@ class BookingService
         if ($succeed) {
             $this->createNotification(
                 $memberId, $bookingId, 'Đã thanh toán demo',
-                'Lịch tập đã chuyển sang chờ PT xác nhận.'
+                'Lịch tập #' . $bookingId . ' đã chuyển sang chờ PT xác nhận.',
+                'Payment'
             );
             $this->createNotification(
                 (int) $booking['pt_id'], $bookingId,
-                'Booking mới cần xác nhận', 'Hội viên đã thanh toán demo và đang chờ bạn xác nhận.'
+                'Booking mới cần xác nhận', 'Hội viên đã thanh toán demo cho Booking #' . $bookingId . ' và đang chờ bạn xác nhận.'
+            );
+        } else {
+            $this->createNotification(
+                $memberId, $bookingId, 'Thanh toán lịch tập thất bại',
+                'Giao dịch thanh toán cho Booking #' . $bookingId . ' chưa thành công. Vui lòng thử lại trước khi hết hạn giữ chỗ.',
+                'Payment'
+            );
+            NotificationService::notifyAdmins(
+                $this->db,
+                'Payment',
+                'Thanh toán đặt lịch PT thất bại',
+                'Giao dịch thanh toán cho Booking #' . $bookingId . ' của hội viên #' . $memberId . ' thất bại.',
+                $bookingId
             );
         }
         return $succeed;
@@ -1260,9 +1282,17 @@ class BookingService
                 $trainerAccountId,
                 $bookingId,
                 'Yêu cầu đổi lịch mới',
-                'Hội viên gửi yêu cầu đổi lịch. Vui lòng kiểm tra và xử lý.'
+                'Hội viên gửi yêu cầu đổi lịch cho Booking #' . $bookingId . '. Vui lòng kiểm tra và xử lý.',
+                'Reschedule'
             );
         }
+        NotificationService::notifyAdmins(
+            $this->db,
+            'Reschedule',
+            'Yêu cầu đổi lịch mới · Booking #' . $bookingId,
+            'Hội viên đã gửi yêu cầu đổi lịch tập cho Booking #' . $bookingId . '.',
+            $bookingId
+        );
 
         return $requestId;
     }
@@ -1320,6 +1350,17 @@ class BookingService
         } catch (Throwable $e) {
             $this->rollBackIfActive();
             throw $e;
+        }
+
+        $trainerAccountId = $this->getTrainerAccountId((int) $booking['trainer_id']);
+        if ($trainerAccountId !== null) {
+            $this->createNotification(
+                $trainerAccountId,
+                $bookingId,
+                'Hội viên đã rút yêu cầu đổi lịch',
+                'Yêu cầu đổi lịch cho Booking #' . $bookingId . ' đã được hội viên rút lại.',
+                'Reschedule'
+            );
         }
     }
 
@@ -1503,14 +1544,16 @@ class BookingService
                 (int) $booking['member_id'],
                 $bookingId,
                 'Yêu cầu đổi lịch được duyệt',
-                'Lịch tập mới đã được cập nhật.'
+                'Lịch tập mới cho Booking #' . $bookingId . ' đã được cập nhật.',
+                'Reschedule'
             );
         } else {
             $this->createNotification(
                 (int) $booking['member_id'],
                 $bookingId,
                 'Yêu cầu đổi lịch bị từ chối',
-                trim($decisionReason)
+                trim($decisionReason),
+                'Reschedule'
             );
         }
         return $approve;
@@ -2489,6 +2532,21 @@ class BookingService
                 );
             }
         }
+
+        if (in_array($action, ['cancel', 'reject'], true)) {
+            $refundStmt = $this->db->prepare('SELECT id, amount FROM refunds WHERE booking_id = ? LIMIT 1');
+            $refundStmt->execute([$bookingId]);
+            $refundRow = $refundStmt->fetch(PDO::FETCH_ASSOC);
+            if ($refundRow) {
+                NotificationService::notifyAdmins(
+                    $this->db,
+                    'Refund',
+                    'Yêu cầu hoàn tiền Booking #' . $bookingId,
+                    'Booking #' . $bookingId . ' bị ' . ($action === 'reject' ? 'từ chối' : 'hủy') . ', phát sinh hoàn tiền ' . number_format((float) $refundRow['amount'], 0, ',', '.') . ' ₫.',
+                    $bookingId
+                );
+            }
+        }
     }
 
     private function insertAccount(
@@ -2731,26 +2789,9 @@ class BookingService
         int $memberId,
         int $bookingId,
         string $title,
-        string $message
+        string $message,
+        string $type = 'Booking'
     ): void {
-        try {
-            $stmt = $this->db->prepare(
-                'INSERT INTO notifications
-                    (user_id, reference_id, type, title, content)
-                 VALUES
-                    (:member_id, :booking_id, \'Booking\', :title, :message)'
-            );
-            $stmt->execute([
-                'member_id' => $memberId,
-                'booking_id' => $bookingId,
-                'title' => $title,
-                'message' => $message
-            ]);
-        } catch (Throwable $e) {
-            error_log(
-                'Booking notification creation failed for booking '
-                . $bookingId . ': ' . $e->getMessage()
-            );
-        }
+        NotificationService::notifyUser($this->db, $memberId, $type, $title, $message, $bookingId);
     }
 }

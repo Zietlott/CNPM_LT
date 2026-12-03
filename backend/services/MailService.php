@@ -7,6 +7,33 @@ use PHPMailer\PHPMailer\Exception;
 
 class MailService
 {
+    private function env(string $key, string $default = ''): string
+    {
+        $val = getenv($key);
+        if ($val !== false && $val !== '') {
+            return (string) $val;
+        }
+        if (isset($_ENV[$key]) && $_ENV[$key] !== '') {
+            return (string) $_ENV[$key];
+        }
+        return $default;
+    }
+
+    private function resolveAppUrl(): string
+    {
+        $configured = rtrim($this->env('APP_URL', ''), '/');
+        if ($configured !== '') {
+            return $configured;
+        }
+
+        if (!empty($_SERVER['HTTP_HOST'])) {
+            $isHttps = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && strtolower((string) $_SERVER['HTTPS']) !== 'off';
+            return ($isHttps ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'];
+        }
+
+        return 'http://localhost:8080';
+    }
+
     /**
      * Gửi email chứa liên kết đặt lại mật khẩu.
      */
@@ -17,14 +44,11 @@ class MailService
         $mail = new PHPMailer(true);
 
         try {
-            $smtpHost = getenv('SMTP_HOST') ?: 'mailpit';
-            $smtpPort = (int) (getenv('SMTP_PORT') ?: 1025);
-            $fromEmail = getenv('SMTP_FROM_EMAIL') ?: 'no-reply@fitzone.local';
-            $fromName = getenv('SMTP_FROM_NAME') ?: 'FitZone';
-            $appUrl = rtrim(
-                getenv('APP_URL') ?: 'http://localhost:8080',
-                '/'
-            );
+            $smtpHost = $this->env('SMTP_HOST', 'mailpit');
+            $smtpPort = (int) $this->env('SMTP_PORT', '1025');
+            $fromEmail = $this->env('SMTP_FROM_EMAIL', 'no-reply@fitzone.local');
+            $fromName = $this->env('SMTP_FROM_NAME', 'FitZone');
+            $appUrl = $this->resolveAppUrl();
 
             $resetUrl = $appUrl
                 . '/frontend/pages/auth/reset-password.php?token='
@@ -33,23 +57,33 @@ class MailService
             $mail->isSMTP();
             $mail->Host = $smtpHost;
             $mail->Port = $smtpPort;
+            $mail->Timeout = 12;
             $mail->CharSet = 'UTF-8';
 
-            // Mailpit không yêu cầu xác thực SMTP.
-            // Khi triển khai production sẽ cấu hình SMTP thật.
-            $smtpUser = getenv('SMTP_USERNAME') ?: '';
-            $smtpPassword = getenv('SMTP_PASSWORD') ?: '';
+            $smtpUser = $this->env('SMTP_USERNAME', '');
+            $smtpPassword = $this->env('SMTP_PASSWORD', '');
+            $smtpSecure = strtolower($this->env('SMTP_SECURE', ''));
 
             if ($smtpUser !== '' && $smtpPassword !== '') {
                 $mail->SMTPAuth = true;
                 $mail->Username = $smtpUser;
                 $mail->Password = $smtpPassword;
-
-                // SMTP thật cần mã hóa kết nối.
-                $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+                if ($smtpSecure === 'ssl' || $smtpSecure === 'smtps' || ($smtpSecure === '' && $smtpPort === 465)) {
+                    $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
+                } elseif ($smtpSecure === 'none') {
+                    $mail->SMTPSecure = '';
+                    $mail->SMTPAutoTLS = false;
+                } else {
+                    $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+                }
             } else {
                 $mail->SMTPAuth = false;
                 $mail->SMTPSecure = '';
+                $mail->SMTPAutoTLS = false;
+            }
+
+            if ($fromEmail === 'no-reply@fitzone.local' && $smtpUser !== '' && filter_var($smtpUser, FILTER_VALIDATE_EMAIL)) {
+                $fromEmail = $smtpUser;
             }
 
             $mail->setFrom($fromEmail, $fromName);
@@ -65,22 +99,24 @@ class MailService
             );
 
             $mail->Body = '
-                <h2>Khôi phục mật khẩu FitZone</h2>
-                <p>Chúng tôi nhận được yêu cầu đặt lại mật khẩu của bạn.</p>
-                <p>
-                    <a href="' . $safeUrl . '">
-                        Nhấn vào đây để đặt lại mật khẩu
-                    </a>
-                </p>
-                <p>Liên kết có hiệu lực trong 15 phút.</p>
-                <p>Nếu bạn không yêu cầu, hãy bỏ qua email này.</p>
+                <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:12px;">
+                    <h2 style="color:#0f172a;margin-top:0;">Khôi phục mật khẩu FitZone</h2>
+                    <p style="color:#334155;">Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản FitZone của bạn.</p>
+                    <p style="margin:24px 0;">
+                        <a href="' . $safeUrl . '" style="display:inline-block;padding:12px 22px;background:#16a34a;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:700;">
+                            Nhấn vào đây để đặt lại mật khẩu
+                        </a>
+                    </p>
+                    <p style="color:#475569;font-size:13px;">Liên kết chỉ sử dụng được một lần và có hiệu lực trong <strong>15 phút</strong>.</p>
+                    <p style="color:#64748b;font-size:13px;">Nếu bạn không thực hiện yêu cầu này, hãy bỏ qua email này.</p>
+                </div>
             ';
 
             $mail->AltBody =
                 "Khôi phục mật khẩu FitZone\n\n"
-                . "Mở liên kết sau để đặt lại mật khẩu:\n"
+                . "Mở liên kết sau để đặt lại mật khẩu (chỉ dùng 1 lần, hiệu lực 15 phút):\n"
                 . $resetUrl
-                . "\n\nLiên kết có hiệu lực trong 15 phút.";
+                . "\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.";
 
             $mail->send();
 
@@ -88,7 +124,7 @@ class MailService
 
         } catch (Exception $e) {
             // Không ghi token hoặc URL chứa token vào log.
-            error_log('Password reset email delivery failed.');
+            error_log('Password reset email delivery failed: ' . $mail->ErrorInfo);
 
             return false;
         }

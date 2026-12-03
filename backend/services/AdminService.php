@@ -226,6 +226,10 @@ class AdminService
                 ['status' => $status]
             );
 
+            if ($status !== 'Active' && function_exists('revokeUserAuthSessions')) {
+                revokeUserAuthSessions($memberId);
+            }
+
             if ($ownsTransaction) {
                 $this->db->commit();
             }
@@ -239,6 +243,157 @@ class AdminService
 
             throw $e;
         }
+    }
+
+    /**
+     * Kiểm tra điều kiện xóa tài khoản hội viên và thực hiện xóa nếu đủ điều kiện.
+     */
+    public function deleteMember(
+        int $memberId,
+        int $actorId,
+        bool $checkOnly = false
+    ): array {
+        if ($memberId <= 0) {
+            throw new InvalidArgumentException('ID hội viên không hợp lệ.');
+        }
+
+        if ($actorId <= 0) {
+            throw new InvalidArgumentException('Người thực hiện không hợp lệ.');
+        }
+
+        $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) {
+            $this->db->beginTransaction();
+        }
+
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT id, full_name, email, phone, status
+                 FROM users
+                 WHERE id = :member_id AND role = 'Member'
+                 FOR UPDATE"
+            );
+            $stmt->execute(['member_id' => $memberId]);
+            $member = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$member) {
+                if ($ownsTransaction && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return [
+                    'success' => false,
+                    'not_found' => true,
+                    'eligible' => false,
+                    'reasons' => ['Không tìm thấy tài khoản hội viên.'],
+                    'message' => 'Không tìm thấy tài khoản hội viên.'
+                ];
+            }
+
+            $reasons = $this->collectMemberDeletionConstraints($memberId);
+            $eligible = count($reasons) === 0;
+
+            if ($checkOnly) {
+                if ($ownsTransaction) {
+                    $this->db->commit();
+                }
+                return [
+                    'success' => true,
+                    'eligible' => $eligible,
+                    'reasons' => $reasons,
+                    'message' => $eligible
+                        ? 'Tài khoản hội viên đủ điều kiện để xóa.'
+                        : 'Không thể xóa tài khoản vì còn ràng buộc nghiệp vụ.'
+                ];
+            }
+
+            if (!$eligible) {
+                if ($ownsTransaction && $this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                return [
+                    'success' => false,
+                    'eligible' => false,
+                    'reasons' => $reasons,
+                    'message' => 'Không thể xóa tài khoản hội viên và tài khoản đã được giữ lại: ' . implode(' ', $reasons)
+                ];
+            }
+
+            foreach ([
+                'DELETE FROM member_profiles WHERE user_id = ?',
+                'DELETE FROM notifications WHERE user_id = ?',
+                'DELETE FROM auth_sessions WHERE user_id = ?',
+                'DELETE FROM password_reset_tokens WHERE user_id = ?',
+            ] as $sql) {
+                $this->db->prepare($sql)->execute([$memberId]);
+            }
+
+            $del = $this->db->prepare("DELETE FROM users WHERE id = ? AND role = 'Member'");
+            $del->execute([$memberId]);
+            if ($del->rowCount() !== 1) {
+                throw new RuntimeException('Không thể xóa tài khoản hội viên.');
+            }
+
+            $this->recordMemberAudit(
+                $actorId,
+                $memberId,
+                'MEMBER_DELETED',
+                [
+                    'full_name' => $member['full_name'],
+                    'email' => $member['email'],
+                    'phone' => $member['phone'],
+                    'status' => $member['status']
+                ],
+                ['deleted' => true]
+            );
+
+            if ($ownsTransaction) {
+                $this->db->commit();
+            }
+
+            return [
+                'success' => true,
+                'eligible' => true,
+                'reasons' => [],
+                'message' => 'Đã xóa tài khoản hội viên thành công.'
+            ];
+        } catch (Throwable $e) {
+            if ($ownsTransaction && $this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    private function collectMemberDeletionConstraints(int $memberId): array
+    {
+        $reasons = [];
+
+        $check = function (string $sql, array $params): int {
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            return (int) $stmt->fetchColumn();
+        };
+
+        if ($check('SELECT COUNT(*) FROM bookings WHERE member_id = ? OR cancelled_by = ?', [$memberId, $memberId]) > 0) {
+            $reasons[] = 'Hội viên đã có lịch tập (Booking) trong hệ thống.';
+        }
+        if ($check('SELECT COUNT(*) FROM payments WHERE member_id = ?', [$memberId]) > 0) {
+            $reasons[] = 'Hội viên đã phát sinh giao dịch thanh toán hoặc hoàn tiền.';
+        }
+        if ($check('SELECT COUNT(*) FROM memberships WHERE member_id = ?', [$memberId]) > 0) {
+            $reasons[] = 'Hội viên đã có gói tập (Membership) hoặc lịch sử đăng ký gói.';
+        }
+        if ($check('SELECT COUNT(*) FROM booking_change_requests WHERE requested_by = ? OR reviewed_by = ?', [$memberId, $memberId]) > 0) {
+            $reasons[] = 'Hội viên đã có yêu cầu đổi lịch tập.';
+        }
+        $otherRefs = $check('SELECT COUNT(*) FROM membership_status_history WHERE changed_by = ?', [$memberId])
+            + $check('SELECT COUNT(*) FROM staff_permissions WHERE staff_id = ? OR granted_by = ?', [$memberId, $memberId])
+            + $check('SELECT COUNT(*) FROM audit_logs WHERE actor_id = ?', [$memberId]);
+        if ($otherRefs > 0) {
+            $reasons[] = 'Tài khoản có dữ liệu lịch sử nghiệp vụ gắn với hệ thống.';
+        }
+
+        return $reasons;
     }
 
 
