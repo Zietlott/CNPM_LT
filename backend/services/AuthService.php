@@ -133,10 +133,9 @@ class AuthService
         string $email,
         string $password
     ): array {
-
         $email = strtolower(trim($email));
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
 
-        // Kiểm tra dữ liệu đầu vào
         if ($email === '' || $password === '') {
             return [
                 'success' => false,
@@ -144,49 +143,102 @@ class AuthService
             ];
         }
 
-        // Tìm tài khoản theo email
-        $sql = "SELECT id, full_name, email, password_hash, role, status
-                FROM users
-                WHERE email = :email
-                LIMIT 1";
+        // Không lưu email hoặc IP thô trong bảng theo dõi.
+        $attemptKey = hash('sha256', $email . '|' . $ip);
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([
-            'email' => $email
-        ]);
+        try {
+            $limit = $this->db->prepare(
+                'SELECT locked_until
+                 FROM auth_login_attempts
+                 WHERE attempt_key = ?
+                   AND locked_until > UTC_TIMESTAMP()
+                 LIMIT 1'
+            );
+            $limit->execute([$attemptKey]);
 
-        $user = $stmt->fetch();
+            if ($limit->fetch(PDO::FETCH_ASSOC)) {
+                return [
+                    'success' => false,
+                    'message' => 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau 15 phút.'
+                ];
+            }
 
-        // Kiểm tra tài khoản và mật khẩu
-        if (!$user || !password_verify(
-            $password,
-            $user['password_hash']
-        )) {
+            $stmt = $this->db->prepare(
+                'SELECT id, full_name, email, password_hash, role, status
+                 FROM users
+                 WHERE email = ?
+                 LIMIT 1'
+            );
+            $stmt->execute([$email]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (
+                !$user ||
+                $user['status'] !== 'Active' ||
+                !password_verify($password, $user['password_hash'])
+            ) {
+                $record = $this->db->prepare(
+                    "INSERT INTO auth_login_attempts
+                        (attempt_key, attempts, first_attempt_at,
+                         last_attempt_at, locked_until)
+                     VALUES (?, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP(), NULL)
+                     ON DUPLICATE KEY UPDATE
+                        attempts = IF(
+                            last_attempt_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 15 MINUTE),
+                            1,
+                            attempts + 1
+                        ),
+                        locked_until = IF(
+                            last_attempt_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 15 MINUTE),
+                            NULL,
+                            IF(
+                                attempts >= 5,
+                                DATE_ADD(UTC_TIMESTAMP(), INTERVAL 15 MINUTE),
+                                locked_until
+                            )
+                        ),
+                        first_attempt_at = IF(
+                            last_attempt_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 15 MINUTE),
+                            UTC_TIMESTAMP(),
+                            first_attempt_at
+                        ),
+                        last_attempt_at = UTC_TIMESTAMP()"
+                );
+                $record->execute([$attemptKey]);
+
+                return [
+                    'success' => false,
+                    'message' => 'Email hoặc mật khẩu không chính xác.'
+                ];
+            }
+
+            // Đăng nhập thành công: xóa bộ đếm.
+            $clear = $this->db->prepare(
+                'DELETE FROM auth_login_attempts WHERE attempt_key = ?'
+            );
+            $clear->execute([$attemptKey]);
+
+            return [
+                'success' => true,
+                'message' => 'Đăng nhập thành công!',
+                'user' => [
+                    'member_id' => (int) $user['id'],
+                    'full_name' => $user['full_name'],
+                    'email' => $user['email'],
+                    'role' => $user['role'] === 'PT'
+                        ? 'trainer'
+                        : strtolower($user['role'])
+                ]
+            ];
+
+        } catch (Throwable $e) {
+            error_log('Login service error: ' . get_class($e));
+
             return [
                 'success' => false,
-                'message' => 'Email hoặc mật khẩu không chính xác.'
+                'message' => 'Có lỗi hệ thống, vui lòng thử lại.'
             ];
         }
-
-        // Kiểm tra tài khoản bị khóa
-        if ($user['status'] !== 'Active') {
-            return [
-                'success' => false,
-                'message' => 'Tài khoản đã bị khóa.'
-            ];
-        }
-
-        // Đăng nhập thành công
-        return [
-            'success' => true,
-            'message' => 'Đăng nhập thành công!',
-            'user' => [
-                'member_id' => (int) $user['id'],
-                'full_name' => $user['full_name'],
-                'email' => $user['email'],
-                'role' => $user['role'] === 'PT' ? 'trainer' : strtolower($user['role'])
-            ]
-        ];
     }
 
     /**

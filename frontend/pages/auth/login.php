@@ -114,7 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             placeholder="Nhập mật khẩu"
                             autocomplete="current-password"
                             required
-                            minlength="6"
+                            minlength="8"
                         >
                         <button
                             type="button"

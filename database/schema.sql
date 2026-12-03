@@ -421,3 +421,13 @@ CREATE TABLE IF NOT EXISTS trainer_leaves (
   CONSTRAINT fk_trainer_leaves_pt FOREIGN KEY (pt_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- AUTH: login attempt protection
+CREATE TABLE IF NOT EXISTS auth_login_attempts (
+    attempt_key CHAR(64) NOT NULL,
+    attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+    first_attempt_at DATETIME NOT NULL,
+    last_attempt_at DATETIME NOT NULL,
+    locked_until DATETIME NULL,
+    PRIMARY KEY (attempt_key),
+    KEY idx_auth_login_locked_until (locked_until)
+) ENGINE=InnoDB;
