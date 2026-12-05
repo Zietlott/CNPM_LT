@@ -44,9 +44,13 @@ class MailService
         $mail = new PHPMailer(true);
 
         try {
-            $smtpHost = $this->env('SMTP_HOST', 'mailpit');
-            $smtpPort = (int) $this->env('SMTP_PORT', '1025');
-            $fromEmail = $this->env('SMTP_FROM_EMAIL', 'no-reply@fitzone.local');
+            $smtpHost = $this->env('SMTP_HOST', 'smtp.gmail.com');
+            $smtpPort = (int) $this->env('SMTP_PORT', '587');
+            $smtpUser = trim($this->env('SMTP_USERNAME', ''));
+            // Mật khẩu ứng dụng Google hiển thị dạng "abcd efgh ijkl mnop": bỏ khoảng trắng.
+            $smtpPassword = preg_replace('/\s+/', '', $this->env('SMTP_PASSWORD', ''));
+            $smtpSecure = strtolower(trim($this->env('SMTP_SECURE', '')));
+            $fromEmail = trim($this->env('SMTP_FROM_EMAIL', ''));
             $fromName = $this->env('SMTP_FROM_NAME', 'FitZone');
             $appUrl = $this->resolveAppUrl();
 
@@ -57,33 +61,41 @@ class MailService
             $mail->isSMTP();
             $mail->Host = $smtpHost;
             $mail->Port = $smtpPort;
-            $mail->Timeout = 12;
+            $mail->Timeout = 15;
             $mail->CharSet = 'UTF-8';
 
-            $smtpUser = $this->env('SMTP_USERNAME', '');
-            $smtpPassword = $this->env('SMTP_PASSWORD', '');
-            $smtpSecure = strtolower($this->env('SMTP_SECURE', ''));
+            // Mã hóa kết nối: ssl/smtps (cổng 465), tls/starttls (cổng 587), none (Mailpit).
+            if ($smtpSecure === '') {
+                $smtpSecure = $smtpPort === 465 ? 'ssl' : ($smtpPort === 587 ? 'tls' : 'none');
+            }
+            if ($smtpSecure === 'ssl' || $smtpSecure === 'smtps') {
+                $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
+            } elseif ($smtpSecure === 'none') {
+                $mail->SMTPSecure = '';
+                $mail->SMTPAutoTLS = false;
+            } else {
+                $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+            }
 
             if ($smtpUser !== '' && $smtpPassword !== '') {
                 $mail->SMTPAuth = true;
                 $mail->Username = $smtpUser;
                 $mail->Password = $smtpPassword;
-                if ($smtpSecure === 'ssl' || $smtpSecure === 'smtps' || ($smtpSecure === '' && $smtpPort === 465)) {
-                    $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
-                } elseif ($smtpSecure === 'none') {
-                    $mail->SMTPSecure = '';
-                    $mail->SMTPAutoTLS = false;
-                } else {
-                    $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-                }
             } else {
                 $mail->SMTPAuth = false;
-                $mail->SMTPSecure = '';
-                $mail->SMTPAutoTLS = false;
+                if ($smtpSecure === 'none') {
+                    $mail->SMTPAutoTLS = false;
+                }
+                if ($smtpHost !== 'mailpit' && $smtpHost !== 'localhost' && $smtpHost !== '127.0.0.1') {
+                    error_log('SMTP chưa cấu hình SMTP_USERNAME/SMTP_PASSWORD cho máy chủ ' . $smtpHost . '. Hãy tạo file .env từ .env.example.');
+                }
             }
 
-            if ($fromEmail === 'no-reply@fitzone.local' && $smtpUser !== '' && filter_var($smtpUser, FILTER_VALIDATE_EMAIL)) {
-                $fromEmail = $smtpUser;
+            // Gmail và đa số nhà cung cấp yêu cầu địa chỉ gửi trùng tài khoản đăng nhập.
+            if ($fromEmail === '' || !filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
+                $fromEmail = filter_var($smtpUser, FILTER_VALIDATE_EMAIL)
+                    ? $smtpUser
+                    : 'no-reply@fitzone.local';
             }
 
             $mail->setFrom($fromEmail, $fromName);

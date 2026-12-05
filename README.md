@@ -12,11 +12,11 @@ Mở [trang đăng nhập FitZone](http://localhost:8080/). Docker tạo cấu t
 
 Tài khoản demo gồm `member1@fitness.local`, `pt1@fitness.local`, `staff1@fitness.local` và `admin@fitness.local`. Mật khẩu chung là `Fitness@123`.
 
-Để kiểm tra quên mật khẩu, gửi yêu cầu từ trang đăng nhập bằng email của một tài khoản thử nghiệm. Mở [hộp thư Mailpit](http://localhost:8025/), chọn thư đặt lại mật khẩu của tài khoản đó và mở liên kết trong vòng 15 phút. Nếu chạy thêm một project Compose, có thể đặt `FITZONE_MAILPIT_PORT` để mở hộp thư ở cổng riêng.
+Mặc định thư đặt lại mật khẩu được gửi tới email thật của người dùng qua SMTP (xem mục bên dưới). Để test không gửi ra ngoài, đặt `SMTP_HOST=mailpit`, `SMTP_PORT=1025`, `SMTP_SECURE=none` trong `.env`, gửi yêu cầu từ trang đăng nhập, mở [hộp thư Mailpit](http://localhost:8025/), chọn thư đặt lại mật khẩu của tài khoản đó và mở liên kết trong vòng 15 phút. Nếu chạy thêm một project Compose, có thể đặt `FITZONE_MAILPIT_PORT` để mở hộp thư ở cổng riêng.
 
 ### Gửi email đặt lại mật khẩu qua SMTP thật
 
-Sao chép `.env.example` thành `.env` ở thư mục dự án. Nếu dùng Gmail, bật xác minh hai bước, tạo [mật khẩu ứng dụng Google](https://support.google.com/mail/answer/185833), rồi bỏ dấu `#` ở các dòng SMTP mẫu. Điền Gmail gửi thư vào `SMTP_USERNAME` và `SMTP_FROM_EMAIL`, điền mật khẩu ứng dụng vào `SMTP_PASSWORD`. Với nhà cung cấp khác, dùng thông số SMTP và địa chỉ gửi do nhà cung cấp cấp. Giữ `.env` trên máy chạy ứng dụng.
+Sao chép `.env.example` thành `.env` ở thư mục dự án. Nếu dùng Gmail, bật xác minh hai bước, tạo [mật khẩu ứng dụng Google](https://support.google.com/mail/answer/185833), rồi điền các dòng SMTP đã bật sẵn trong file. Điền Gmail gửi thư vào `SMTP_USERNAME` và `SMTP_FROM_EMAIL`, điền mật khẩu ứng dụng vào `SMTP_PASSWORD`. Với nhà cung cấp khác, dùng thông số SMTP và địa chỉ gửi do nhà cung cấp cấp. Giữ `.env` trên máy chạy ứng dụng.
 
 ```sh
 docker compose up -d web

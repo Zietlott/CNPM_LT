@@ -1,37 +1,34 @@
 #!/bin/sh
-set -eu
-umask 077
+# Sao lưu MariaDB khi khởi động, sau đó lặp lại theo chu kỳ.
+# Biến môi trường: DB_HOST, DB_NAME, DB_USER, DB_PASS,
+# BACKUP_INTERVAL_SECONDS (mặc định 86400), BACKUP_RETENTION_DAYS (mặc định 14).
+set -u
 
-backup_dir=/backups
-interval=${BACKUP_INTERVAL_SECONDS:-86400}
-retention=${BACKUP_RETENTION_DAYS:-14}
-case $interval in ''|0|*[!0-9]*) echo "Invalid backup interval" >&2; exit 1 ;; esac
-case $retention in ''|0|*[!0-9]*) echo "Invalid backup retention" >&2; exit 1 ;; esac
+BACKUP_DIR="/backups"
+INTERVAL="${BACKUP_INTERVAL_SECONDS:-86400}"
+RETENTION="${BACKUP_RETENTION_DAYS:-14}"
 
-backup() {
-    stamp=$(date -u +%Y%m%dT%H%M%SZ)
-    temporary=$(mktemp "$backup_dir/.fitzone-XXXXXX")
-    if MYSQL_PWD="$DB_PASS" mariadb-dump --host="$DB_HOST" --user="$DB_USER" \
-        --single-transaction --quick --skip-lock-tables --no-tablespaces "$DB_NAME" > "$temporary"; then
-        destination="$backup_dir/fitzone-$stamp.sql"
-        mv "$temporary" "$destination"
-        find "$backup_dir" -maxdepth 1 -type f -name 'fitzone-*.sql' -mtime "+$retention" -delete
-        echo "Backup saved: $destination"
+mkdir -p "$BACKUP_DIR"
+
+run_backup() {
+    stamp="$(date +%Y%m%d-%H%M%S)"
+    target="$BACKUP_DIR/${DB_NAME}-${stamp}.sql"
+
+    if mariadb-dump --host="$DB_HOST" --user="$DB_USER" --password="$DB_PASS" \
+        --single-transaction --routines --triggers --events \
+        "$DB_NAME" > "$target.tmp"; then
+        mv "$target.tmp" "$target"
+        echo "[backup] Đã tạo $target"
     else
-        rm -f "$temporary"
-        return 1
+        rm -f "$target.tmp"
+        echo "[backup] Sao lưu thất bại" >&2
     fi
+
+    # Dọn các bản cũ hơn thời hạn lưu.
+    find "$BACKUP_DIR" -name "${DB_NAME}-*.sql" -type f -mtime "+$RETENTION" -delete
 }
 
-if [ "${1:-}" = "--once" ]; then
-    backup
-else
-    while :; do
-        if backup; then
-            sleep "$interval"
-        else
-            echo "Backup failed; retrying in 60 seconds." >&2
-            sleep 60
-        fi
-    done
-fi
+while true; do
+    run_backup
+    sleep "$INTERVAL"
+done
