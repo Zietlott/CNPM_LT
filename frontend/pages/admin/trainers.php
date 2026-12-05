@@ -9,12 +9,14 @@ require_once __DIR__ . '/../../../backend/helpers/auth.php';
 require_once __DIR__ . '/../../../backend/helpers/permissions.php';
 require_once __DIR__ . '/../../layouts/role-guard.php';
 
-if (!hasStaffPermission('PT_MANAGE')) {
+if (!canViewManagedTrainers()) {
     header('Location: ../auth/login.php');
     exit;
 }
 
 $isAdminUser = isAdmin();
+$canManageTrainers = hasStaffPermission('PT_MANAGE');
+$canLockAccounts = hasStaffPermission('ACCOUNT_LOCK');
 $pageTitle   = 'Quản lý Huấn luyện viên';
 $sidebarRole = $isAdminUser ? 'admin' : 'staff';
 $activeNav   = 'trainers-ad';
@@ -41,25 +43,6 @@ include __DIR__ . '/../../layouts/head.php';
         <main class="dashboard-content">
 
             <style>
-                :root {
-                    --sidebar-width: 260px;
-                }
-                .dashboard-layout {
-                    display: flex;
-                    min-height: 100vh;
-                    overflow-x: hidden;
-                }
-                .main-area {
-                    flex: 1;
-                    min-width: 0;
-                    margin-left: var(--sidebar-width);
-                    overflow-x: hidden;
-                }
-                @media (max-width: 768px) {
-                    .main-area {
-                        margin-left: 0;
-                    }
-                }
                 .topbar {
                     width: 100% !important;
                 }
@@ -97,9 +80,11 @@ include __DIR__ . '/../../layouts/head.php';
                     </p>
                 </div>
                 <div class="fz-page-header__actions">
+                    <?php if ($canManageTrainers): ?>
                     <button type="button" class="fz-btn fz-btn--primary" id="btnOpenAddTrainer">
                         Thêm Huấn luyện viên
                     </button>
+                    <?php endif; ?>
                 </div>
             </header>
 
@@ -150,7 +135,6 @@ include __DIR__ . '/../../layouts/head.php';
                 <div class="saas-card-header">
                     <div>
                         <h2 class="saas-card-title">Danh sách Huấn luyện viên</h2>
-                        <p class="saas-card-desc" id="trainerCountText">Đang tải dữ liệu...</p>
                     </div>
                 </div>
 
@@ -192,20 +176,18 @@ include __DIR__ . '/../../layouts/head.php';
                         </tbody>
                     </table>
                 </div>
+                <nav class="fz-table-pager" id="trainersPager" aria-label="Phân trang huấn luyện viên"></nav>
             </div>
 
-            <footer class="dashboard-footer" style="text-align:center; padding:2rem 0; color:#94a3b8; font-size:0.85rem;">
-                &copy; <?= date('Y') ?> FitZone SaaS Platform. Hệ thống quản trị đội ngũ Huấn luyện viên chuyên nghiệp.
-            </footer>
-
         </main>
+        <?php include __DIR__ . '/../../layouts/footer.php'; ?>
     </div>
 </div>
 
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
 <!-- MODAL: THÊM / SỬA HUẤN LUYỆN VIÊN -->
-<div class="modal admin-form-modal" id="trainerFormModal" tabindex="-1" aria-labelledby="trainerFormModalLabel" aria-hidden="true">
+<div class="modal admin-form-modal operations-account-modal" id="trainerFormModal" tabindex="-1" aria-labelledby="trainerFormModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <form novalidate id="trainerForm" class="modal-content">
             <div class="modal-header">
@@ -242,7 +224,7 @@ include __DIR__ . '/../../layouts/head.php';
                     <label for="trainerExperience" class="saas-form-label">Số năm kinh nghiệm <span class="admin-form-required" aria-hidden="true">*</span></label>
                     <input type="number" id="trainerExperience" class="saas-form-control" required min="0" max="60" value="1">
                 </div>
-                <div>
+                <div class="trainer-form-wide">
                     <label for="trainerDescription" class="saas-form-label">Giới thiệu / Mô tả</label>
                     <textarea id="trainerDescription" class="saas-form-control" rows="3" maxlength="1000" placeholder="Mô tả kinh nghiệm, chứng chỉ hoặc thế mạnh huấn luyện..."></textarea>
                 </div>
@@ -267,6 +249,9 @@ include __DIR__ . '/../../layouts/head.php';
             </div>
             <div class="modal-body" id="trainerDetailBody" style="padding:22px;"></div>
             <div class="modal-footer" style="background:#f8fafc; border-top:1px solid #e2e8f0; padding:12px 22px;">
+                <?php if (hasStaffPermission('REPORT_VIEW')): ?>
+                    <a class="fz-btn fz-btn--primary" id="detailTrainerEarnings" href="earnings.php">Xem thu nhập</a>
+                <?php endif; ?>
                 <button type="button" class="saas-btn saas-btn--secondary" data-bs-dismiss="modal">Đóng</button>
             </div>
         </div>
@@ -292,6 +277,7 @@ include __DIR__ . '/../../layouts/head.php';
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 <script src="../../assets/js/api-client.js?v=<?= substr(hash_file('sha256', __DIR__ . '/../../assets/js/api-client.js'), 0, 12) ?>"></script>
+<script src="<?= fitzoneAssetUrl('../../assets/js/components.js') ?>"></script>
 <script src="../../assets/js/dashboard.js"></script>
 
 <script>
@@ -301,8 +287,10 @@ document.addEventListener("DOMContentLoaded", () => {
     const csrfToken = document.getElementById("pageCsrfToken").value;
     const api = new FitzoneAPI("../../../backend/api/", csrfToken);
 
+    const canManageTrainers = <?= json_encode($canManageTrainers) ?>;
+    const canLockAccounts = <?= json_encode($canLockAccounts) ?>;
     const tableBody = document.getElementById("trainerTableBody");
-    const countText = document.getElementById("trainerCountText");
+    const pager = document.getElementById("trainersPager");
     const feedbackEl = document.getElementById("trainerFeedback");
     const searchInput = document.getElementById("trainerSearchInput");
 
@@ -319,13 +307,9 @@ document.addEventListener("DOMContentLoaded", () => {
     let pendingStatusAction = null;
 
     function showNotice(msg, isError = false) {
-        feedbackEl.textContent = msg;
-        feedbackEl.className = "saas-feedback visible " + (isError ? "error" : "success");
-        if (!isError) {
-            setTimeout(() => {
-                feedbackEl.classList.remove("visible");
-            }, 4000);
-        }
+        feedbackEl.textContent = isError ? msg : "";
+        feedbackEl.className = isError ? "saas-feedback visible error" : "saas-feedback";
+        if (!isError) FitzoneToast.show(msg, "success");
     }
 
     function updateKpis(trainers) {
@@ -349,6 +333,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function renderTrainers() {
+        pager.replaceChildren();
         let list = [...allTrainers];
 
         if (currentFilter === "active") {
@@ -367,7 +352,6 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         }
 
-        countText.textContent = `Hiển thị ${list.length} / ${allTrainers.length} huấn luyện viên`;
 
         if (list.length === 0) {
             tableBody.innerHTML = `
@@ -393,7 +377,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const next = archived ? "restore" : locked ? "unlock" : "lock";
             const action = (icon, label, attributes, tone) => FitzoneUI.tableAction(icon, label,
                 { id: t.trainer_id, ...attributes }, { tone });
-            const toggleBtn = ["Active", "Locked"].includes(t.user_status)
+            const toggleBtn = (archived ? canManageTrainers : canLockAccounts) && ["Active", "Locked"].includes(t.user_status)
                 ? action(next, archived ? "Khôi phục hồ sơ" : locked ? "Mở khóa tài khoản" : "Khóa tài khoản",
                     { action: "toggle-status", next }, next === "lock" ? "danger" : "primary")
                 : "";
@@ -418,14 +402,15 @@ document.addEventListener("DOMContentLoaded", () => {
                     <td class="table-action-cell">
                         <div class="fit-table-actions">
                             ${action("detail", "Xem chi tiết", { action: "detail" })}
-                            ${action("edit", "Sửa hồ sơ PT", { action: "edit" })}
+                            ${canManageTrainers ? action("edit", "Sửa hồ sơ PT", { action: "edit" }) : ""}
                             ${toggleBtn}
-                            ${action("trash", "Xóa tài khoản", { action: "delete" }, "danger")}
+                            ${canManageTrainers ? action("trash", "Xóa tài khoản", { action: "delete" }, "danger") : ""}
                         </div>
                     </td>
                 </tr>
             `;
         }).join("");
+        FitzoneTable.paginate(tableBody.closest("table"), pager);
     }
 
     async function loadTrainers() {
@@ -435,13 +420,13 @@ document.addEventListener("DOMContentLoaded", () => {
             updateKpis(allTrainers);
             renderTrainers();
         } catch (err) {
+            pager.replaceChildren();
             tableBody.innerHTML = `
                 <tr>
                     <td colspan="7" style="text-align:center; padding:2.5rem; color:#ef4444;">
                         ⚠️ Không thể tải danh sách huấn luyện viên: ${FitzoneUI.escape(err.message)}
                     </td>
                 </tr>`;
-            countText.textContent = "Lỗi tải dữ liệu";
         }
     }
 
@@ -480,6 +465,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const isActive = Number(t.is_active) === 1;
         document.getElementById("detailTrainerId").textContent = t.trainer_id;
+        const earningsLink = document.getElementById("detailTrainerEarnings");
+        if (earningsLink) earningsLink.href = `earnings.php?pt_id=${encodeURIComponent(t.trainer_id)}`;
         document.getElementById("trainerDetailBody").innerHTML = `
             <div style="display:flex; align-items:center; gap:14px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #e2e8f0;">
                 <div class="person-avatar person-avatar--trainer" style="width:48px; height:48px; font-size:1.1rem;">
@@ -604,25 +591,15 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!check.eligible) {
                 pendingStatusAction = null;
                 modalTitle.textContent = "Không thể xóa tài khoản PT";
-                const reasonsHtml = (check.reasons || ["Tài khoản vẫn còn ràng buộc nghiệp vụ."])
-                    .map(r => `<li>${FitzoneUI.escape(r)}</li>`)
-                    .join("");
-                modalBody.innerHTML = `
-                    <p style="margin:0 0 8px;">Tài khoản PT <strong>${FitzoneUI.escape(t.full_name)}</strong> được giữ lại vì:</p>
-                    <ul style="margin:0; padding-left:18px; color:#991b1b; display:grid; gap:4px;">${reasonsHtml}</ul>
-                `;
+                modalBody.textContent = "Tài khoản này còn dữ liệu liên quan.";
                 confirmBtn.style.display = "none";
                 statusModal.show();
-                showNotice("Không thể xóa tài khoản PT " + t.full_name + ": " + (check.reasons || []).join(" "), true);
                 return;
             }
 
             pendingStatusAction = { type: "delete", trainerId: Number(trainerId), fullName: t.full_name };
             modalTitle.textContent = "Xác nhận xóa tài khoản PT";
-            modalBody.innerHTML = `
-                <p style="margin:0;">Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản PT <strong>${FitzoneUI.escape(t.full_name)}</strong>?</p>
-                <p style="margin:8px 0 0; color:#64748b; font-size:0.82rem;">Hồ sơ PT này chưa có lịch làm việc, lịch tập hay thu nhập phát sinh nên có thể xóa an toàn.</p>
-            `;
+            modalBody.textContent = `Xóa vĩnh viễn tài khoản của ${t.full_name}?`;
             confirmBtn.style.display = "";
             confirmBtn.className = "saas-btn saas-btn--danger saas-btn--sm";
             confirmBtn.textContent = "Xóa tài khoản";
@@ -652,7 +629,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     account_lock: pendingStatusAction.accountLock
                 });
                 statusModal.hide();
-                showNotice(res.message || "Cập nhật trạng thái PT thành công.");
+                const accountLock = pendingStatusAction.accountLock;
+                showNotice(accountLock === true ? "Đã khóa tài khoản PT."
+                    : accountLock === false ? "Đã mở khóa tài khoản PT."
+                    : res.message || "Đã cập nhật trạng thái PT.");
                 await loadTrainers();
             }
         } catch (err) {
@@ -690,7 +670,7 @@ document.addEventListener("DOMContentLoaded", () => {
         renderTrainers();
     });
 
-    document.getElementById("btnOpenAddTrainer").addEventListener("click", openAddModal);
+    document.getElementById("btnOpenAddTrainer")?.addEventListener("click", openAddModal);
 
     loadTrainers();
 });

@@ -124,39 +124,6 @@ class AuthMiddleware
     }
 
     /**
-     * Đọc và parse dữ liệu JSON từ request body
-     */
-    public static function readJson(): array
-    {
-        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
-
-        if (!preg_match('/^application\/json(?:\s*;|$)/i', $contentType)) {
-            self::json(
-                false,
-                'Định dạng yêu cầu phải là application/json.',
-                null,
-                415,
-                'UNSUPPORTED_MEDIA_TYPE'
-            );
-        }
-
-        $raw = file_get_contents('php://input');
-        $input = json_decode($raw, true);
-
-        if (!is_array($input)) {
-            self::json(
-                false,
-                'Dữ liệu JSON gửi lên không hợp lệ.',
-                null,
-                400,
-                'INVALID_JSON'
-            );
-        }
-
-        return $input;
-    }
-
-    /**
      * Chuẩn hoá bắt lỗi và trả về phản hồi an toàn
      */
     public static function handleError(

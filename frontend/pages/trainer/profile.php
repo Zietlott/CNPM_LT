@@ -129,15 +129,14 @@ $topbarTitle = 'Thông tin cá nhân';
                                     >
                                 </div>
 
-                                <?php if (in_array($role, ['member', 'trainer'], true)): ?>
                                 <div class="profile-field">
-                                    <label for="profileBirthDate" class="form-label">Ngày sinh <span>(không bắt buộc)</span></label>
+                                    <label for="profileBirthDate" class="form-label">Ngày sinh</label>
                                     <input type="date" id="profileBirthDate" class="form-control">
                                 </div>
                                 <div class="profile-field">
-                                    <label for="profileGender" class="form-label">Giới tính <span>(không bắt buộc)</span></label>
-                                    <select id="profileGender" class="form-control">
-                                        <option value="">Chưa cung cấp</option>
+                                    <label for="profileGender" class="form-label">Giới tính</label>
+                                    <select id="profileGender" class="form-select">
+                                        <option value="">Chọn giới tính</option>
                                         <option value="Male">Nam</option>
                                         <option value="Female">Nữ</option>
                                         <option value="Other">Khác</option>
@@ -145,15 +144,13 @@ $topbarTitle = 'Thông tin cá nhân';
                                 </div>
                                 <?php if ($role === 'member'): ?>
                                 <div class="profile-field">
-                                    <label for="profileAddress" class="form-label">Địa chỉ <span>(không bắt buộc)</span></label>
+                                    <label for="profileAddress" class="form-label">Địa chỉ</label>
                                     <input type="text" id="profileAddress" class="form-control" maxlength="255">
                                 </div>
                                 <div class="profile-field">
-                                    <label for="profileEmergency" class="form-label">Người liên hệ khẩn cấp <span>(không bắt buộc)</span></label>
+                                    <label for="profileEmergency" class="form-label">Người liên hệ khẩn cấp</label>
                                     <input type="text" id="profileEmergency" class="form-control" maxlength="150">
                                 </div>
-                                <?php endif; ?>
-
                                 <?php endif; ?>
 
                                 <?php if ($role === 'trainer'): ?>
@@ -268,12 +265,8 @@ $topbarTitle = 'Thông tin cá nhân';
             </section>
 
             <!-- FOOTER DÙNG CHUNG -->
-            <footer class="dashboard-footer">
-                &copy; <?= date('Y') ?> FitZone. All rights reserved.
-            </footer>
-
         </main>
-
+        <?php include __DIR__ . '/../../layouts/footer.php'; ?>
     </div>
 
 </div>
@@ -286,6 +279,7 @@ $topbarTitle = 'Thông tin cá nhân';
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 <script src="../../assets/js/api-client.js"></script>
+<script src="<?= fitzoneAssetUrl('../../assets/js/components.js') ?>"></script>
 <script src="../../assets/js/dashboard.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
@@ -317,7 +311,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const roleNameMap = {
         admin:   "Quản trị viên",
-        PT:      "Huấn luyện viên",
+        pt:      "Huấn luyện viên",
         staff:   "Nhân viên",
         trainer: "Huấn luyện viên",
         member:  "Hội viên"
@@ -347,14 +341,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function renderProfile(profile) {
-        const roleText = roleNameMap[profile.role] || profile.role || "Hội viên";
+        const role = String(profile.role || "").toLowerCase();
+        const roleText = roleNameMap[role] || profile.role || "Hội viên";
+        const profilePrefix = role === 'pt' ? 'pt' : role === 'member' ? 'member' : 'staff';
         const createdDate = profile.created_at ? FitzoneUI.formatDate(profile.created_at.split(" ")[0]) : "-";
 
         // Cập nhật form
         inputName.value    = profile.full_name || "";
         inputPhone.value   = profile.phone || "";
-        if (profileBirthDate) profileBirthDate.value = profile.role === 'PT' ? (profile.pt_date_of_birth || '') : (profile.member_date_of_birth || '');
-        if (profileGender) profileGender.value = profile.role === 'PT' ? (profile.pt_gender || '') : (profile.member_gender || '');
+        profileBirthDate.value = profile[profilePrefix + '_date_of_birth'] || '';
+        profileGender.value = profile[profilePrefix + '_gender'] || '';
         if (profileAddress) profileAddress.value = profile.address || '';
         if (profileEmergency) profileEmergency.value = profile.emergency_contact || '';
 
@@ -362,7 +358,8 @@ document.addEventListener("DOMContentLoaded", () => {
         summaryAvatar.textContent  = getInitials(profile.full_name);
         summaryName.textContent    = profile.full_name || "-";
         summaryRole.textContent    = roleText;
-        summaryStatus.textContent  = (profile.status === "active") ? "Đang hoạt động" : "Tạm khóa";
+        const active = String(profile.status).toLowerCase() === "active";
+        summaryStatus.textContent  = active ? "Đang hoạt động" : "Tạm khóa";
         summaryId.textContent      = "#" + (profile.member_id || "---");
         summaryEmail.textContent   = profile.email || "-";
         summaryPhone.textContent   = profile.phone || "-";
@@ -431,7 +428,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
             }
 
-            showNotice(res?.message || "Cập nhật thông tin cá nhân thành công!", false);
+            FitzoneToast.show(res?.message || "Đã cập nhật thông tin cá nhân.", "success");
             await fetchProfile();
         } catch (error) {
             FormErrors.summary(formEl, error.message || "Cập nhật thông tin thất bại. Vui lòng thử lại.");
@@ -507,7 +504,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 confirm_password: confirmPassword
             });
             passwordForm.reset();
-            showPasswordNotice(res?.message || "Đổi mật khẩu thành công!", false);
+            FitzoneToast.show(res?.message || "Đã đổi mật khẩu.", "success");
         } catch (error) {
             showPasswordNotice(error.message || "Không thể đổi mật khẩu.", true);
         } finally {

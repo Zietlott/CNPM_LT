@@ -29,8 +29,7 @@ if (!isLoggedIn()) {
     exit;
 }
 
-// Chỉ Admin được xem danh sách hội viên
-if (!isAdmin()) {
+if (!canViewManagedMembers()) {
     http_response_code(403);
 
     echo json_encode([

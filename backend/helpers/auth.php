@@ -10,7 +10,8 @@ function fitzoneIsHttps(): bool
         return true;
     }
 
-    return strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    return getenv('FITZONE_TRUST_PROXY') === '1'
+        && strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
 }
 
 function fitzoneSetRememberCookie(string $rawToken, int $expiresTimestamp): void
@@ -179,7 +180,7 @@ function restoreRememberedSession(): bool
         $pdo = getDBConnection();
 
         $stmt = $pdo->prepare(
-            "SELECT u.id, u.full_name, u.email, u.role, u.status
+            "SELECT u.id, u.full_name, u.email, u.role, u.status, u.must_change_password
              FROM auth_sessions s
              INNER JOIN users u ON u.id = s.user_id
              WHERE s.token_hash = ?
@@ -207,6 +208,7 @@ function restoreRememberedSession(): bool
         $_SESSION['remember_token_hash'] = $tokenHash;
         getCsrfToken();
 
+        fitzoneEnforcePasswordChange((bool) $user['must_change_password']);
         return true;
     } catch (Throwable $e) {
         error_log('Remember session restore error: ' . get_class($e));
@@ -236,7 +238,7 @@ function isLoggedIn(): bool
         $pdo = getDBConnection();
 
         $stmt = $pdo->prepare(
-            'SELECT full_name, email, role, status FROM users WHERE id = ? LIMIT 1'
+            'SELECT full_name, email, role, status, must_change_password FROM users WHERE id = ? LIMIT 1'
         );
         $stmt->execute([$memberId]);
         $member = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -250,11 +252,41 @@ function isLoggedIn(): bool
         $_SESSION['email'] = (string) ($member['email'] ?? '');
         $_SESSION['role'] = fitzoneNormalizeRole((string) $member['role']);
 
+        fitzoneEnforcePasswordChange((bool) $member['must_change_password']);
         return true;
     } catch (Throwable $e) {
         error_log('Auth session validation error: ' . get_class($e));
         return false;
     }
+}
+
+function fitzoneEnforcePasswordChange(bool $required): void
+{
+    $_SESSION['must_change_password'] = $required;
+    $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
+    if (!$required || PHP_SAPI === 'cli' || !preg_match('~^(.*?)/(backend|frontend)/(.+)$~', $script, $parts)) {
+        return;
+    }
+    if (in_array($parts[2] . '/' . $parts[3], [
+        'frontend/pages/auth/change-password.php',
+        'frontend/pages/auth/logout.php',
+        'backend/api/profile/change-password.php',
+    ], true)) {
+        return;
+    }
+    if ($parts[2] === 'backend') {
+        http_response_code(403);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        echo json_encode([
+            'success' => false,
+            'errorCode' => 'PASSWORD_CHANGE_REQUIRED',
+            'message' => 'Bạn cần đổi mật khẩu tạm trước khi tiếp tục.',
+        ], JSON_UNESCAPED_UNICODE);
+    } else {
+        header('Location: ' . $parts[1] . '/frontend/pages/auth/change-password.php');
+    }
+    exit;
 }
 
 function currentUser(): ?array

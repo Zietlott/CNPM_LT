@@ -91,42 +91,28 @@
     margin-top: .65rem;
 }
 
-.member-booking-page .booking-payments {
+.booking-payments {
     container-type: inline-size;
-    margin-top: 1rem;
-    padding: 0;
+    min-width: 0;
 }
 
-.booking-payments > summary {
+.booking-payments__filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+    align-items: start;
+    gap: .85rem;
+    margin-bottom: 1rem;
+    padding: 1rem;
+}
+
+.booking-payments__actions {
+    grid-column: 1 / -1;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1rem 1.25rem;
-    color: var(--fit-ink);
-    font-weight: 750;
-    cursor: pointer;
-    list-style: none;
+    flex-wrap: wrap;
+    gap: .5rem;
 }
 
-.booking-payments > summary::-webkit-details-marker { display: none; }
-
-.booking-payments > summary::after {
-    flex: 0 0 8px;
-    height: 8px;
-    border-right: 2px solid var(--fit-primary);
-    border-bottom: 2px solid var(--fit-primary);
-    margin-inline-end: .2rem;
-    content: "";
-    transform: translateY(-2px) rotate(45deg);
-}
-
-.booking-payments[open] > summary::after { transform: translateY(2px) rotate(225deg); }
-
-.booking-payments__body {
-    padding: .9rem 1.25rem 1.25rem;
-    border-top: 1px solid var(--fit-line);
-}
+.booking-payments__body { padding: 1rem; }
 
 .booking-payments__list {
     display: grid;

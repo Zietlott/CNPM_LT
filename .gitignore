@@ -5,6 +5,7 @@
 .env
 .env.*
 !.env.example
+.fitzone-tls/
 
 # Operating system
 .DS_Store

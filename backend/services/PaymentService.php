@@ -5,11 +5,14 @@ require_once __DIR__ . '/NotificationService.php';
 
 class PaymentService
 {
+    public const DEMO_CARD_SUCCESS = '4242424242424242';
+    public const DEMO_CARD_FAILURE = '4000000000000002';
+    private const PENDING_MEMBERSHIP_HOURS = 24;
     private PDO $pdo;
 
-    public function __construct()
+    public function __construct(?PDO $pdo = null)
     {
-        $this->pdo = getDBConnection();
+        $this->pdo = $pdo ?? getDBConnection();
     }
 
     private function sameAmount(string $a, string $b): bool
@@ -31,16 +34,21 @@ class PaymentService
         if ($memberId <= 0 || $membershipId <= 0) {
             throw new InvalidArgumentException('Thong tin thanh toan khong hop le');
         }
+        $this->expirePendingMemberships($memberId);
         $this->pdo->beginTransaction();
         try {
-            $stmt = $this->pdo->prepare('SELECT id, price_snapshot, status FROM memberships WHERE id = ? AND member_id = ? FOR UPDATE');
+            $stmt = $this->pdo->prepare(
+                'SELECT id, price_snapshot, status,
+                        created_at > UTC_TIMESTAMP() - INTERVAL ' . self::PENDING_MEMBERSHIP_HOURS . ' HOUR AS payment_open
+                 FROM memberships WHERE id = ? AND member_id = ? FOR UPDATE'
+            );
             $stmt->execute([$membershipId, $memberId]);
             $membership = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$membership) {
                 throw new InvalidArgumentException('Khong tim thay goi tap');
             }
-            if ($membership['status'] !== 'PendingPayment') {
-                throw new DomainException('Goi tap khong o trang thai cho thanh toan');
+            if ($membership['status'] !== 'PendingPayment' || !(int) $membership['payment_open']) {
+                throw new DomainException('Yêu cầu đã hết hạn hoặc không còn chờ thanh toán.');
             }
             $stmt = $this->pdo->prepare("SELECT id, amount, status, transaction_code FROM payments WHERE membership_id = ? AND member_id = ? AND status = 'Pending' LIMIT 1 FOR UPDATE");
             $stmt->execute([$membershipId, $memberId]);
@@ -73,6 +81,7 @@ class PaymentService
         if ($memberId <= 0 || $paymentId <= 0) {
             throw new InvalidArgumentException('Thong tin thanh toan khong hop le');
         }
+        $this->expirePendingMemberships($memberId);
         $this->pdo->beginTransaction();
         try {
             // First read without locking to discover the membership; then lock
@@ -82,7 +91,11 @@ class PaymentService
             $lookup = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$lookup) throw new InvalidArgumentException('Khong tim thay giao dich');
 
-            $stmt = $this->pdo->prepare('SELECT id, member_id, plan_name_snapshot, price_snapshot, duration_days_snapshot, status FROM memberships WHERE id = ? AND member_id = ? FOR UPDATE');
+            $stmt = $this->pdo->prepare(
+                'SELECT id, member_id, plan_name_snapshot, price_snapshot, duration_days_snapshot, status,
+                        created_at > UTC_TIMESTAMP() - INTERVAL ' . self::PENDING_MEMBERSHIP_HOURS . ' HOUR AS payment_open
+                 FROM memberships WHERE id = ? AND member_id = ? FOR UPDATE'
+            );
             $stmt->execute([(int)$lookup['membership_id'], $memberId]);
             $membership = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$membership) throw new InvalidArgumentException('Khong tim thay goi tap');
@@ -94,7 +107,9 @@ class PaymentService
                 throw new InvalidArgumentException('Khong tim thay giao dich');
             }
             if ($payment['status'] !== 'Pending') throw new DomainException('Giao dich da duoc xu ly');
-            if ($membership['status'] !== 'PendingPayment') throw new DomainException('Goi tap khong cho thanh toan');
+            if ($membership['status'] !== 'PendingPayment' || !(int) $membership['payment_open']) {
+                throw new DomainException('Yêu cầu đã hết hạn hoặc không còn chờ thanh toán.');
+            }
             if (!$this->sameAmount((string)$payment['amount'], (string)$membership['price_snapshot'])) {
                 throw new DomainException('So tien thanh toan khong khop');
             }
@@ -174,9 +189,41 @@ class PaymentService
         }
     }
 
-    public function getMemberPaymentHistory(int $memberId): array
+    public function expirePendingMemberships(?int $memberId = null): void
+    {
+        $conditions = "status = 'PendingPayment' AND created_at <= UTC_TIMESTAMP() - INTERVAL "
+            . self::PENDING_MEMBERSHIP_HOURS . ' HOUR' . ($memberId === null ? '' : ' AND member_id = ?');
+        $this->pdo->beginTransaction();
+        try {
+            $pending = $this->pdo->prepare("SELECT id FROM memberships WHERE $conditions ORDER BY id FOR UPDATE");
+            $pending->execute($memberId === null ? [] : [$memberId]);
+            $memberships = $pending->fetchAll(PDO::FETCH_COLUMN);
+            $pending->closeCursor();
+            if ($memberships) {
+                $cancel = $this->pdo->prepare("UPDATE memberships SET status = 'Cancelled' WHERE id = ?");
+                $fail = $this->pdo->prepare("UPDATE payments SET status = 'Failed' WHERE membership_id = ? AND status = 'Pending'");
+                $history = $this->pdo->prepare(
+                    "INSERT INTO membership_status_history (membership_id, old_status, new_status, reason)
+                     VALUES (?, 'PendingPayment', 'Cancelled', 'Hết thời hạn thanh toán')"
+                );
+                foreach ($memberships as $id) {
+                    $cancel->execute([$id]);
+                    $fail->execute([$id]);
+                    $history->execute([$id]);
+                }
+            }
+            $this->pdo->commit();
+        } catch (Throwable $error) {
+            $this->pdo->rollBack();
+            throw $error;
+        }
+    }
+
+    public function getMemberPaymentHistory(int $memberId, bool $ptOnly = false): array
     {
         if ($memberId <= 0) throw new InvalidArgumentException('Hoi vien khong hop le');
+        $bookingCondition = $ptOnly ? ' AND p.booking_id IS NOT NULL' : '';
+        $limit = $ptOnly ? '' : ' LIMIT 100';
         $stmt = $this->pdo->prepare(
             'SELECT p.id, p.membership_id, p.booking_id, p.amount, p.status, p.transaction_code,
                     p.paid_at, p.created_at,
@@ -190,7 +237,7 @@ class PaymentService
              LEFT JOIN bookings b ON b.id = p.booking_id
              LEFT JOIN users pt ON pt.id = b.pt_id
              LEFT JOIN refunds r ON r.payment_id = p.id
-             WHERE p.member_id = ? ORDER BY p.created_at DESC, p.id DESC LIMIT 100'
+             WHERE p.member_id = ?' . $bookingCondition . ' ORDER BY p.created_at DESC, p.id DESC' . $limit
         );
         $stmt->execute([$memberId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -239,6 +286,13 @@ class PaymentService
                 'FitZone đã ghi nhận hoàn tiền mô phỏng ' . number_format((float) $refund['amount'], 0, ',', '.') . ' ₫ cho Booking #' . (int) $refund['booking_id'] . '.',
                 (int) $refund['booking_id']
             );
+            NotificationService::notifyAdmins(
+                $this->pdo,
+                'Refund',
+                'Đã hoàn tiền lịch tập #' . (int) $refund['booking_id'],
+                'Đã hoàn ' . number_format((float) $refund['amount'], 0, ',', '.') . ' ₫ cho hội viên.',
+                (int) $refund['booking_id']
+            );
         }
 
         foreach ($failedNotifications as $refund) {
@@ -250,95 +304,5 @@ class PaymentService
                 (int) $refund['booking_id']
             );
         }
-    }
-
-    public function adminUpdateRefundStatus(int $refundId, string $targetStatus, ?string $note, int $actorId): array
-    {
-        if ($refundId <= 0 || $actorId <= 0 || !in_array($targetStatus, ['Success', 'Failed'], true)) {
-            throw new InvalidArgumentException('Thông tin cập nhật hoàn tiền không hợp lệ.');
-        }
-
-        $note = $note !== null ? trim($note) : '';
-        if (mb_strlen($note, 'UTF-8') > 255) {
-            throw new InvalidArgumentException('Ghi chú hoàn tiền không được vượt quá 255 ký tự.');
-        }
-
-        $this->pdo->beginTransaction();
-        try {
-            $stmt = $this->pdo->prepare(
-                "SELECT r.id, r.payment_id, r.booking_id, r.amount, r.status, r.reason,
-                        p.member_id, p.status AS payment_status
-                 FROM refunds r
-                 JOIN payments p ON p.id = r.payment_id
-                 WHERE r.id = ?
-                 FOR UPDATE"
-            );
-            $stmt->execute([$refundId]);
-            $refund = $stmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$refund) {
-                throw new DomainException('Không tìm thấy yêu cầu hoàn tiền.');
-            }
-            if ($targetStatus === 'Success' && $refund['payment_status'] !== 'Success') {
-                throw new DomainException('Không thể hoàn tất hoàn tiền khi thanh toán gốc chưa thành công.');
-            }
-            if ($refund['status'] === $targetStatus) {
-                $this->pdo->commit();
-                return ['refund_id' => $refundId, 'status' => $targetStatus];
-            }
-
-            $newReason = $note !== '' ? $note : (string) $refund['reason'];
-            $this->pdo->prepare('UPDATE refunds SET status = ?, reason = ? WHERE id = ?')
-                ->execute([$targetStatus, $newReason, $refundId]);
-
-            $this->pdo->prepare(
-                "INSERT INTO audit_logs (actor_id, action, entity_type, entity_id, old_value, new_value)
-                 VALUES (?, ?, 'Refund', ?, ?, ?)"
-            )->execute([
-                $actorId,
-                $targetStatus === 'Failed' ? 'REFUND_FAILED' : 'REFUND_SUCCEEDED',
-                $refundId,
-                json_encode(['status' => $refund['status'], 'reason' => $refund['reason']], JSON_UNESCAPED_UNICODE),
-                json_encode(['status' => $targetStatus, 'reason' => $newReason], JSON_UNESCAPED_UNICODE),
-            ]);
-
-            $this->pdo->commit();
-        } catch (Throwable $e) {
-            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
-            throw $e;
-        }
-
-        $bookingId = (int) $refund['booking_id'];
-        $memberId = (int) $refund['member_id'];
-        $amountText = number_format((float) $refund['amount'], 0, ',', '.') . ' ₫';
-
-        if ($targetStatus === 'Failed') {
-            NotificationService::notifyAdmins(
-                $this->pdo,
-                'Refund',
-                'Hoàn tiền lỗi cần theo dõi · Booking #' . $bookingId,
-                'Giao dịch hoàn tiền #' . $refundId . ' (' . $amountText . ') cho Booking #' . $bookingId . ' bị lỗi: ' . $newReason,
-                $bookingId
-            );
-            NotificationService::notifyUser(
-                $this->pdo,
-                $memberId,
-                'Refund',
-                'Hoàn tiền gặp sự cố · Booking #' . $bookingId,
-                'Khoản hoàn tiền ' . $amountText . ' cho Booking #' . $bookingId . ' đang gặp lỗi và đã được chuyển cho quản trị viên xử lý.',
-                $bookingId
-            );
-        } else {
-            NotificationService::notifyUser(
-                $this->pdo,
-                $memberId,
-                'Refund',
-                'Hoàn tiền thành công · Booking #' . $bookingId,
-                'FitZone đã hoàn tất khoản hoàn tiền ' . $amountText . ' cho Booking #' . $bookingId . '.',
-                $bookingId
-            );
-        }
-
-        return ['refund_id' => $refundId, 'status' => $targetStatus];
     }
 }

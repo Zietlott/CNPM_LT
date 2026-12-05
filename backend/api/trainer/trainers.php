@@ -9,7 +9,7 @@ try {
     $service = new TrainerService();
     $includeAll = ($_GET['all'] ?? '') === '1';
 
-    if ($includeAll && hasStaffPermission('PT_MANAGE')) {
+    if ($includeAll && canViewManagedTrainers()) {
         $trainers = $service->getAllTrainersForAdmin();
     } else {
         $trainers = $service->getAllTrainers();

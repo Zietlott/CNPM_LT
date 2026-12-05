@@ -33,7 +33,7 @@ include __DIR__ . '/../../layouts/head.php';
 
 <?php include __DIR__ . '/../../layouts/topbar.php'; ?>
 
-<main class="dashboard-content" id="mainContent">
+<main class="dashboard-content earnings-report" id="mainContent">
     <input type="hidden" id="pageCsrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
     <!-- Page Header -->
@@ -41,16 +41,14 @@ include __DIR__ . '/../../layouts/head.php';
         <div>
 
             <h2 class="fz-page-header__title">Thu nhập của tôi</h2>
-            <p class="fz-page-header__subtitle">
-                Theo dõi thu nhập thực tế từ các ca tập đã hoàn thành, tiến độ thanh toán và đối soát chi tiết
-            </p>
+            <p class="fz-page-header__subtitle">Xem thu nhập và các khoản đã chi trả theo kỳ.</p>
         </div>
         <div class="fz-page-header__actions">
             <a href="pt-bookings.php" class="fz-btn fz-btn--secondary">
                 ← Về Lịch & Booking
             </a>
             <button class="fz-btn fz-btn--primary" id="btnExport">
-                Xuất Báo Cáo CSV
+                Xuất báo cáo CSV
             </button>
         </div>
     </header>
@@ -60,17 +58,17 @@ include __DIR__ . '/../../layouts/head.php';
         <div class="fz-earnings-filters__grid">
             <div class="filter-item">
                 <label for="filterFromDate">Từ ngày</label>
-                <input type="date" id="filterFromDate" value="<?= date('Y-m-01') ?>">
+                <input type="date" id="filterFromDate">
             </div>
 
             <div class="filter-item">
                 <label for="filterToDate">Đến ngày</label>
-                <input type="date" id="filterToDate" value="<?= date('Y-m-t') ?>">
+                <input type="date" id="filterToDate">
             </div>
 
             <div class="filter-item">
                 <label for="filterMonth">Chọn nhanh theo tháng</label>
-                <input type="month" id="filterMonth" value="<?= date('Y-m') ?>">
+                <input type="month" id="filterMonth">
             </div>
 
             <div class="filter-item">
@@ -99,30 +97,23 @@ include __DIR__ . '/../../layouts/head.php';
         </div>
     </div>
 
+    <p class="earnings-period" id="statPeriodSub" aria-live="polite"></p>
     <div class="fz-summary-cards pt-earnings-summary" id="summaryCards">
-        <div class="fz-summary-card earnings-card--total">
+        <div class="fz-summary-card">
             <span class="fz-summary-card__label">Tổng thu nhập</span>
-            <span class="fz-summary-card__icon-wrap" aria-hidden="true">💵</span>
-            <strong class="fz-summary-card__value card-val--total" id="statTotal">—</strong>
-            <span class="fz-summary-card__sub" id="statPeriodSub">Tổng hoàn thành trong kỳ</span>
+            <strong class="fz-summary-card__value" id="statTotal">—</strong>
         </div>
-        <div class="fz-summary-card earnings-card--paid">
+        <div class="fz-summary-card">
             <span class="fz-summary-card__label">Đã thanh toán</span>
-            <span class="fz-summary-card__icon-wrap" aria-hidden="true">✓</span>
-            <strong class="fz-summary-card__value card-val--paid" id="statPaid">—</strong>
-            <span class="fz-summary-card__sub">Tiền PT đã thực nhận</span>
+            <strong class="fz-summary-card__value" id="statPaid">—</strong>
         </div>
-        <div class="fz-summary-card earnings-card--pending">
+        <div class="fz-summary-card">
             <span class="fz-summary-card__label">Chờ thanh toán</span>
-            <span class="fz-summary-card__icon-wrap" aria-hidden="true">⏳</span>
-            <strong class="fz-summary-card__value card-val--pending" id="statPending">—</strong>
-            <span class="fz-summary-card__sub">Chờ phòng gym chi trả</span>
+            <strong class="fz-summary-card__value" id="statPending">—</strong>
         </div>
-        <div class="fz-summary-card earnings-card--sessions">
+        <div class="fz-summary-card">
             <span class="fz-summary-card__label">Số buổi hoàn thành</span>
-            <span class="fz-summary-card__icon-wrap" aria-hidden="true">📋</span>
-            <strong class="fz-summary-card__value card-val--sessions" id="statSessions">—</strong>
-            <span class="fz-summary-card__sub">Buổi tập hội viên đã hoàn tất</span>
+            <strong class="fz-summary-card__value" id="statSessions">—</strong>
         </div>
     </div>
 
@@ -131,12 +122,8 @@ include __DIR__ . '/../../layouts/head.php';
         <div class="fz-chart-header">
             <div>
                 <h2 class="fz-chart-title">
-                    <span>📊</span>
                     <span id="chartTitle">Biểu đồ thu nhập theo khoảng ngày</span>
                 </h2>
-                <div style="font-size:0.85rem; color:#64748b; margin-top:0.25rem;" id="chartSubtitle">
-                    Thống kê tổng thu nhập thực tế, phân tách tiền đã thanh toán và chờ thanh toán (khớp với bảng bên dưới)
-                </div>
             </div>
             <div class="fz-chart-legend">
                 <div class="fz-legend-item">
@@ -152,6 +139,7 @@ include __DIR__ . '/../../layouts/head.php';
         <div class="fz-chart-canvas-wrapper" id="chartCanvasWrap">
             <canvas id="earningsChart"></canvas>
         </div>
+        <div id="chartFallback" class="income-chart" hidden></div>
         <div id="chartEmptyState" class="fz-empty-state" style="display:none; border:1px dashed #e2e8f0; padding:2rem 1rem; margin-top:0.5rem;">
             <div class="fz-empty-state__icon">📊</div>
             <div class="fz-empty-state__title">Không có dữ liệu biểu đồ</div>
@@ -160,15 +148,15 @@ include __DIR__ . '/../../layouts/head.php';
     </div>
 
     <!-- Bảng lịch sử thu nhập chi tiết -->
-    <div class="card-box" style="margin-top:0;">
+    <div class="card-box earnings-panel">
         <div class="card-box-header" style="margin-bottom:1.25rem;">
             <div>
                 <h2 class="card-box-title" id="tableHeading">Lịch sử thu nhập chi tiết</h2>
                 <div style="font-size:0.85rem; color:#64748b; margin-top:0.25rem;">
-                    Danh sách các buổi tập đã hoàn thành. <strong>Nhấp vào dòng bất kỳ</strong> để xem chi tiết buổi tập.
+                    Chọn buổi tập để xem chi tiết.
                 </div>
             </div>
-            <div id="tableRecordCount" style="font-size:0.875rem; color:#64748b; font-weight:600;"></div>
+            <p id="tableRecordCount" class="earnings-session-count" aria-live="polite"></p>
         </div>
 
         <div id="tableArea">
@@ -178,10 +166,11 @@ include __DIR__ . '/../../layouts/head.php';
             </div>
         </div>
 
-        <div id="earningsPager" style="display:flex; gap:.4rem; align-items:center; margin-top:1.25rem; flex-wrap:wrap; justify-content:flex-end;"></div>
+        <nav id="earningsPager" class="fz-table-pager" aria-label="Phân trang buổi tập"></nav>
     </div>
 
 </main>
+        <?php include __DIR__ . '/../../layouts/footer.php'; ?>
 </div>
 </div>
 
@@ -213,7 +202,8 @@ include __DIR__ . '/../../layouts/head.php';
 
 <script src="../../assets/js/api-client.js"></script>
 <script src="../../assets/js/dashboard.js"></script>
-<script src="../../assets/js/components.js"></script>
+<script src="<?= fitzoneAssetUrl('../../assets/js/components.js') ?>"></script>
+<script src="<?= fitzoneAssetUrl('../../assets/js/income-chart.js') ?>"></script>
 
 <script>
 (function () {
@@ -289,13 +279,13 @@ include __DIR__ . '/../../layouts/head.php';
                         </span>
                     </div>
                     <div style="font-size:0.8rem; color:#64748b; margin-top:0.35rem;">
-                        ${isPaid && r.paid_at ? 'Đã chi trả: ' + r.paid_at : 'Đang chờ quyết toán kỳ này'}
+                        ${isPaid ? (r.paid_at ? 'Đã chi trả: ' + FitzoneUI.formatDateTime(r.paid_at) : 'Đã chi trả') : 'Đang chờ quyết toán kỳ này'}
                     </div>
                 </div>
 
                 <div class="fz-detail-item" style="grid-column: 1 / -1;">
                     <div class="fz-detail-label">Thời điểm hoàn tất & Ghi nhận</div>
-                    <div class="fz-detail-value" style="font-size:0.875rem;">${FitzoneUI.escape(r.recorded_at)}</div>
+                    <div class="fz-detail-value" style="font-size:0.875rem;">${FitzoneUI.formatDateTime(r.recorded_at) || '—'}</div>
                     ${r.note ? `<div style="margin-top:0.5rem; font-size:0.85rem; color:#475569; background:#ffffff; padding:0.5rem 0.75rem; border-radius:8px; border:1px solid #e2e8f0;"><strong>Ghi chú:</strong> ${FitzoneUI.escape(r.note)}</div>` : ''}
                 </div>
             </div>
@@ -314,7 +304,7 @@ include __DIR__ . '/../../layouts/head.php';
         if (fromDate) return `Từ ${formatDateVi(fromDate)}`;
         if (toDate) return `Đến ${formatDateVi(toDate)}`;
         if (month) return `Tháng ${month.slice(5)}/${month.slice(0, 4)}`;
-        return 'Tất cả thời gian';
+        return '';
     }
 
     // Load Data Function
@@ -364,7 +354,7 @@ include __DIR__ . '/../../layouts/head.php';
             document.getElementById('statSessions').textContent = (summary.total_sessions || 0) + ' buổi';
 
             const periodLabel = buildPeriodLabel(fromDate, toDate, month);
-            document.getElementById('statPeriodSub').textContent = `Tổng hoàn thành trong kỳ (${periodLabel})`;
+            document.getElementById('statPeriodSub').textContent = periodLabel;
 
             const chartTitleEl = document.getElementById('chartTitle');
             if (chartTitleEl) {
@@ -374,7 +364,7 @@ include __DIR__ . '/../../layouts/head.php';
             }
 
             // 2. Cập nhật Tiêu đề bảng
-            let headingText = `Lịch sử thu nhập – ${periodLabel}`;
+            let headingText = periodLabel ? `Lịch sử thu nhập – ${periodLabel}` : 'Lịch sử thu nhập';
             if (status !== 'all') {
                 headingText += ` (${status === 'Paid' ? 'Đã thanh toán' : 'Chờ thanh toán'})`;
             }
@@ -382,15 +372,13 @@ include __DIR__ . '/../../layouts/head.php';
                 headingText += ` [Tìm: "${search}"]`;
             }
             document.getElementById('tableHeading').textContent = headingText;
-            document.getElementById('tableRecordCount').textContent = rows.length > 0
-                ? `Tổng cộng: ${rows.length} bản ghi`
-                : '';
 
             // 3. Render Biểu đồ khớp với bảng
             renderChart(chart, periodLabel);
 
             // 4. Render Bảng chi tiết
-            renderTable(rows, periodLabel);
+            document.getElementById('tableRecordCount').textContent = rows.length ? `${rows.length} buổi tập` : '';
+            renderTable(rows);
 
         } catch (err) {
             console.error('Lỗi khi tải thu nhập:', err);
@@ -403,7 +391,7 @@ include __DIR__ . '/../../layouts/head.php';
                 <div class="fz-empty-state" style="border:1px dashed #ef4444; padding:2.5rem 1rem;">
                     <div class="fz-empty-state__icon">⚠️</div>
                     <div class="fz-empty-state__title" style="color:#b91c1c;">Không thể tải dữ liệu</div>
-                    <div class="fz-empty-state__text">${FitzoneUI.escape(err.message || 'Lỗi kết nối máy chủ hoặc API.')}</div>
+                    <div class="fz-empty-state__text">${FitzoneUI.escape(err.message || 'Vui lòng thử lại.')}</div>
                 </div>`;
         }
     }
@@ -414,17 +402,24 @@ include __DIR__ . '/../../layouts/head.php';
         const emptyBox   = document.getElementById('chartEmptyState');
         const emptyText  = document.getElementById('chartEmptyText');
         const canvas     = document.getElementById('earningsChart');
+        const fallback = document.getElementById('chartFallback');
+        fallback.hidden = true;
         if (!canvas) return;
 
         const hasValues = Array.isArray(chartData) && chartData.some(c => (c.total_earnings || 0) > 0 || (c.sessions_count || 0) > 0);
-        if (!chartData || !chartData.length || !hasValues) {
+        if (!hasValues || typeof Chart === 'undefined') {
             if (chartInstance) {
                 chartInstance.destroy();
                 chartInstance = null;
             }
             if (canvasWrap) canvasWrap.style.display = 'none';
-            if (emptyBox) emptyBox.style.display = 'block';
+            if (emptyBox) emptyBox.style.display = hasValues ? 'none' : 'block';
             if (emptyText) emptyText.textContent = `Không có thu nhập nào trong kỳ (${periodLabel || 'khoảng đã chọn'}).`;
+            if (hasValues) {
+                fallback.hidden = false;
+                renderIncomeChart(fallback, chartData.map(item => ({ period: item.period, amount: item.total_earnings })),
+                    'period', chartData[0]?.period?.length === 10);
+            }
             return;
         }
 
@@ -518,67 +513,52 @@ include __DIR__ . '/../../layouts/head.php';
     }
 
     // Render Bảng Lịch Sử Thu Nhập Chi Tiết
-    function renderTable(rows, periodLabel) {
+    function renderTable(rows) {
+        pager.replaceChildren();
         if (!rows.length) {
             tbody.innerHTML = `
                 <div class="fz-empty-state" style="border:1px dashed #e2e8f0; padding:3rem 1rem;">
                     <div class="fz-empty-state__icon">📭</div>
-                    <div class="fz-empty-state__title">Chưa có dữ liệu thu nhập</div>
+                    <div class="fz-empty-state__title">Không có buổi tập phù hợp</div>
                     <div class="fz-empty-state__text">
-                        Chưa có buổi tập nào hoàn thành được ghi nhận thu nhập trong khoảng thời gian này (${FitzoneUI.escape(periodLabel || 'kỳ được chọn')}).
-                        Bạn có thể chọn tháng khác hoặc nhấn nút <strong>"Xem tất cả"</strong>.
+                        Bạn có thể điều chỉnh bộ lọc ở đầu trang.
                     </div>
                 </div>`;
             return;
         }
 
-        const pageSize = 10;
-        const totalPages = Math.ceil(rows.length / pageSize);
-        let curPage = 1;
-
-        function renderPage() {
-            const start = (curPage - 1) * pageSize;
-            const slice = rows.slice(start, start + pageSize);
-
-            const html = `
+        tbody.innerHTML = `
             <div class="fz-table-wrapper" role="region" tabindex="0" aria-label="Dữ liệu thu nhập">
               <table class="fz-table" id="earningsTable">
                 <thead>
                   <tr>
-                    <th style="width:60px;" class="text-center">STT</th>
                     <th data-sortable>Ngày tập</th>
                     <th data-sortable>Hội viên</th>
-                    <th data-sortable class="text-center" style="width:110px;">Số buổi</th>
+                    <th data-sortable class="text-center earnings-count-cell">Số buổi</th>
                     <th data-sortable class="text-end">Thu nhập PT</th>
-                    <th data-sortable class="text-center" style="width:160px;">Trạng thái</th>
+                    <th data-sortable class="text-center earnings-status-cell">Trạng thái</th>
                   </tr>
                 </thead>
                 <tbody>
-                  ${slice.map((r, idx) => {
-                      const stt = start + idx + 1;
+                  ${rows.map(r => {
                       const isPaid = r.payment_status === 'Paid';
                       const badgeClass = isPaid ? 'badge-payment--paid' : 'badge-payment--pending';
-                      const badgeIcon  = isPaid ? '✅' : '⏳';
                       return `
-                      <tr class="clickable-row" data-id="${r.earning_id}" title="Bấm để xem chi tiết buổi tập">
-                        <td class="text-center text-muted" style="font-weight:600;">${stt}</td>
-                        <td>
-                            <div style="font-weight:600; color:#0f172a;">${FitzoneUI.escape(r.session_date)}</div>
-                            <div style="font-size:0.8rem; color:#64748b;">${FitzoneUI.escape(r.session_time)}</div>
+                      <tr class="clickable-row" data-id="${r.earning_id}" tabindex="0" title="Xem chi tiết buổi tập">
+                        <td class="fit-cell-nowrap" data-value="${FitzoneUI.escape(r.start_at || r.recorded_at)}">
+                            <strong>${FitzoneUI.escape(r.session_date)}</strong>
+                            <div class="earnings-row-meta">${FitzoneUI.escape(r.session_time)}</div>
                         </td>
                         <td>
-                            <strong style="color:#0f172a; font-size:0.95rem;">${FitzoneUI.escape(r.member_name)}</strong>
-                            ${r.member_phone ? `<div style="font-size:0.8rem; color:#64748b;">${FitzoneUI.escape(r.member_phone)}</div>` : ''}
+                            <strong>${FitzoneUI.escape(r.member_name)}</strong>
+                            ${r.member_phone ? `<div class="earnings-row-meta">${FitzoneUI.escape(r.member_phone)}</div>` : ''}
                         </td>
-                        <td class="text-center" style="font-weight:600; color:#475569;">
-                            ${r.sessions_count || 1}
-                        </td>
-                        <td class="text-end" style="font-size:1.05rem; font-weight:700; color:#16a34a;">
+                        <td class="text-center earnings-count-cell">${r.sessions_count || 1}</td>
+                        <td class="text-end finance-amount" data-value="${r.amount}">
                             ${fmt(r.amount)}
                         </td>
-                        <td class="text-center">
+                        <td class="text-center earnings-status-cell">
                             <span class="badge-payment ${badgeClass}">
-                                <span>${badgeIcon}</span>
                                 <span>${FitzoneUI.escape(r.payment_status_text)}</span>
                             </span>
                         </td>
@@ -588,45 +568,18 @@ include __DIR__ . '/../../layouts/head.php';
               </table>
             </div>`;
 
-            tbody.innerHTML = html;
-            FitzoneTable.makeSortable(document.getElementById('earningsTable'));
-
-            // Gắn sự kiện click dòng mở modal chi tiết
-            const tableEl = document.getElementById('earningsTable');
-            tableEl.querySelectorAll('tbody tr.clickable-row').forEach(rowEl => {
-                rowEl.addEventListener('click', () => {
-                    const eId = parseInt(rowEl.dataset.id, 10);
-                    const item = rows.find(x => x.earning_id === eId);
-                    if (item) openDetail(item);
-                });
-            });
-
-            renderPager();
+        const table = document.getElementById('earningsTable');
+        function openRow(event) {
+            const row = event.target.closest('tr[data-id]');
+            const item = row && rows.find(record => record.earning_id === Number(row.dataset.id));
+            if (item) openDetail(item);
         }
-
-        function renderPager() {
-            pager.innerHTML = '';
-            if (totalPages <= 1) return;
-
-            const info = document.createElement('span');
-            info.className = 'text-muted me-2';
-            info.style.fontSize = '.85rem';
-            info.textContent = `Trang ${curPage}/${totalPages} (${rows.length} buổi tập)`;
-            pager.appendChild(info);
-
-            for (let p = 1; p <= totalPages; p++) {
-                const btn = document.createElement('button');
-                btn.className = `fz-btn fz-btn--sm ${p === curPage ? 'fz-btn--primary' : 'fz-btn--secondary'}`;
-                btn.textContent = p;
-                btn.addEventListener('click', () => {
-                    curPage = p;
-                    renderPage();
-                });
-                pager.appendChild(btn);
-            }
-        }
-
-        renderPage();
+        table.addEventListener('click', openRow);
+        table.addEventListener('keydown', event => {
+            if (event.key === 'Enter') openRow(event);
+        });
+        FitzoneTable.makeSortable(table);
+        FitzoneTable.paginate(table, pager);
     }
 
     // ---- Sự kiện Bộ Lọc & Tìm Kiếm ----
@@ -729,7 +682,7 @@ include __DIR__ . '/../../layouts/head.php';
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
 
-        FitzoneToast.show(`Đã xuất thành công ${allRows.length} bản ghi thu nhập ra file CSV!`, 'success');
+        FitzoneToast.show('Đã xuất báo cáo thu nhập.', 'success');
     });
 
     // Tải dữ liệu ban đầu

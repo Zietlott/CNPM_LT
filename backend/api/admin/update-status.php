@@ -16,8 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// Chỉ Admin được phép khóa/mở khóa hội viên
-if (!isAdmin()) {
+if (!canViewManagedMembers()) {
     http_response_code(403);
 
     echo json_encode([
@@ -92,6 +91,11 @@ if (
 }
 
 try {
+    if (!hasStaffPermission($status === 'Disabled' ? 'MEMBER_MANAGE' : 'ACCOUNT_LOCK')) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'message' => 'Bạn không có quyền đổi trạng thái này.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     $controller = new AdminController();
 
     $result = $controller->updateMemberStatus(

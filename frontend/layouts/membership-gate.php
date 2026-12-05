@@ -2,79 +2,19 @@
 /**
  * SHARED MEMBERSHIP GATE COMPONENT
  * Kiểm tra gói hội viên hiệu lực của Member trước khi truy cập Chọn PT (calendar/session) hoặc Lịch tập của tôi.
- * Hỗ trợ chế độ xem thử hai trạng thái mẫu qua query ?preview_membership=active|none.
  */
 
 require_once __DIR__ . '/../../backend/services/MembershipService.php';
 
 $memberId = (int) ($_SESSION['member_id'] ?? 0);
-$realMembership = null;
+$hasActiveMembership = false;
 
 if ($memberId > 0) {
     try {
         $membershipService = new MembershipService();
-        $realMembership = $membershipService->getCurrentMembership($memberId);
+        $hasActiveMembership = $membershipService->getCurrentMembership($memberId) !== null;
     } catch (Throwable $e) {
-        $realMembership = null;
-    }
-}
-
-$previewMode = $_GET['preview_membership'] ?? '';
-if (!in_array($previewMode, ['active', 'none'], true)) {
-    $previewMode = '';
-}
-
-$hasActiveMembership = match ($previewMode) {
-    'active' => true,
-    'none'   => false,
-    default  => $realMembership !== null,
-};
-
-$buildPreviewUrl = static function (string $mode): string {
-    $params = $_GET;
-    if ($mode === '') {
-        unset($params['preview_membership']);
-    } else {
-        $params['preview_membership'] = $mode;
-    }
-    $qs = http_build_query($params);
-    $path = strtok($_SERVER['REQUEST_URI'] ?? '', '?') ?: '';
-    return $path . ($qs !== '' ? '?' . $qs : '');
-};
-
-if (!function_exists('renderMembershipPreviewBar')) {
-    function renderMembershipPreviewBar(string $previewMode, ?array $realMembership, callable $buildPreviewUrl): void
-    {
-        $realLabel = $realMembership ? 'Có gói hiệu lực' : 'Chưa có gói hiệu lực';
-        ?>
-        <div class="fz-card" style="padding:10px 16px; margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:12px;">
-            <div style="font-size:0.85rem; color:#475569;">
-                <strong>Xem thử trạng thái gói hội viên:</strong>
-                <span>Trạng thái thực tế: <strong><?= htmlspecialchars($realLabel, ENT_QUOTES, 'UTF-8') ?></strong></span>
-                <?php if ($previewMode !== ''): ?>
-                    <span style="margin-left:6px; padding:2px 8px; border-radius:999px; background:#dcfce7; color:#166534; font-weight:600; font-size:0.75rem;">
-                        Đang xem mẫu: <?= $previewMode === 'active' ? 'Có gói' : 'Chưa có gói' ?>
-                    </span>
-                <?php endif; ?>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <a href="<?= htmlspecialchars($buildPreviewUrl('none'), ENT_QUOTES, 'UTF-8') ?>"
-                   class="fz-btn fz-btn--sm <?= $previewMode === 'none' ? 'fz-btn--primary' : 'fz-btn--secondary' ?>">
-                    Mẫu: Chưa có gói
-                </a>
-                <a href="<?= htmlspecialchars($buildPreviewUrl('active'), ENT_QUOTES, 'UTF-8') ?>"
-                   class="fz-btn fz-btn--sm <?= $previewMode === 'active' ? 'fz-btn--primary' : 'fz-btn--secondary' ?>">
-                    Mẫu: Có gói
-                </a>
-                <?php if ($previewMode !== ''): ?>
-                    <a href="<?= htmlspecialchars($buildPreviewUrl(''), ENT_QUOTES, 'UTF-8') ?>"
-                       class="fz-btn fz-btn--sm fz-btn--secondary">
-                        Trạng thái thật
-                    </a>
-                <?php endif; ?>
-            </div>
-        </div>
-        <?php
+        $hasActiveMembership = false;
     }
 }
 

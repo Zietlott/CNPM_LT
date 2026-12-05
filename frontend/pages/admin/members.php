@@ -5,15 +5,23 @@
  * ActiveNav: members
  */
 
-require_once __DIR__ . '/../../../backend/helpers/auth.php';
+require_once __DIR__ . '/../../../backend/helpers/permissions.php';
 require_once __DIR__ . '/../../layouts/role-guard.php';
 
-requireRole('admin');
+requireLogin();
+if (!canViewManagedMembers()) {
+    http_response_code(403);
+    exit('Bạn không có quyền quản lý hội viên.');
+}
+$isAdminUser = isAdmin();
+$canManageMembers = hasStaffPermission('MEMBER_MANAGE');
+$canLockAccounts = hasStaffPermission('ACCOUNT_LOCK');
+$canAssignMembership = hasStaffPermission('MEMBERSHIP_MANAGE');
 
 $pageTitle   = 'Quản lý hội viên';
-$sidebarRole = 'admin';
+$sidebarRole = $isAdminUser ? 'admin' : 'staff';
 $activeNav   = 'members';
-$topbarLabel = 'ADMIN AREA';
+$topbarLabel = $isAdminUser ? 'ADMIN AREA' : 'STAFF AREA';
 $topbarTitle = 'Quản lý hội viên';
 $csrfToken   = getCsrfToken();
 $extraCss    = [
@@ -36,25 +44,6 @@ include __DIR__ . '/../../layouts/head.php';
         <main class="dashboard-content">
 
             <style>
-                :root {
-                    --sidebar-width: 260px;
-                }
-                .dashboard-layout {
-                    display: flex;
-                    min-height: 100vh;
-                    overflow-x: hidden;
-                }
-                .main-area {
-                    flex: 1;
-                    min-width: 0;
-                    margin-left: var(--sidebar-width);
-                    overflow-x: hidden;
-                }
-                @media (max-width: 768px) {
-                    .main-area {
-                        margin-left: 0;
-                    }
-                }
                 .topbar {
                     width: 100% !important;
                 }
@@ -92,9 +81,11 @@ include __DIR__ . '/../../layouts/head.php';
                     </p>
                 </div>
                 <div class="fz-page-header__actions">
+                    <?php if ($canManageMembers): ?>
                     <button type="button" class="fz-btn fz-btn--primary" data-bs-toggle="modal" data-bs-target="#memberCreateModal">
                         Thêm hội viên
                     </button>
+                    <?php endif; ?>
                 </div>
             </header>
 
@@ -145,7 +136,7 @@ include __DIR__ . '/../../layouts/head.php';
                 <div class="saas-card-header">
                     <div>
                         <h2 class="saas-card-title">Danh sách tài khoản Hội viên</h2>
-                        <p class="saas-card-desc" id="memberCountText">Đang tải dữ liệu...</p>
+
                     </div>
                 </div>
 
@@ -186,27 +177,26 @@ include __DIR__ . '/../../layouts/head.php';
                         </tbody>
                     </table>
                 </div>
+                <nav class="fz-table-pager" id="membersPager" aria-label="Phân trang hội viên"></nav>
             </div>
 
-            <footer class="dashboard-footer" style="text-align:center; padding:2rem 0; color:#94a3b8; font-size:0.85rem;">
-                &copy; <?= date('Y') ?> FitZone SaaS Platform. Hệ thống quản trị hội viên &amp; điều phối phòng tập.
-            </footer>
-
         </main>
+        <?php include __DIR__ . '/../../layouts/footer.php'; ?>
     </div>
 </div>
 
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-<div class="modal admin-form-modal" id="memberCreateModal" tabindex="-1" aria-labelledby="memberCreateModalLabel" aria-hidden="true">
+<div class="modal admin-form-modal operations-account-modal" id="memberCreateModal" tabindex="-1" aria-labelledby="memberCreateModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <form novalidate id="newMemberForm" class="modal-content" autocomplete="off">
             <div class="modal-header">
                 <h2 class="modal-title" id="memberCreateModalLabel">Thêm hội viên</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
-            <div class="modal-body" data-form-errors>
-                <div>
+            <div class="modal-body">
+                <div class="operations-account-fields member-create-fields">
+                <div class="operations-composer-wide">
                     <label class="saas-form-label" for="newMemberName">Họ và tên <span class="admin-form-required" aria-hidden="true">*</span></label>
                     <input class="saas-form-control" id="newMemberName" name="full_name" placeholder="Nguyễn Minh Anh" maxlength="150" required>
                 </div>
@@ -218,11 +208,19 @@ include __DIR__ . '/../../layouts/head.php';
                     <label class="saas-form-label" for="newMemberPhone">Số điện thoại <span class="admin-form-required" aria-hidden="true">*</span></label>
                     <input class="saas-form-control" id="newMemberPhone" name="phone" type="tel" placeholder="0901234567" maxlength="20" required>
                 </div>
-                <div>
+                <div class="operations-composer-wide">
                     <label class="saas-form-label" for="newMemberPassword">Mật khẩu khởi tạo <span class="admin-form-required" aria-hidden="true">*</span></label>
                     <input class="saas-form-control" id="newMemberPassword" name="password" type="password"
                         minlength="8" maxlength="72" autocomplete="new-password" placeholder="Tối thiểu 8 ký tự" required>
                 </div>
+                <div class="operations-composer-wide">
+                    <?php if ($canAssignMembership): ?>
+                    <label class="saas-form-label" for="newMemberPlan">Gói hội viên</label>
+                    <select class="form-select" id="newMemberPlan" name="plan_id"><option value="">Chưa đăng ký gói</option></select>
+                    <?php endif; ?>
+                </div>
+                </div>
+                <div data-form-errors></div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="fz-btn fz-btn--secondary" data-bs-dismiss="modal">Hủy</button>
@@ -305,6 +303,7 @@ include __DIR__ . '/../../layouts/head.php';
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 <script src="../../assets/js/api-client.js?v=<?= substr(hash_file('sha256', __DIR__ . '/../../assets/js/api-client.js'), 0, 12) ?>"></script>
+<script src="<?= fitzoneAssetUrl('../../assets/js/components.js') ?>"></script>
 <script src="../../assets/js/dashboard.js"></script>
 
 <script>
@@ -314,8 +313,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const csrfToken = document.getElementById("pageCsrfToken").value;
     const api = new FitzoneAPI("../../../backend/api/", csrfToken);
 
+    const canManageMembers = <?= json_encode($canManageMembers) ?>;
+    const canLockAccounts = <?= json_encode($canLockAccounts) ?>;
+    const canDeleteMembers = <?= json_encode($isAdminUser) ?>;
     const tableBody = document.getElementById("memberTableBody");
-    const countText = document.getElementById("memberCountText");
+    const pager = document.getElementById("membersPager");
     const feedbackEl = document.getElementById("memberFeedback");
     const searchInput = document.getElementById("memberSearchInput");
 
@@ -331,17 +333,29 @@ document.addEventListener("DOMContentLoaded", () => {
     const createModal = document.getElementById("memberCreateModal");
     const createForm = document.getElementById("newMemberForm");
     createModal.addEventListener("hidden.bs.modal", () => createForm.reset());
-    createModal.addEventListener("shown.bs.modal", () => createForm.elements.full_name.focus());
+    createModal.addEventListener("shown.bs.modal", async () => {
+        createForm.elements.full_name.focus();
+        const select = createForm.elements.plan_id;
+        if (!select) return;
+        try {
+            const plans = await api.get("membership/plans.php");
+            select.replaceChildren(new Option("Chưa đăng ký gói", ""));
+            plans.forEach(plan => select.add(new Option(`${plan.name} · ${FitzoneUI.formatCurrency(plan.price)}`, plan.id ?? plan.plan_id)));
+        } catch (error) {
+            FormErrors.summary(createForm, error.message);
+        }
+    });
     createForm.addEventListener("submit", async (event) => {
         event.preventDefault();
         const button = createForm.querySelector('button[type="submit"]');
         if (button.disabled) return;
         button.disabled = true;
         try {
-            await api.post("admin/create-member.php", Object.fromEntries(new FormData(createForm)));
+            const fields = Object.fromEntries(new FormData(createForm));
+            await api.post("admin/create-member.php", fields);
             bootstrap.Modal.getInstance(createModal).hide();
             await loadMembers();
-            showNotice("Đã tạo tài khoản hội viên.");
+            showNotice(fields.plan_id ? "Đã tạo hội viên và đăng ký gói chờ thanh toán." : "Đã tạo tài khoản hội viên.");
         } catch (error) {
             FormErrors.summary(createForm, error.message);
         } finally {
@@ -350,13 +364,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     function showNotice(msg, isError = false) {
-        feedbackEl.textContent = msg;
-        feedbackEl.className = "saas-feedback visible " + (isError ? "error" : "success");
-        if (!isError) {
-            setTimeout(() => {
-                feedbackEl.classList.remove("visible");
-            }, 4000);
-        }
+        feedbackEl.textContent = isError ? msg : "";
+        feedbackEl.className = isError ? "saas-feedback visible error" : "saas-feedback";
+        if (!isError) FitzoneToast.show(msg, "success");
     }
 
     function formatDate(dateStr) {
@@ -387,6 +397,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function renderMembers() {
+        pager.replaceChildren();
         let list = [...allMembers];
 
         if (currentFilter !== "all") {
@@ -402,7 +413,6 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         }
 
-        countText.textContent = `Hiển thị ${list.length} / ${allMembers.length} hội viên`;
 
         if (list.length === 0) {
             tableBody.innerHTML = `
@@ -447,15 +457,16 @@ document.addEventListener("DOMContentLoaded", () => {
                     <td><span class="saas-badge ${badgeClass}">● ${badgeLabel}</span></td>
                     <td class="table-action-cell">
                         <div class="fit-table-actions">
-                            ${action("detail", "Xem chi tiết", { action: "detail" })}
-                            ${action("edit", "Sửa hội viên", { action: "edit" })}
-                            ${toggleBtn}
-                            ${action("trash", "Xóa tài khoản", { action: "delete" }, "danger")}
+                            ${canManageMembers ? action("detail", "Xem chi tiết", { action: "detail" }) : ""}
+                            ${canManageMembers ? action("edit", "Sửa hội viên", { action: "edit" }) : ""}
+                            ${canLockAccounts && (m.status !== "Disabled" || canDeleteMembers) ? toggleBtn : ""}
+                            ${canDeleteMembers ? action("trash", "Xóa tài khoản", { action: "delete" }, "danger") : ""}
                         </div>
                     </td>
                 </tr>
             `;
         }).join("");
+        FitzoneTable.paginate(tableBody.closest("table"), pager);
     }
 
     async function loadMembers() {
@@ -465,13 +476,13 @@ document.addEventListener("DOMContentLoaded", () => {
             updateKpis(allMembers);
             renderMembers();
         } catch (err) {
+            pager.replaceChildren();
             tableBody.innerHTML = `
                 <tr>
                     <td colspan="5" style="text-align:center; padding:2.5rem; color:#ef4444;">
                         ⚠️ Không thể tải danh sách hội viên: ${FitzoneUI.escape(err.message)}
                     </td>
                 </tr>`;
-            countText.textContent = "Lỗi tải dữ liệu";
         }
     }
 
@@ -598,25 +609,15 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!check.eligible) {
                 pendingStatusAction = null;
                 modalTitle.textContent = "Không thể xóa tài khoản";
-                const reasonsHtml = (check.reasons || ["Tài khoản vẫn còn ràng buộc dữ liệu."])
-                    .map(r => `<li>${FitzoneUI.escape(r)}</li>`)
-                    .join("");
-                modalBody.innerHTML = `
-                    <p style="margin:0 0 8px;">Tài khoản <strong>${FitzoneUI.escape(m.full_name)}</strong> được giữ lại vì:</p>
-                    <ul style="margin:0; padding-left:18px; color:#991b1b; display:grid; gap:4px;">${reasonsHtml}</ul>
-                `;
+                modalBody.textContent = "Tài khoản này còn dữ liệu liên quan.";
                 confirmBtn.style.display = "none";
                 statusModal.show();
-                showNotice("Không thể xóa tài khoản " + m.full_name + ": " + (check.reasons || []).join(" "), true);
                 return;
             }
 
             pendingStatusAction = { type: "delete", memberId: Number(memberId), fullName: m.full_name };
             modalTitle.textContent = "Xác nhận xóa tài khoản";
-            modalBody.innerHTML = `
-                <p style="margin:0;">Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản hội viên <strong>${FitzoneUI.escape(m.full_name)}</strong> (${FitzoneUI.escape(m.email || "")})?</p>
-                <p style="margin:8px 0 0; color:#64748b; font-size:0.82rem;">Tài khoản chưa có lịch tập, gói tập hay giao dịch phát sinh nên có thể xóa an toàn.</p>
-            `;
+            modalBody.textContent = `Xóa vĩnh viễn tài khoản của ${m.full_name} (${m.email})?`;
             confirmBtn.style.display = "";
             confirmBtn.className = "saas-btn saas-btn--danger saas-btn--sm";
             confirmBtn.textContent = "Xóa tài khoản";
@@ -639,12 +640,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 showNotice(res.message || "Đã xóa tài khoản hội viên.");
                 await loadMembers();
             } else {
-                const res = await api.post("admin/update-status.php", {
+                const status = pendingStatusAction.status;
+                await api.post("admin/update-status.php", {
                     member_id: pendingStatusAction.memberId,
-                    status: pendingStatusAction.status
+                    status
                 });
                 statusModal.hide();
-                showNotice(res.message || "Đã cập nhật trạng thái hội viên.");
+                showNotice(status === "Active" ? "Đã mở khóa tài khoản hội viên." : "Đã khóa tài khoản hội viên.");
                 await loadMembers();
             }
         } catch (err) {

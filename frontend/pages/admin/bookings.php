@@ -14,6 +14,7 @@ if (!isAdmin() && !isStaff()) {
 }
 
 $isAdminUser = isAdmin();
+$canManagePayment = $isAdminUser && getenv('APP_ENV') === 'local' && getenv('PAYMENT_DEMO_ENABLED') === '1';
 $sidebarRole = $isAdminUser ? 'admin' : 'staff';
 $csrfToken   = getCsrfToken();
 $fullName    = $_SESSION['full_name'] ?? ($isAdminUser ? 'Quản trị viên' : 'Nhân viên');
@@ -97,7 +98,6 @@ include __DIR__ . '/../../layouts/head.php';
                     <div class="saas-card-header">
                         <div>
                             <h2 class="saas-card-title">Lịch tập luyện của Hội viên</h2>
-                            <p class="saas-card-desc">Quản lý và điều phối các phiên tập giữa Hội viên và Huấn luyện viên.</p>
                         </div>
                     </div>
 
@@ -105,6 +105,9 @@ include __DIR__ . '/../../layouts/head.php';
                     <div class="saas-toolbar">
                         <div class="saas-filter-group" id="filterPillGroup">
                             <button type="button" class="saas-pill-btn active" data-filter="all">Tất cả</button>
+                            <?php if ($isAdminUser): ?>
+                            <button type="button" class="saas-pill-btn" data-filter="awaitingpayment">Chờ thanh toán</button>
+                            <?php endif; ?>
                             <button type="button" class="saas-pill-btn" data-filter="pending">Chờ xác nhận</button>
                             <button type="button" class="saas-pill-btn" data-filter="confirmed">Đã xác nhận</button>
                             <button type="button" class="saas-pill-btn" data-filter="completed">Đã hoàn thành</button>
@@ -156,15 +159,12 @@ include __DIR__ . '/../../layouts/head.php';
                             </tbody>
                         </table>
                     </div>
+                <nav class="fz-table-pager" id="bookingsPager" aria-label="Phân trang booking"></nav>
                 </div>
             </div>
 
-            <footer class="dashboard-footer" style="text-align:center; padding:2rem 0; color:#94a3b8; font-size:0.85rem;">
-                © <?= date('Y') ?> FitZone SaaS Platform. Hệ thống quản trị phòng tập & điều phối Huấn luyện viên chuyên nghiệp.
-            </footer>
-
         </main>
-
+        <?php include __DIR__ . '/../../layouts/footer.php'; ?>
     </div>
 
 </div>
@@ -195,9 +195,11 @@ include __DIR__ . '/../../layouts/head.php';
 <!-- Data cho JS -->
 <input type="hidden" id="bookingCsrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
 <input type="hidden" id="isAdminUser"      value="<?= $isAdminUser ? '1' : '0' ?>">
+<input type="hidden" id="canManageBookingPayment" value="<?= $canManagePayment ? '1' : '0' ?>">
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
 <script src="../../assets/js/api-client.js?v=<?= substr(hash_file('sha256', __DIR__ . '/../../assets/js/api-client.js'), 0, 12) ?>"></script>
+<script src="<?= fitzoneAssetUrl('../../assets/js/components.js') ?>"></script>
 <script src="../../assets/js/dashboard.js"></script>
 <script src="../../assets/js/booking-confirmation.js"></script>
 
@@ -207,18 +209,29 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const csrfToken     = document.getElementById("bookingCsrfToken").value;
     const isAdmin       = document.getElementById("isAdminUser").value === "1";
+    const canManagePayment = document.getElementById("canManageBookingPayment").value === "1";
     const api           = new FitzoneAPI("../../../backend/api/", csrfToken);
     const feedback      = document.getElementById("adminBookingFeedback");
     const bookingsEl    = document.getElementById("adminBookings");
+    const pager = document.getElementById("bookingsPager");
     const statusFilter  = document.getElementById("bookingStatusFilter");
     const searchInput   = document.getElementById("saasSearchInput");
+    const detailModal = document.getElementById("saasDetailModal");
+    detailModal.addEventListener('shown.bs.modal', () => {
+        detailModal.querySelectorAll('[data-payment-status]').forEach(button => { button.disabled = false; });
+    });
 
     let allBookingsCache = [];
     let currentFilterState = 'all';
     let currentSearchTerm  = '';
 
     function showFeedback(msg, isError = false) {
-        FitzoneUI.showFeedback(feedback, msg, isError ? "error" : "success");
+        if (isError) {
+            FitzoneUI.showFeedback(feedback, msg, "error");
+        } else {
+            FitzoneUI.clearFeedback(feedback);
+            FitzoneToast.show(msg, "success");
+        }
         if (!isError) {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -276,6 +289,7 @@ document.addEventListener("DOMContentLoaded", function () {
             updateKpis(allBookingsCache);
             renderBookings();
         } catch (err) {
+            pager.replaceChildren();
             bookingsEl.innerHTML = `
                 <tr>
                     <td colspan="7" style="text-align:center; padding: 2.5rem; color:#ef4444;">
@@ -286,15 +300,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function renderBookings() {
+        pager.replaceChildren();
         let list = [...allBookingsCache];
 
         // 1. Status Filter
-        if (currentFilterState === 'pending') {
-            list = list.filter(b => b.status === 'pending');
-        } else if (currentFilterState === 'confirmed') {
-            list = list.filter(b => b.status === 'confirmed');
-        } else if (currentFilterState === 'completed') {
-            list = list.filter(b => b.status === 'completed');
+        if (['awaitingpayment', 'pending', 'confirmed', 'completed'].includes(currentFilterState)) {
+            list = list.filter(b => b.status === currentFilterState);
         } else if (currentFilterState === 'closed') {
             list = list.filter(b => ['cancelled', 'rejected', 'expired'].includes(b.status));
         } else if (currentFilterState === 'change') {
@@ -325,6 +336,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         bookingsEl.innerHTML = list.map(function (b) {
+            const compactActions = !isAdmin && (Number(b.can_confirm) !== 1 || Number(b.can_cancel) !== 1);
             const actions = [];
             actions.push(FitzoneUI.tableAction("detail", "Xem chi tiết", { action: "detail", "booking-id": b.booking_id }));
 
@@ -360,8 +372,9 @@ document.addEventListener("DOMContentLoaded", function () {
             const statusLabel = FitzoneUI.bookingStatusLabel(b.status);
 
             const changeAlert = b.pending_change_request_id ? `
-                <div style="font-size:0.75rem; color:#b45309; background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:3px 8px; margin-top:4px; display:inline-block;">
-                    🔔 Đổi sang: ${FitzoneUI.escape(FitzoneUI.formatDate(b.requested_work_date))} (${FitzoneUI.escape(FitzoneUI.formatTime(b.requested_start_time))}-${FitzoneUI.escape(FitzoneUI.formatTime(b.requested_end_time))})
+                <div class="booking-table-change">
+                    <span>Đề nghị ${FitzoneUI.escape(FitzoneUI.formatDate(b.requested_work_date))}</span>
+                    <span>${FitzoneUI.escape(FitzoneUI.formatTime(b.requested_start_time))} – ${FitzoneUI.escape(FitzoneUI.formatTime(b.requested_end_time))}</span>
                 </div>` : '';
 
             const feeDisplay = b.fee_snapshot && Number(b.fee_snapshot) > 0
@@ -389,13 +402,11 @@ document.addEventListener("DOMContentLoaded", function () {
                             </div>
                         </div>
                     </td>
-                    <td>
-                        <div style="font-weight:600; color:#0f172a; font-size:0.85rem;">
-                            📅 ${FitzoneUI.escape(FitzoneUI.formatDate(b.work_date))}
-                        </div>
-                        <div style="color:#16a34a; font-weight:700; font-size:0.8rem;">
-                            ⏰ ${FitzoneUI.escape(FitzoneUI.formatTime(b.start_time))} - ${FitzoneUI.escape(FitzoneUI.formatTime(b.end_time))}
-                            ${b.duration_minutes ? `(${b.duration_minutes}p)` : ''}
+                    <td class="booking-table-time">
+                        <div class="booking-table-date">${FitzoneUI.escape(FitzoneUI.formatDate(b.work_date))}</div>
+                        <div class="booking-table-hours">
+                            <span>${FitzoneUI.escape(FitzoneUI.formatTime(b.start_time))} – ${FitzoneUI.escape(FitzoneUI.formatTime(b.end_time))}</span>
+                            ${b.duration_minutes ? `<span class="booking-table-duration">${Number(b.duration_minutes)} phút</span>` : ''}
                         </div>
                         ${changeAlert}
                     </td>
@@ -408,12 +419,13 @@ document.addEventListener("DOMContentLoaded", function () {
                         </span>
                     </td>
                     <td class="table-action-cell">
-                        <div class="fit-table-actions">
+                        <div class="fit-table-actions${compactActions ? ' fit-table-actions--compact' : ''}">
                             ${actions.join("")}
                         </div>
                     </td>
                 </tr>`;
         }).join("");
+        FitzoneTable.paginate(bookingsEl.closest("table"), pager);
     }
 
     // ==========================================
@@ -463,6 +475,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 </div>
             </div>
 
+            ${isAdmin ? renderBookingPayment(b) : ''}
+
             ${b.note ? `
             <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:0.85rem;">
                 <strong style="color:#475569;">Ghi chú hội viên:</strong>
@@ -483,9 +497,55 @@ document.addEventListener("DOMContentLoaded", function () {
             </div>` : ''}
         `;
 
-        const modal = new bootstrap.Modal(document.getElementById('saasDetailModal'));
+        const modal = bootstrap.Modal.getOrCreateInstance(detailModal);
         modal.show();
     }
+
+    function renderBookingPayment(booking) {
+        const labels = { Pending: 'Chờ xử lý', Success: 'Thành công', Failed: 'Thất bại' };
+        const label = labels[booking.payment_status] ?? 'Chưa có giao dịch';
+        const editable = canManagePayment && booking.payment_status === 'Pending' &&
+            booking.status === 'awaitingpayment' && Number(booking.hold_active) === 1;
+        return `<section class="booking-detail-payment" aria-label="Thanh toán PT">
+            <div>
+                <h3>Thanh toán PT</h3>
+                <p>${FitzoneUI.escape(label)}${booking.payment_id
+                    ? ` · ${FitzoneUI.formatCurrency(booking.payment_amount)}` : ''}</p>
+            </div>
+            ${editable ? `<div class="booking-detail-payment-actions" data-payment-id="${Number(booking.payment_id)}"
+                data-booking-id="${Number(booking.booking_id)}">
+                <button type="button" class="fz-btn fz-btn--primary fz-btn--sm" data-payment-status="Success" disabled>Xác nhận đã thanh toán</button>
+                <button type="button" class="fz-btn fz-btn--secondary fz-btn--sm" data-payment-status="Failed" disabled>Đánh dấu thất bại</button>
+            </div>` : ''}
+        </section>`;
+    }
+
+    document.getElementById('detailModalBody').addEventListener('click', async event => {
+        const button = event.target.closest('[data-payment-status]');
+        if (!canManagePayment || !button) return;
+        const { bookingId, paymentId } = button.closest('[data-payment-id]').dataset;
+        const status = button.dataset.paymentStatus;
+        const paid = status === 'Success';
+        const answer = await confirmBookingAction({
+            heading: paid ? 'Xác nhận thanh toán demo?' : 'Đánh dấu thanh toán thất bại?',
+            detail: paid ? 'Lịch tập sẽ chuyển sang chờ xác nhận.' : 'Hội viên có thể thử lại khi khung giờ còn được giữ.',
+            action: paid ? 'Xác nhận' : 'Đánh dấu thất bại',
+            danger: !paid
+        });
+        if (answer === null) return;
+        const buttons = button.parentElement.querySelectorAll('button');
+        buttons.forEach(item => { item.disabled = true; });
+        try {
+            await api.post('booking/admin-payment.php', { booking_id: bookingId, payment_id: paymentId, status });
+            bootstrap.Modal.getInstance(detailModal)?.hide();
+            await loadBookings();
+            showFeedback('Đã cập nhật trạng thái thanh toán.');
+        } catch (error) {
+            FitzoneToast.show(error.message, 'error');
+        } finally {
+            buttons.forEach(item => { item.disabled = false; });
+        }
+    });
 
     // ==========================================
     // ACTION EVENTS: CONFIRM / CANCEL / DETAIL
@@ -520,7 +580,15 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    loadBookings();
+    loadBookings().then(() => {
+        const params = new URLSearchParams(location.search);
+        const bookingId = Number(params.get("booking_id"));
+        const booking = allBookingsCache.find(item => Number(item.booking_id) === bookingId);
+        if (params.get("filter") === "change" && (!booking || booking.pending_change_request_id)) {
+            document.querySelector('#filterPillGroup [data-filter="change"]').click();
+        }
+        if (booking) showBookingDetail(bookingId);
+    });
 });
 </script>
 </body>

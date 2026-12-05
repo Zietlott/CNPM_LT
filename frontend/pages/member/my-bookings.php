@@ -6,6 +6,12 @@ if (!isMember()) {
     exit;
 }
 
+if (($_GET['open'] ?? '') === 'payments') {
+    $bookingId = filter_input(INPUT_GET, 'booking_id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    header('Location: pt-payments.php' . ($bookingId ? '?booking_id=' . $bookingId : ''));
+    exit;
+}
+
 $pageTitle = 'Lịch tập của tôi';
 $sidebarRole = 'member';
 $activeNav = 'my-bookings';
@@ -25,7 +31,6 @@ include __DIR__ . '/../../layouts/head.php';
         <?php include __DIR__ . '/../../layouts/topbar.php'; ?>
 
         <main class="dashboard-content member-booking-page">
-            <?php renderMembershipPreviewBar($previewMode, $realMembership, $buildPreviewUrl); ?>
             <?php if (!$hasActiveMembership): ?>
                 <?php renderMembershipGateCard('Cần có gói hội viên để xem và quản lý Lịch tập của tôi'); ?>
             <?php else: ?>
@@ -33,7 +38,7 @@ include __DIR__ . '/../../layouts/head.php';
                 <div>
                     <h2 class="fz-page-header__title"><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></h2>
                     <p class="fz-page-header__subtitle">
-                        Theo dõi lịch đã đặt, thanh toán và quản lý yêu cầu đổi lịch.
+                        Theo dõi lịch đã đặt và quản lý yêu cầu đổi lịch.
                     </p>
                 </div>
                 <a href="../trainer/trainer.php" class="fz-btn fz-btn--primary">Đặt lịch mới</a>
@@ -62,12 +67,6 @@ include __DIR__ . '/../../layouts/head.php';
                     <p class="booking-list-empty">Đang tải lịch tập...</p>
                 </div>
             </section>
-            <details class="fz-card booking-payments">
-                <summary>Lịch sử thanh toán và hoàn tiền PT</summary>
-                <div id="bookingPaymentHistory" class="booking-payments__body" aria-live="polite">
-                    <p class="booking-payments__notice">Đang tải giao dịch…</p>
-                </div>
-            </details>
 
             <dialog id="changeBookingDialog" class="booking-dialog" aria-labelledby="changeBookingTitle">
                 <form novalidate id="changeBookingForm">
@@ -79,7 +78,11 @@ include __DIR__ . '/../../layouts/head.php';
                                 data-close-dialog aria-label="Đóng">×</button>
                     </div>
                     <input type="hidden" id="changeBookingId">
-                    <p class="booking-change-pending"><strong>Lịch hiện tại</strong><br><span id="currentBookingSlot"></span></p>
+                    <dl class="booking-change-slot">
+                        <dt>Lịch hiện tại</dt>
+                        <dd class="booking-change-slot__date" id="currentBookingDate"></dd>
+                        <dd id="currentBookingTime"></dd>
+                    </dl>
                     <div class="mb-3">
                         <label for="changeTrainer" class="form-label">Huấn luyện viên hiện tại</label>
                         <select id="changeTrainer" class="form-select" disabled></select>
@@ -111,10 +114,8 @@ include __DIR__ . '/../../layouts/head.php';
             <input type="hidden" id="bookingCsrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
             <?php endif; ?>
 
-            <footer class="dashboard-footer">
-                © <?= date("Y") ?> FitZone. All rights reserved.
-            </footer>
         </main>
+        <?php include __DIR__ . '/../../layouts/footer.php'; ?>
     </div>
 </div>
 
@@ -132,7 +133,6 @@ include __DIR__ . '/../../layouts/head.php';
 document.addEventListener("DOMContentLoaded", function () {
     const feedback = document.getElementById("bookingFeedback");
     const bookingList = document.getElementById("myBookings");
-    const bookingPaymentHistory = document.getElementById("bookingPaymentHistory");
     const changeDialog = document.getElementById("changeBookingDialog");
     const changeForm = document.getElementById("changeBookingForm");
     const changeTrainerSelect = document.getElementById("changeTrainer");
@@ -158,20 +158,25 @@ document.addEventListener("DOMContentLoaded", function () {
         try {
             payload = await response.json();
         } catch (error) {
-            throw new Error("Máy chủ trả về dữ liệu không hợp lệ.");
+            throw new Error("Không thể xử lý yêu cầu. Vui lòng thử lại.");
         }
 
         if (!response.ok || !payload.success) {
-            throw new Error(payload.message || "Không thể xử lý yêu cầu.");
+            throw new Error(FitzoneUI.requestErrorMessage(payload.message));
         }
 
         return payload.data;
     }
 
     function showFeedback(message, isError = false) {
+        if (!isError) {
+            feedback.textContent = "";
+            feedback.classList.remove("is-visible", "is-error");
+            FitzoneToast.show(message, "success");
+            return;
+        }
         feedback.textContent = message;
-        feedback.classList.toggle("is-error", isError);
-        feedback.classList.add("is-visible");
+        feedback.classList.add("is-visible", "is-error");
     }
 
     function escapeHtml(value) {
@@ -242,53 +247,12 @@ document.addEventListener("DOMContentLoaded", function () {
     const bookingFilter = document.getElementById("bookingFilter");
     const bookingSort = document.getElementById("bookingSort");
     let allBookings = null;
-    const paymentDate = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric",
-        hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
-    });
-
     bookingFilter?.addEventListener("change", renderBookings);
     bookingSort?.addEventListener("change", renderBookings);
-
-    function paymentBadge(status) {
-        const [label, tone] = {
-            Success: ["Thành công", "success"], Failed: ["Thất bại", "danger"], Pending: ["Đang xử lý", "warning"]
-        }[status] || [status, "neutral"];
-        return `<span class="fz-badge fz-badge--${tone}">${escapeHtml(label)}</span>`;
-    }
-
-    function renderPaymentHistory(payments) {
-        const items = payments.filter(item => item.booking_id).map(item => {
-            const stamp = new Date(String(item.paid_at || item.created_at).replace(" ", "T") + "Z");
-            const date = Number.isNaN(stamp.getTime()) ? "—" : paymentDate.format(stamp).replaceAll("/", "-");
-            return `<li class="booking-payments__item">
-                <dl>
-                    <div>
-                        <dt>Lịch tập</dt>
-                        <dd><strong>Booking #${escapeHtml(item.booking_id)}</strong></dd>
-                        ${item.transaction_code ? `<dd class="booking-payments__meta">${escapeHtml(item.transaction_code)}</dd>` : ""}
-                    </div>
-                    <div><dt>Thời gian</dt><dd>${escapeHtml(date)}</dd></div>
-                    <div><dt>Thanh toán</dt><dd><strong>${FitzoneUI.formatCurrency(item.amount)}</strong>${paymentBadge(item.status)}</dd></div>
-                    <div><dt>Hoàn tiền</dt><dd>${item.refund_status
-                        ? `<strong>${FitzoneUI.formatCurrency(item.refund_amount)}</strong>${paymentBadge(item.refund_status)}`
-                        : '<span class="booking-payments__meta">—</span>'}</dd></div>
-                </dl>
-            </li>`;
-        }).join("");
-        bookingPaymentHistory.innerHTML = items
-            ? `<ul class="booking-payments__list">${items}</ul>`
-            : '<p class="booking-payments__notice">Chưa có giao dịch đặt lịch PT.</p>';
-    }
 
     async function loadBookings() {
         allBookings = await requestJson(apiBase + "mine.php");
         renderBookings();
-        try {
-            renderPaymentHistory(await requestJson(apiBase + "../payment/history.php"));
-        } catch (error) {
-            bookingPaymentHistory.innerHTML = `<p class="booking-payments__notice" role="alert">${escapeHtml(error.message)}</p>`;
-        }
     }
 
     function renderBookings() {
@@ -356,14 +320,11 @@ document.addEventListener("DOMContentLoaded", function () {
             const changeButton = !booking.pending_change_request_id
                 && Number(booking.can_request_change) === 1
                 ? '<button type="button" class="booking-change-button" data-change-id="' +
-                    escapeHtml(booking.booking_id) + '" data-trainer-id="' +
-                    escapeHtml(booking.trainer_id) + '" data-work-date="' +
-                    escapeHtml(booking.work_date) + '" data-duration="' +
-                    escapeHtml(booking.duration_minutes) + '">Đổi lịch</button>'
+                    escapeHtml(booking.booking_id) + '">Đổi lịch</button>'
                 : "";
 
             const actions = paymentButton + withdrawButton + changeButton + cancelButton;
-            return '<article class="fz-card booking-list-item member-booking-entry">' +
+            return '<article class="fz-card booking-list-item member-booking-entry" data-booking-id="' + Number(booking.booking_id) + '">' +
                 '<div class="booking-list-item-main">' +
                     '<div class="booking-list-item-heading">' +
                         "<h3>" + escapeHtml(booking.trainer_name) + "</h3>" +
@@ -419,13 +380,16 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         const changeButton = event.target.closest("[data-change-id]");
         if (changeButton) {
-            changeDuration = Number(changeButton.dataset.duration);
-            document.getElementById("changeBookingId").value = changeButton.dataset.changeId;
-            changeTrainerSelect.value = changeButton.dataset.trainerId;
-            document.getElementById("currentBookingSlot").textContent =
-                changeButton.closest(".booking-list-item").querySelector(".booking-slot-detail").textContent;
+            const booking = allBookings.find(item => Number(item.booking_id) === Number(changeButton.dataset.changeId));
+            if (!booking) return;
+            changeDuration = Number(booking.duration_minutes);
+            document.getElementById("changeBookingId").value = booking.booking_id;
+            changeTrainerSelect.value = booking.trainer_id;
+            document.getElementById("currentBookingDate").textContent = FitzoneUI.formatDate(booking.work_date);
+            document.getElementById("currentBookingTime").textContent =
+                `${FitzoneUI.formatTime(booking.start_time)} – ${FitzoneUI.formatTime(booking.end_time)}`;
             changeDateInput.min = localDate;
-            changeDateInput.value = changeButton.dataset.workDate;
+            changeDateInput.value = booking.work_date;
             document.getElementById("changeReason").value = "";
             changeDialog.showModal();
             try {
@@ -558,9 +522,20 @@ document.addEventListener("DOMContentLoaded", function () {
     loadTrainers().catch(function (error) {
         showFeedback(error.message, true);
     });
-    if (bookingList) loadBookings().catch(function (error) {
-        bookingList.textContent = error.message;
-    });
+    loadBookings().then(() => {
+        const params = new URLSearchParams(location.search);
+        const bookingId = Number(params.get("booking_id"));
+        const booking = allBookings.find(item => Number(item.booking_id) === bookingId);
+        const changeLink = params.get("filter") === "change";
+        if (changeLink && (!booking || booking.pending_change_request_id)) {
+            bookingFilter.value = "change";
+            renderBookings();
+        }
+        const item = bookingList.querySelector(`[data-booking-id="${bookingId}"]`);
+        const history = item?.querySelector("details.booking-change-pending");
+        if (changeLink && history) history.open = true;
+        FitzoneUI.focusLinkedItem(item);
+    }).catch(error => { bookingList.textContent = error.message; });
 });
 </script>
 <?php endif; ?>

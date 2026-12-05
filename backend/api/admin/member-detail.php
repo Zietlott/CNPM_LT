@@ -16,8 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     exit;
 }
 
-// Chỉ Admin được truy cập
-if (!isAdmin()) {
+if (!hasStaffPermission('MEMBER_MANAGE')) {
     http_response_code(403);
 
     echo json_encode([

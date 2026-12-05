@@ -56,7 +56,31 @@
 .pt-trainer-experience { color: #334155; font-weight: 700; font-size: .8125rem; }
 .pt-trainer-description { flex: 1; color: #475569; line-height: 1.55; overflow-wrap: anywhere; }
 .pt-trainer-description:empty { min-height: 0; }
-.pt-trainer-card .fz-btn { min-height: 42px; margin-top: auto; }
+.pt-trainer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: auto;
+}
+
+.pt-trainer-actions .fz-btn { flex: 1 0 auto; min-height: 42px; }
+
+.pt-trainer-details {
+    display: grid;
+    gap: .7rem;
+    margin: 0;
+}
+
+.pt-trainer-details > div {
+    display: grid;
+    gap: .2rem;
+    padding: .65rem .8rem;
+    border-radius: 9px;
+    background: var(--fit-tint);
+    overflow-wrap: anywhere;
+}
+
+.pt-trainer-details dd { margin: 0; }
 
 .pt-calendar-avatar {
     display: grid;

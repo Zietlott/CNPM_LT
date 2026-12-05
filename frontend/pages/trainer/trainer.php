@@ -31,10 +31,12 @@ include __DIR__ . '/../../layouts/head.php';
                 </div>
             </section>
         </main>
+        <?php include __DIR__ . '/../../layouts/footer.php'; ?>
     </div>
 </div>
 <div id="sidebarOverlay" class="sidebar-overlay"></div>
-<script src="../../assets/js/api-client.js"></script>
+<script src="<?= fitzoneAssetUrl('../../assets/js/api-client.js') ?>"></script>
+<script src="<?= fitzoneAssetUrl('../../assets/js/components.js') ?>"></script>
 <script src="../../assets/js/dashboard.js"></script>
 <script>
 (async () => {
@@ -42,9 +44,25 @@ include __DIR__ . '/../../layouts/head.php';
     const count = document.getElementById("trainerCountText");
     const api = new FitzoneAPI("../../../backend/api/");
     const escape = FitzoneUI.escape;
+    const rate = value => Number(value) > 0 ? FitzoneUI.formatCurrency(value) + " / giờ" : "Chưa cập nhật";
+    const genders = { Male: "Nam", Female: "Nữ", Other: "Khác" };
 
     try {
         const trainers = await api.get("trainer/trainers.php");
+        grid.addEventListener("click", event => {
+            const button = event.target.closest("[data-trainer-details]");
+            if (!button) return;
+            const trainer = trainers.find(item => String(item.trainer_id) === button.dataset.trainerDetails);
+            if (!trainer) return;
+            FitzoneModal.alert(trainer.full_name || "Thông tin huấn luyện viên", `
+                <dl class="pt-trainer-details">
+                    <div><dt>Giới tính</dt><dd>${escape(genders[trainer.gender] ?? "Chưa cập nhật")}</dd></div>
+                    <div><dt>Chuyên môn</dt><dd>${escape(trainer.specialty || "Chưa cập nhật")}</dd></div>
+                    <div><dt>Kinh nghiệm</dt><dd>${trainer.experience_years ? escape(trainer.experience_years) + " năm" : "Chưa cập nhật"}</dd></div>
+                    <div><dt>Đơn giá</dt><dd>${escape(rate(trainer.hourly_rate))}</dd></div>
+                    <div><dt>Giới thiệu</dt><dd>${escape(trainer.description || "Chưa có phần giới thiệu.")}</dd></div>
+                </dl>`);
+        });
         count.textContent = trainers.length + " huấn luyện viên";
         grid.innerHTML = trainers.map(trainer => {
             const name = trainer.full_name || "Huấn luyện viên";
@@ -60,9 +78,13 @@ include __DIR__ . '/../../layouts/head.php';
                     </div>
                     ${trainer.experience_years ? `<p class="pt-trainer-experience">${escape(trainer.experience_years)} năm kinh nghiệm</p>` : ""}
                     <p class="pt-trainer-description">${escape(trainer.description || "Chưa có phần giới thiệu.")}</p>
-                    <p class="pt-trainer-rate"><strong>Đơn giá:</strong> ${trainer.hourly_rate ? new Intl.NumberFormat("vi-VN", {style:"currency",currency:"VND",maximumFractionDigits:0}).format(Number(trainer.hourly_rate)) + " / giờ" : "Chưa cập nhật"}</p>
-                    <a class="fz-btn fz-btn--primary" href="calendar.php?trainer_id=${encodeURIComponent(trainer.trainer_id)}"
-                        aria-label="Chọn huấn luyện viên ${escape(name)}">Chọn PT <span aria-hidden="true">→</span></a>
+                    <p class="pt-trainer-rate"><strong>Đơn giá:</strong> ${escape(rate(trainer.hourly_rate))}</p>
+                    <div class="pt-trainer-actions">
+                        <button type="button" class="fz-btn fz-btn--secondary" data-trainer-details="${escape(trainer.trainer_id)}"
+                            aria-label="Xem thông tin ${escape(name)}">Xem thông tin</button>
+                        <a class="fz-btn fz-btn--primary" href="calendar.php?trainer_id=${encodeURIComponent(trainer.trainer_id)}"
+                            aria-label="Chọn huấn luyện viên ${escape(name)}">Chọn PT <span aria-hidden="true">→</span></a>
+                    </div>
                 </article>`;
         }).join("") || '<p class="fz-card pt-surface pt-directory-message">Hiện chưa có huấn luyện viên đang hoạt động.</p>';
     } catch (error) {

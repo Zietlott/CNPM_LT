@@ -137,6 +137,29 @@
 .notification-heading button { padding: 2px 0; border: 0; background: transparent; color: var(--fit-primary-hover); font-size: .8rem; font-weight: 650; }
 .notification-list { display: grid; gap: 8px; }
 .notification-empty { margin: 14px 0; text-align: center; color: var(--fit-muted); font-size: .85rem; }
+.notif-item {
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+    gap: 9px;
+    padding: 9px 10px;
+    border: 1px solid var(--fit-line);
+    border-radius: 9px;
+    background: var(--fit-paper);
+    color: var(--fit-ink);
+    font-size: .83rem;
+    text-align: start;
+    text-decoration: none;
+}
+.notif-item[data-unread="1"] { background: var(--fit-tint); }
+.notif-item:hover { border-color: #a6c7b4; color: var(--fit-primary-hover); }
+.notif-item__icon { flex: 0 0 auto; }
+.notif-item__body { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.notif-item__heading { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+.notif-item__heading > span { flex: 0 0 auto; color: var(--fit-muted); font-size: .72rem; }
+.notif-item__content { display: block; margin-top: 3px; color: var(--fit-muted); }
+.fz-linked-item { outline: 2px solid var(--fit-primary); outline-offset: -2px; }
 
 /* Panels, statistics and controls */
 .dashboard-page .fz-card.fz-page-header--panel {
@@ -220,6 +243,10 @@
 .dashboard-page :is(.saas-table,.fz-table) tbody td { border-color: #e8f0e9; }
 .dashboard-page :is(.saas-table,.fz-table) tbody tr:hover { background: #f5f9f5; }
 .dashboard-page :is(.saas-table,.fz-table,.membership-transaction-list) :is(.saas-badge,.booking-status,.membership-status) { border-radius: 999px; }
+
+.dashboard-page :is(.saas-table,.fz-table) :is(.person-name,.saas-badge,.fit-cell-nowrap) {
+    white-space: nowrap;
+}
 
 .fit-table-actions, .operations-actions {
     display: flex;

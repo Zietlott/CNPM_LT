@@ -59,12 +59,12 @@ class FitzoneAPI {
         try {
             payload = await response.json();
         } catch (_) {
-            throw new FitzoneError("Máy chủ trả về dữ liệu không hợp lệ.", response.status);
+            throw new FitzoneError("Không thể xử lý yêu cầu. Vui lòng thử lại.", response.status);
         }
 
         if (!response.ok || payload.success === false) {
             throw new FitzoneError(
-                payload.message || "Yêu cầu thất bại.",
+                FitzoneUI.requestErrorMessage(payload.message),
                 response.status
             );
         }
@@ -107,6 +107,15 @@ class FitzoneError extends Error {
    FitzoneUI - helper xuất HTML & UI feedback
    ============================================================ */
 const FitzoneUI = {
+    requestErrorMessage(message) {
+        if (typeof message === "string" && /^CSRF\b/i.test(message)) {
+            return "Phiên làm việc không hợp lệ. Vui lòng tải lại trang.";
+        }
+        if (typeof message !== "string" || !message.trim() || /^(?:Content-Type|JSON|Dữ liệu JSON)\b/i.test(message)) {
+            return "Không thể xử lý yêu cầu. Vui lòng thử lại.";
+        }
+        return message;
+    },
 
     /* ---- Escape HTML ---- */
     escape(value) {
@@ -117,6 +126,14 @@ const FitzoneUI = {
             '"': "&quot;",
             "'": "&#039;",
         }[ch]));
+    },
+
+    focusLinkedItem(element) {
+        if (!element) return;
+        element.classList.add("fz-linked-item");
+        element.tabIndex = -1;
+        element.focus({ preventScroll: true });
+        element.scrollIntoView({ block: "center" });
     },
 
     tableAction(icon, label, attributes, { tone = "neutral", showLabel = false } = {}) {

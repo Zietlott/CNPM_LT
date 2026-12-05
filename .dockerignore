@@ -6,3 +6,5 @@
 !backend/**
 !frontend/
 !frontend/**
+!docker/
+!docker/apache-fitzone.conf

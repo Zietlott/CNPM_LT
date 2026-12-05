@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code(500);
         echo json_encode([
             'success' => false,
-            'message' => 'Không thể tạo tài khoản. Vui lòng kiểm tra kết nối database.',
+            'message' => 'Không thể tạo tài khoản lúc này. Vui lòng thử lại.',
         ], JSON_UNESCAPED_UNICODE);
     }
     exit;

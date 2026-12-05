@@ -165,7 +165,8 @@ class AdminService
     public function updateMemberStatus(
         int $memberId,
         string $status,
-        int $actorId
+        int $actorId,
+        bool $staffActor = false
     ): bool {
         if ($memberId <= 0 || !in_array($status, ['Active', 'Locked', 'Disabled'], true)) {
             throw new InvalidArgumentException(
@@ -199,6 +200,10 @@ class AdminService
                 throw new InvalidArgumentException(
                     'Khong tim thay hoi vien'
                 );
+            }
+
+            if ($staffActor && $before['status'] === 'Disabled' && $status !== 'Disabled') {
+                throw new DomainException('Chỉ Admin có thể kích hoạt lại tài khoản đã ngừng hoạt động.');
             }
 
             if ($before['status'] === $status) {
@@ -302,7 +307,7 @@ class AdminService
                     'reasons' => $reasons,
                     'message' => $eligible
                         ? 'Tài khoản hội viên đủ điều kiện để xóa.'
-                        : 'Không thể xóa tài khoản vì còn ràng buộc nghiệp vụ.'
+                        : 'Không thể xóa tài khoản vì còn dữ liệu liên quan.'
                 ];
             }
 
@@ -314,7 +319,7 @@ class AdminService
                     'success' => false,
                     'eligible' => false,
                     'reasons' => $reasons,
-                    'message' => 'Không thể xóa tài khoản hội viên và tài khoản đã được giữ lại: ' . implode(' ', $reasons)
+                    'message' => 'Không thể xóa tài khoản vì còn dữ liệu liên quan.'
                 ];
             }
 

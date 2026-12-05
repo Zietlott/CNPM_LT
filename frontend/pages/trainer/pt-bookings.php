@@ -53,18 +53,20 @@ include __DIR__ . '/../../layouts/head.php';
                 <div class="fz-page-header__actions">
                     <?php if ($showWorkSchedule): ?>
                     <button type="button" class="fz-btn fz-btn--primary" id="btnOpenScheduleModal">
-                        Thêm ca làm việc
+                        <span aria-hidden="true">+</span> Thêm ca làm việc
                     </button>
-                    <button type="button" class="fz-btn fz-btn--secondary" id="btnOpenLeaveModal" style="border-color:#cbd5e1;">
-                        🏖️ Đăng ký nghỉ / Khóa lịch
+                    <button type="button" class="fz-btn fz-btn--secondary" id="btnOpenLeaveModal">
+                        Đăng ký nghỉ
                     </button>
-                    <?php endif; ?>
+                    <?php else: ?>
                     <a href="earnings.php" class="fz-btn fz-btn--secondary">
                         Thu nhập PT
                     </a>
+                    <?php endif; ?>
                 </div>
             </header>
 
+            <?php if (!$showWorkSchedule): ?>
             <div class="fz-summary-cards pt-booking-summary">
                 <div class="fz-summary-card pt-summary-today">
                     <div class="fz-summary-card__label">Lịch tập hôm nay</div>
@@ -87,15 +89,16 @@ include __DIR__ . '/../../layouts/head.php';
                     <div class="fz-summary-card__sub">Đã ghi nhận thu nhập</div>
                 </div>
             </div>
+            <?php endif; ?>
 
             <!-- View Mode Tabs -->
             <div class="view-mode-nav">
                 <?php if ($showWorkSchedule): ?>
                 <button type="button" class="view-mode-btn active" data-tab="calendar">
-                    <span>📅</span> Lịch tuần của tôi
+                    Lịch làm việc
                 </button>
                 <button type="button" class="view-mode-btn" data-tab="leaves">
-                    <span>🏖️</span> Ngày nghỉ & Khóa lịch (<span id="tabCountLeaves">0</span>)
+                    Ngày nghỉ <span class="calendar-tab-count" id="tabCountLeaves">0</span>
                 </button>
                 <?php else: ?>
                 <button type="button" class="view-mode-btn active" data-tab="bookings">
@@ -111,39 +114,36 @@ include __DIR__ . '/../../layouts/head.php';
             <!-- TAB 1: WEEKLY CALENDAR VIEW                -->
             <!-- ========================================== -->
             <?php if ($showWorkSchedule): ?>
-            <div id="tabContentCalendar" class="tab-pane active">
+            <section id="tabContentCalendar" class="tab-pane active pt-week-card" aria-labelledby="calendarRangeTitle">
                 <div class="calendar-nav-bar">
+                    <h2 class="calendar-range-title" id="calendarRangeTitle" aria-live="polite">Đang tải lịch tuần…</h2>
                     <div class="calendar-nav-controls">
-                        <button type="button" class="fz-btn fz-btn--secondary fz-btn--sm" id="btnPrevWeek">
-                            ◀ Tuần trước
+                        <button type="button" class="fz-btn fz-btn--secondary fz-btn--sm calendar-week-arrow" id="btnPrevWeek" aria-label="Tuần trước" title="Tuần trước">
+                            <span aria-hidden="true">‹</span>
                         </button>
                         <button type="button" class="fz-btn fz-btn--secondary fz-btn--sm" id="btnCurrentWeek">
-                            Tuần hiện tại
+                            Tuần này
                         </button>
-                        <button type="button" class="fz-btn fz-btn--secondary fz-btn--sm" id="btnNextWeek">
-                            Tuần sau ▶
+                        <button type="button" class="fz-btn fz-btn--secondary fz-btn--sm calendar-week-arrow" id="btnNextWeek" aria-label="Tuần sau" title="Tuần sau">
+                            <span aria-hidden="true">›</span>
                         </button>
                     </div>
 
-                    <h2 class="calendar-range-title" id="calendarRangeTitle">
-                        Đang tải tuần...
-                    </h2>
-
                     <div class="calendar-legend">
-                        <div class="legend-item"><span class="legend-dot open"></span> Còn trống</div>
-                        <div class="legend-item"><span class="legend-dot confirmed"></span> Đã có booking</div>
-                        <div class="legend-item"><span class="legend-dot pending"></span> Chờ xác nhận</div>
-                        <div class="legend-item"><span class="legend-dot leave"></span> Nghỉ / Khóa</div>
+                        <div class="legend-item"><span class="legend-dot open"></span> Có thể đặt</div>
+                        <div class="legend-item"><span class="legend-dot confirmed"></span> Đã xác nhận</div>
+                        <div class="legend-item"><span class="legend-dot pending"></span> Đang chờ</div>
+                        <div class="legend-item"><span class="legend-dot leave"></span> Nghỉ / Đã khóa</div>
                     </div>
                 </div>
 
                 <!-- 7-Column Weekly Grid -->
-                <div class="calendar-week-grid" id="calendarWeekGrid">
+                <div class="calendar-week-grid" id="calendarWeekGrid" role="region" tabindex="0" aria-label="Lịch làm việc theo tuần">
                     <div style="grid-column: 1 / -1; padding: 3rem; text-align: center; color: #64748b;">
                         <span class="fz-spinner"></span> Đang tải lịch tuần...
                     </div>
                 </div>
-            </div>
+            </section>
 
             <!-- ========================================== -->
             <!-- TAB 2: BOOKING LIST VIEW                   -->
@@ -167,6 +167,7 @@ include __DIR__ . '/../../layouts/head.php';
                         <button type="button" class="fz-filter-tab active" data-filter="all">Tất cả (<span id="countAll">0</span>)</button>
                         <button type="button" class="fz-filter-tab" data-filter="pending">Chờ xác nhận (<span id="countPending">0</span>)</button>
                         <button type="button" class="fz-filter-tab" data-filter="confirmed">Đã xác nhận (<span id="countConfirmed">0</span>)</button>
+                        <button type="button" class="fz-filter-tab" data-filter="ready-to-complete">Chờ xác nhận hoàn thành (<span id="countReadyToComplete">0</span>)</button>
                         <button type="button" class="fz-filter-tab" data-filter="change">Có yêu cầu đổi lịch (<span id="countChange">0</span>)</button>
                     </div>
 
@@ -189,22 +190,38 @@ include __DIR__ . '/../../layouts/head.php';
                         <div>
                             <h2 class="card-box-title">Lịch sử các buổi tập đã qua</h2>
                         </div>
-                        <div style="display:flex; gap:0.5rem; align-items:center;">
-                            <select id="historyFilterSelect" class="fz-form-control" style="font-size:0.85rem; padding:0.4rem 0.75rem;">
+                    </div>
+                    <form id="sessionHistoryFilters" class="fz-history-filters" novalidate>
+                        <div>
+                            <label for="historyFilterSelect">Trạng thái</label>
+                            <select id="historyFilterSelect" name="status" class="fz-form-control">
                                 <option value="all">Tất cả lịch sử</option>
                                 <option value="completed">Buổi tập hoàn thành</option>
                                 <option value="cancelled">Lịch đã hủy</option>
                                 <option value="rejected">Lịch bị từ chối</option>
                             </select>
                         </div>
-                    </div>
+                        <div>
+                            <label for="sessionHistoryFrom">Từ ngày tập</label>
+                            <input id="sessionHistoryFrom" name="from" type="date" class="fz-form-control">
+                        </div>
+                        <div>
+                            <label for="sessionHistoryTo">Đến ngày tập</label>
+                            <input id="sessionHistoryTo" name="to" type="date" class="fz-form-control">
+                        </div>
+                        <div class="fz-history-filter-actions">
+                            <button type="submit" class="fz-btn fz-btn--primary">Lọc</button>
+                            <button type="reset" class="fz-btn fz-btn--secondary">Xóa lọc</button>
+                        </div>
+                    </form>
 
-                    <div id="historyBookingsList" style="display:flex; flex-direction:column; gap:0.85rem;">
+                    <div id="historyBookingsList" class="pt-session-history-list" aria-live="polite">
                         <div class="fz-loading-row">
                             <span class="fz-spinner"></span>
                             <span>Đang tải lịch sử buổi tập...</span>
                         </div>
                     </div>
+                    <nav id="historyBookingsPager" class="fz-table-pager" aria-label="Phân trang lịch sử buổi tập"></nav>
                 </div>
             </div>
 
@@ -235,10 +252,8 @@ include __DIR__ . '/../../layouts/head.php';
             </div>
 
             <?php endif; ?>
-            <footer class="dashboard-footer" style="text-align:center; padding:1.5rem 0; color:#94a3b8; font-size:0.85rem;">
-                © <?= date('Y') ?> FitZone Fitness Center. Nền tảng quản lý hội viên & đặt lịch Huấn luyện viên cá nhân.
-            </footer>
         </main>
+        <?php include __DIR__ . '/../../layouts/footer.php'; ?>
     </div>
 </div>
 
@@ -248,7 +263,7 @@ include __DIR__ . '/../../layouts/head.php';
 <!-- MODAL 1: THIẾT LẬP LỊCH LÀM VIỆC           -->
 <!-- ========================================== -->
 <?php if ($showWorkSchedule): ?>
-<div class="fz-modal-backdrop" id="modalSchedule">
+<div class="fz-modal-backdrop" id="modalSchedule" role="dialog" aria-modal="true" aria-labelledby="modalScheduleTitle">
     <div class="fz-modal-dialog">
         <div class="fz-modal-header">
             <h3 class="fz-modal-title" id="modalScheduleTitle">➕ Thiết lập khung giờ làm việc</h3>
@@ -287,7 +302,7 @@ include __DIR__ . '/../../layouts/head.php';
                 <div id="recurringWrap" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:12px; margin-top:1rem;">
                     <label style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:0.9rem; color:#0f172a; cursor:pointer;">
                         <input type="checkbox" id="chkRecurring" style="width:16px; height:16px; accent-color:#16a34a;">
-                        🔁 Lặp lại theo thứ trong tuần
+                        Lặp lại theo thứ trong tuần
                     </label>
 
                     <div id="recurringDetails" style="display:none; margin-top:10px; padding-top:10px; border-top:1px dashed #cbd5e1;">
@@ -312,9 +327,9 @@ include __DIR__ . '/../../layouts/head.php';
                     </div>
                 </div>
 
-                <div id="scheduleModalFeedback" style="margin-top:12px; display:none; padding:10px; border-radius:8px; font-size:0.85rem;"></div>
             </div>
             <div class="fz-modal-footer">
+                <button type="button" class="fz-btn fz-btn--secondary" id="btnScheduleOptions" hidden>Tùy chọn ca</button>
                 <button type="button" class="fz-btn fz-btn--secondary" id="btnCancelScheduleModal">Hủy</button>
                 <button type="submit" class="fz-btn fz-btn--primary" id="btnSaveScheduleModal">💾 Lưu khung giờ</button>
             </div>
@@ -334,7 +349,7 @@ include __DIR__ . '/../../layouts/head.php';
         <form novalidate id="formLeaveModal">
             <div class="fz-modal-body">
                 <p style="font-size:0.85rem; color:#64748b; margin-bottom:1rem;">
-                    Khi đăng ký nghỉ, các khung giờ còn trống trong ngày sẽ được tự động khóa lại để hội viên không thể đặt lịch.
+                    Hội viên sẽ không thể đặt lịch trong thời gian bạn nghỉ.
                 </p>
 
                 <div class="fz-form-group">
@@ -399,9 +414,10 @@ include __DIR__ . '/../../layouts/head.php';
     </div>
 </div>
 
-<script src="../../assets/js/api-client.js"></script>
+<script src="<?= fitzoneAssetUrl('../../assets/js/api-client.js') ?>"></script>
+<script src="<?= fitzoneAssetUrl('../../assets/js/booking-history.js') ?>"></script>
 <script src="../../assets/js/dashboard.js"></script>
-<script src="../../assets/js/components.js"></script>
+<script src="<?= fitzoneAssetUrl('../../assets/js/components.js') ?>"></script>
 
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -420,7 +436,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const historyElement = document.getElementById("historyBookingsList");
     const leavesElement = document.getElementById("trainerLeavesList");
     const searchInput = document.getElementById("bookingSearchInput");
-    const historyFilterSelect = document.getElementById("historyFilterSelect");
+    const historyFilters = document.getElementById("sessionHistoryFilters");
+    const historyPager = document.getElementById("historyBookingsPager");
 
     // Modals & Forms
     const modalSchedule = document.getElementById("modalSchedule");
@@ -452,9 +469,16 @@ document.addEventListener("DOMContentLoaded", function () {
     let currentWeekOffset = 0; // 0 = current week, -1 = last week, 1 = next week
     let currentBookingFilter = 'all';
     let bookingSearchQuery = '';
+    let sessionFilters = { status: 'all', from: '', to: '' };
+    const canCompleteBooking = booking =>
+        booking.status === 'confirmed' && !booking.pending_change_request_id && Number(booking.can_complete) === 1;
 
     // Initialize Minimum Date
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(new Date());
+    const calendarDay = value => new Date(value + 'T00:00:00Z');
+    const dateKey = value => value.toISOString().slice(0, 10);
     if (modalWorkDate) {
         modalWorkDate.min = todayIso;
         modalWorkDate.value = todayIso;
@@ -495,7 +519,7 @@ document.addEventListener("DOMContentLoaded", function () {
             allLeaves    = (leavesRes && leavesRes.data) ? leavesRes.data : (Array.isArray(leavesRes) ? leavesRes : []);
 
             updateKpis(allBookings);
-            renderCalendar();
+            renderCalendar(!calendarGrid?.querySelector('.calendar-day-col'));
             renderBookings();
             renderHistory();
             renderLeaves();
@@ -536,16 +560,15 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
 
-        document.getElementById('kpiToday').textContent = todayCount;
-        document.getElementById('kpiTodaySub').textContent = todayCount > 0 ? `${todayCount} ca tập cần thực hiện` : 'Không có ca tập nào';
-        document.getElementById('kpiPending').textContent = pendingCount;
-        document.getElementById('kpiChange').textContent = changeCount;
-        document.getElementById('kpiCompleted').textContent = completedCount;
-
         const setCount = (id, count) => {
             const element = document.getElementById(id);
             if (element) element.textContent = count;
         };
+        setCount('kpiToday', todayCount);
+        setCount('kpiTodaySub', todayCount > 0 ? `${todayCount} ca tập cần thực hiện` : 'Không có ca tập nào');
+        setCount('kpiPending', pendingCount);
+        setCount('kpiChange', changeCount);
+        setCount('kpiCompleted', completedCount);
 
         // Tab counts
         setCount('tabCountActiveBookings', activeBookingsCount);
@@ -556,6 +579,7 @@ document.addEventListener("DOMContentLoaded", function () {
         setCount('countAll', activeBookingsCount);
         setCount('countPending', pendingCount);
         setCount('countConfirmed', bookings.filter(b => b.status === 'confirmed').length);
+        setCount('countReadyToComplete', bookings.filter(canCompleteBooking).length);
         setCount('countChange', changeCount);
     }
 
@@ -564,141 +588,132 @@ document.addEventListener("DOMContentLoaded", function () {
     // ==========================================
     function getStartOfWeek(date, offsetWeeks = 0) {
         const d = new Date(date);
-        const day = d.getDay();
-        const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Monday is start
-        d.setDate(diff + (offsetWeeks * 7));
-        d.setHours(0, 0, 0, 0);
+        const day = d.getUTCDay();
+        const diff = d.getUTCDate() - day + (day === 0 ? -6 : 1);
+        d.setUTCDate(diff + (offsetWeeks * 7));
         return d;
     }
 
-    function renderCalendar() {
+    function canEditSlot(slot) {
+        return slot.status === 'available' && !Number(slot.has_booking) && !Number(slot.has_pending_change)
+            && Date.parse(`${slot.work_date}T${slot.start_time}+07:00`) > Date.now();
+    }
+
+    function renderCalendar(showToday = false) {
         if (!calendarGrid) return;
-        const startMonday = getStartOfWeek(new Date(), currentWeekOffset);
+        const startMonday = getStartOfWeek(calendarDay(todayIso), currentWeekOffset);
         const weekDays = [];
 
         for (let i = 0; i < 7; i++) {
             const d = new Date(startMonday);
-            d.setDate(startMonday.getDate() + i);
+            d.setUTCDate(startMonday.getUTCDate() + i);
             weekDays.push(d);
         }
 
         const endSunday = weekDays[6];
 
-        // Format Title: dd/mm - dd/mm/yyyy
-        const formatDateShort = (d) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
-        calendarRangeTitle.textContent = `Tuần từ ${formatDateShort(startMonday)} đến ${formatDateShort(endSunday)}/${endSunday.getFullYear()}`;
+        const formatDate = d => FitzoneUI.formatDate(dateKey(d));
+        calendarRangeTitle.textContent = `${formatDate(startMonday)} – ${formatDate(endSunday)}`;
+        btnCurrentWeek.textContent = currentWeekOffset === 0 ? 'Tuần này' : 'Về tuần này';
 
         const dayNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
 
         calendarGrid.innerHTML = weekDays.map((dateObj, idx) => {
-            const dateStr = dateObj.toISOString().slice(0, 10);
+            const dateStr = dateKey(dateObj);
             const isToday = dateStr === todayIso;
 
-            // Check if this date has a registered leave
-            const leaveRecord = allLeaves.find(l => l.leave_date === dateStr);
-
-            // Filter schedules on this date
+            const dayLeaves = allLeaves.filter(leave => leave.leave_date === dateStr);
             const daySchedules = allSchedules.filter(s => s.work_date === dateStr);
+            const dayBookings = allBookings.filter(b => b.work_date === dateStr
+                && !['cancelled', 'rejected', 'expired'].includes(b.status));
 
-            // Filter bookings on this date
-            const dayBookings = allBookings.filter(b => b.work_date === dateStr && b.status !== 'cancelled' && b.status !== 'rejected');
-
-            // Build cards for this day
-            let cardsHtml = '';
-
-            if (leaveRecord && !leaveRecord.start_time) {
-                // Full day leave
-                cardsHtml += `
-                    <div class="cal-card leave" title="Lý do: ${FitzoneUI.escape(leaveRecord.reason)}">
-                        <div class="cal-card-time">🏖️ CẢ NGÀY NGHỈ</div>
-                        <div class="cal-card-title">${FitzoneUI.escape(leaveRecord.reason)}</div>
-                        <div class="cal-card-sub">Lịch đã khóa nhận đặt</div>
+            const hours = slot => `${slot.start_time.slice(0, 5)}–${slot.end_time.slice(0, 5)}`;
+            const cards = dayLeaves.map(leave => ({
+                start: leave.start_time || '',
+                html: `
+                    <div class="cal-card leave" title="${FitzoneUI.escape(leave.reason || '')}">
+                        <span class="cal-card-time">${leave.start_time ? hours(leave) : 'Cả ngày'}</span>
+                        <span class="cal-card-title">Đã đăng ký nghỉ</span>
+                        <span class="cal-card-sub">${FitzoneUI.escape(leave.reason || '')}</span>
                     </div>
-                `;
-            }
+                `
+            }));
 
-            // Render bookings on this date
             dayBookings.forEach(booking => {
-                const isConfirmed = booking.status === 'confirmed';
-                const isPending = booking.status === 'pending';
-                const cardClass = isConfirmed ? 'confirmed' : (isPending ? 'pending' : 'cal-card');
+                const tones = { confirmed: 'confirmed', pending: 'pending', awaitingpayment: 'pending', completed: 'past' };
                 const badgeLabel = FitzoneUI.bookingStatusLabel(booking.status);
 
-                cardsHtml += `
-                    <div class="cal-card ${cardClass}" data-click-booking="${booking.booking_id}">
-                        <div class="cal-card-time">
-                            <span>${booking.start_time.slice(0, 5)} - ${booking.end_time.slice(0, 5)}</span>
-                            <span>${isConfirmed ? '🔵' : '🟡'}</span>
-                        </div>
-                        <div class="cal-card-title">👤 ${FitzoneUI.escape(booking.member_name)}</div>
-                        <div class="cal-card-sub">${badgeLabel} ${booking.pending_change_request_id ? '· 🔄 Đổi ca' : ''}</div>
-                    </div>
-                `;
+                cards.push({
+                    start: booking.start_time,
+                    html: `
+                        <button type="button" class="cal-card ${tones[booking.status] || 'past'}" data-click-booking="${Number(booking.booking_id)}">
+                            <span class="cal-card-time">${hours(booking)}</span>
+                            <span class="cal-card-title" title="${FitzoneUI.escape(booking.member_name)}">${FitzoneUI.escape(booking.member_name)}</span>
+                            <span class="cal-card-sub">${badgeLabel}${booking.pending_change_request_id ? ' · Chờ đổi lịch' : ''}</span>
+                        </button>
+                    `
+                });
             });
 
-            // Render open schedules that don't have active bookings
             daySchedules.forEach(slot => {
-                const hasActiveBooking = dayBookings.some(b => b.schedule_id == slot.schedule_id);
-                if (!hasActiveBooking) {
-                    if (slot.status === 'available') {
-                        cardsHtml += `
-                            <div class="cal-card open" data-click-slot="${slot.schedule_id}" data-date="${dateStr}" data-start="${slot.start_time.slice(0, 5)}" data-end="${slot.end_time.slice(0, 5)}">
-                                <div class="cal-card-time">
-                                    <span>${slot.start_time.slice(0, 5)} - ${slot.end_time.slice(0, 5)}</span>
-                                    <span>🟢</span>
-                                </div>
-                                <div class="cal-card-title">Còn trống (Mở)</div>
-                                <div class="cal-card-sub">Nhấn để khóa / xóa</div>
-                            </div>
-                        `;
-                    } else if (slot.status === 'unavailable' || slot.status === 'Closed') {
-                        cardsHtml += `
-                            <div class="cal-card leave" data-click-slot="${slot.schedule_id}">
-                                <div class="cal-card-time">
-                                    <span>${slot.start_time.slice(0, 5)} - ${slot.end_time.slice(0, 5)}</span>
-                                    <span>🔒</span>
-                                </div>
-                                <div class="cal-card-title">Đã khóa</div>
-                            </div>
-                        `;
-                    }
-                }
+                if (dayBookings.some(b => b.schedule_id == slot.schedule_id)) return;
+                const isOpen = slot.status === 'available';
+                const editable = canEditSlot(slot);
+                const proposed = Number(slot.has_pending_change);
+                const past = Date.parse(`${slot.work_date}T${slot.start_time}+07:00`) <= Date.now();
+                const tone = !isOpen ? 'leave' : proposed ? 'pending' : past ? 'past' : 'open';
+                const label = !isOpen ? 'Đã khóa' : proposed ? 'Chờ đổi lịch' : past ? 'Đã bắt đầu' : 'Ca mở';
+                cards.push({
+                    start: slot.start_time,
+                    html: `
+                        <button type="button" class="cal-card ${tone}" data-click-slot="${Number(slot.schedule_id)}">
+                            <span class="cal-card-time">${hours(slot)}</span>
+                            <span class="cal-card-title">${label}</span>
+                            <span class="cal-card-sub">${editable ? 'Chỉnh ca' : 'Tùy chọn ca'}</span>
+                        </button>`
+                });
             });
 
-            if (!cardsHtml) {
-                cardsHtml = `<div style="text-align:center; padding:1.5rem 0.5rem; color:#94a3b8; font-size:0.75rem;">Không có lịch</div>`;
-            }
+            const cardsHtml = cards.sort((a, b) => a.start.localeCompare(b.start)).map(card => card.html).join('');
 
             return `
-                <div class="calendar-day-col ${isToday ? 'is-today' : ''}">
+                <section class="calendar-day-col ${isToday ? 'is-today' : ''}" aria-label="${dayNames[idx]}, ${formatDate(dateObj)}">
                     <div class="calendar-day-header">
                         <div class="calendar-day-name">${dayNames[idx]}</div>
-                        <div class="calendar-day-number">${dateObj.getDate()}</div>
-                        ${isToday ? '<span class="fz-badge fz-badge--success" style="font-size:0.65rem; padding:1px 6px;">Hôm nay</span>' : ''}
+                        <time class="calendar-day-number" datetime="${dateStr}">${String(dateObj.getUTCDate()).padStart(2, '0')}</time>
+                        ${isToday ? '<span class="calendar-today">Hôm nay</span>' : ''}
                     </div>
                     <div class="calendar-day-body">
-                        ${cardsHtml}
-                        <button type="button" class="cal-add-btn" data-add-date="${dateStr}">
-                            ➕ Thêm ca
-                        </button>
+                        ${cardsHtml || '<p class="calendar-day-empty">Chưa có lịch</p>'}
+                        ${dateStr >= todayIso ? `<button type="button" class="cal-add-btn" data-add-date="${dateStr}" aria-label="Thêm ca ngày ${formatDate(dateObj)}">
+                            <span aria-hidden="true">+</span> Thêm ca
+                        </button>` : ''}
                     </div>
-                </div>
+                </section>
             `;
         }).join('');
+        if (showToday) {
+            const today = calendarGrid.querySelector('.is-today');
+            calendarGrid.scrollLeft = today
+                ? calendarGrid.scrollLeft + today.getBoundingClientRect().left - calendarGrid.getBoundingClientRect().left
+                : 0;
+        }
     }
 
     // Week navigation controls
     btnPrevWeek?.addEventListener('click', () => {
         currentWeekOffset--;
         renderCalendar();
+        calendarGrid.scrollLeft = 0;
     });
     btnCurrentWeek?.addEventListener('click', () => {
         currentWeekOffset = 0;
-        renderCalendar();
+        renderCalendar(true);
     });
     btnNextWeek?.addEventListener('click', () => {
         currentWeekOffset++;
         renderCalendar();
+        calendarGrid.scrollLeft = 0;
     });
 
     // Calendar item clicks
@@ -722,20 +737,25 @@ document.addEventListener("DOMContentLoaded", function () {
         // 3. Click Open Slot
         const slotCard = e.target.closest('[data-click-slot]');
         if (slotCard) {
-            const slotId = slotCard.dataset.clickSlot;
-            handleSlotAction(slotId, slotCard.dataset.date, slotCard.dataset.start, slotCard.dataset.end);
-            return;
+            const slot = allSchedules.find(item => String(item.schedule_id) === slotCard.dataset.clickSlot);
+            if (!slot) return;
+            if (canEditSlot(slot)) openScheduleModal(slot.work_date, slot);
+            else handleSlotAction(slot);
         }
     });
 
-    async function handleSlotAction(slotId, date, start, end) {
+    async function handleSlotAction(slot) {
+        const slotId = slot.schedule_id;
+        const date = FitzoneUI.formatDate(slot.work_date);
+        const hours = `${slot.start_time.slice(0, 5)} – ${slot.end_time.slice(0, 5)}`;
+        const isOpen = slot.status === 'available';
         const choice = await FitzoneModal.confirmAsync(
             "Tùy chọn khung giờ làm việc",
-            `Khung giờ: ${start} - ${end} ngày ${date}\nBạn muốn thực hiện thao tác nào?`,
+            `Khung giờ: ${hours} ngày ${date}\nBạn muốn thực hiện thao tác nào?`,
             {
                 confirmLabel: "🗑️ Xóa vĩnh viễn",
                 confirmClass: "fz-btn fz-btn--danger",
-                cancelLabel: "🔒 Khóa nhận lịch"
+                cancelLabel: isOpen ? "Khóa nhận lịch" : "Đóng"
             }
         );
 
@@ -748,7 +768,7 @@ document.addEventListener("DOMContentLoaded", function () {
             } catch (err) {
                 FitzoneToast.show(err.message, "error");
             }
-        } else if (choice === false) {
+        } else if (choice === false && isOpen) {
             // Deactivate
             try {
                 await API.delete('trainer-schedules.php', { schedule_id: slotId });
@@ -765,7 +785,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // ==========================================
     function renderBookings() {
         if (!bookingsElement) return;
-        if (!bookingsElement) return;
 
         let activeList = allBookings.filter(b => ['pending', 'confirmed'].includes(b.status));
 
@@ -774,6 +793,8 @@ document.addEventListener("DOMContentLoaded", function () {
             activeList = activeList.filter(b => b.status === 'pending');
         } else if (currentBookingFilter === 'confirmed') {
             activeList = activeList.filter(b => b.status === 'confirmed');
+        } else if (currentBookingFilter === 'ready-to-complete') {
+            activeList = activeList.filter(canCompleteBooking);
         } else if (currentBookingFilter === 'change') {
             activeList = activeList.filter(b => Boolean(b.pending_change_request_id));
         }
@@ -813,7 +834,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             if (!booking.pending_change_request_id && booking.status === 'confirmed') {
-                if (Number(booking.can_complete) === 1) actions.push(`
+                if (canCompleteBooking(booking)) actions.push(`
                     <button type="button" class="fz-btn fz-btn--primary fz-btn--sm" data-action="complete" data-booking-id="${booking.booking_id}">
                         🎯 Hoàn thành
                     </button>
@@ -831,19 +852,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 </button>
             `);
 
-            const changeBox = booking.pending_change_request_id ? `
-                <div style="margin-top:0.75rem; padding:0.75rem 1rem; border-radius:8px; background:#fffbeb; border:1px solid #fde68a;">
-                    <div style="font-weight:700; color:#b45309; font-size:0.85rem;">🔔 Yêu cầu đổi ca tập:</div>
-                    <div style="color:#78350f; font-size:0.825rem; margin-top:2px;">
-                        Ngày mới: <strong>${FitzoneUI.formatDate(booking.requested_work_date)}</strong> · Giờ: <strong>${booking.requested_start_time.slice(0, 5)} - ${booking.requested_end_time.slice(0, 5)}</strong>
-                    </div>
-                    <div style="color:#92400e; font-size:0.8rem; margin-top:2px;"><em>Lý do: "${FitzoneUI.escape(booking.change_request_reason || 'Không có')}"</em></div>
-                </div>
-            ` : '';
-
             return `
                 <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:1.25rem; display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; box-shadow:0 1px 3px rgba(0,0,0,0.03);">
-                    <div style="flex:1; min-width:280px;">
+                    <div style="flex:1; min-width:min(100%, 280px);">
                         <div style="display:flex; align-items:center; gap:0.65rem; margin-bottom:0.4rem; flex-wrap:wrap;">
                             <div style="background:#16a34a; color:#ffffff; width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:0.9rem;">
                                 ${(booking.member_name || 'U').trim().charAt(0).toUpperCase()}
@@ -855,13 +866,13 @@ document.addEventListener("DOMContentLoaded", function () {
                             ${booking.member_phone ? `<a href="tel:${FitzoneUI.escape(booking.member_phone)}" style="font-size:0.85rem; color:#2563eb; text-decoration:none; font-weight:600;">📞 ${FitzoneUI.escape(booking.member_phone)}</a>` : ''}
                         </div>
 
+                        ${booking.pending_change_request_id ? renderChangeComparison(booking) : `
                         <div style="color:#475569; font-size:0.875rem; line-height:1.6; margin-top:0.3rem;">
                             📅 Ngày tập: <strong style="color:#0f172a;">${FitzoneUI.formatDate(booking.work_date)}</strong> ·
                             ⏰ Giờ tập: <strong style="color:#0f172a;">${booking.start_time.slice(0, 5)} - ${booking.end_time.slice(0, 5)}</strong>
-                        </div>
+                        </div>`}
 
                         ${booking.note ? `<div style="background:#f8fafc; border-left:3px solid #cbd5e1; padding:0.4rem 0.75rem; border-radius:4px; margin-top:0.4rem; font-size:0.825rem; color:#475569;"><strong>Ghi chú:</strong> ${FitzoneUI.escape(booking.note)}</div>` : ''}
-                        ${changeBox}
                     </div>
 
                     <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap; align-self:center;">
@@ -895,6 +906,24 @@ document.addEventListener("DOMContentLoaded", function () {
     // ==========================================
     // 3. SESSION HISTORY RENDERING
     // ==========================================
+    function renderChangeComparison(booking) {
+        const duration = booking.duration_minutes ? ` (${Number(booking.duration_minutes)} phút)` : '';
+        return `
+            <section class="booking-change-comparison" aria-label="Yêu cầu đổi lịch">
+                <dl class="booking-change-slot">
+                    <dt>Lịch hiện tại</dt>
+                    <dd class="booking-change-slot__date">${FitzoneUI.formatDate(booking.work_date)}</dd>
+                    <dd>${FitzoneUI.formatTime(booking.start_time)} – ${FitzoneUI.formatTime(booking.end_time)}${duration}</dd>
+                </dl>
+                <dl class="booking-change-slot booking-change-slot--proposed">
+                    <dt>Lịch đề nghị</dt>
+                    <dd class="booking-change-slot__date">${FitzoneUI.formatDate(booking.requested_work_date)}</dd>
+                    <dd>${FitzoneUI.formatTime(booking.requested_start_time)} – ${FitzoneUI.formatTime(booking.requested_end_time)}</dd>
+                </dl>
+                <p class="booking-change-reason"><strong>Lý do:</strong> ${FitzoneUI.escape(booking.change_request_reason || 'Không có')}</p>
+            </section>`;
+    }
+
     function renderChangeActions(booking) {
         const ids = `data-booking-id="${Number(booking.booking_id)}" data-request-id="${Number(booking.pending_change_request_id)}"`;
         return `
@@ -905,21 +934,21 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function renderHistory() {
         if (!historyElement) return;
-        if (!historyElement) return;
-
-        let historyList = allBookings.filter(b => ['completed', 'cancelled', 'rejected', 'expired'].includes(b.status));
-
-        const selectedFilter = historyFilterSelect.value;
-        if (selectedFilter !== 'all') {
-            historyList = historyList.filter(b => b.status === selectedFilter);
-        }
+        historyPager.replaceChildren();
+        const { status, from, to } = sessionFilters;
+        const historyList = allBookings.filter(booking =>
+            ['completed', 'cancelled', 'rejected', 'expired'].includes(booking.status) &&
+            (status === 'all' || booking.status === status) &&
+            (!from || booking.work_date >= from) &&
+            (!to || booking.work_date <= to)
+        ).sort((a, b) => b.work_date.localeCompare(a.work_date) || b.start_time.localeCompare(a.start_time));
 
         if (historyList.length === 0) {
             historyElement.innerHTML = `
                 <div class="fz-empty-state" style="border:1px dashed #e2e8f0; padding:2.5rem 1rem;">
                     <div class="fz-empty-state__icon">📜</div>
-                    <div class="fz-empty-state__title">Chưa có lịch sử buổi tập</div>
-                    <div class="fz-empty-state__text">Các buổi tập đã hoàn thành hoặc đã hủy sẽ hiển thị tại đây.</div>
+                    <div class="fz-empty-state__title">Không có buổi tập phù hợp</div>
+                    <div class="fz-empty-state__text">Bạn có thể đổi khoảng ngày hoặc trạng thái để tìm lại.</div>
                 </div>`;
             return;
         }
@@ -957,9 +986,27 @@ document.addEventListener("DOMContentLoaded", function () {
                 </div>
             `;
         }).join('');
+        FitzoneTable.paginate(historyElement, historyPager);
     }
 
-    historyFilterSelect?.addEventListener('change', renderHistory);
+    historyFilters?.addEventListener('submit', event => {
+        event.preventDefault();
+        const next = Object.fromEntries(new FormData(historyFilters));
+        const end = historyFilters.elements.namedItem('to');
+        FormErrors.clear(end);
+        if (next.from && next.to && next.from > next.to) {
+            FormErrors.show(end, 'Ngày kết thúc phải từ ngày bắt đầu trở đi.');
+            end.focus();
+            return;
+        }
+        sessionFilters = next;
+        renderHistory();
+    });
+    historyFilters?.addEventListener('reset', () => {
+        FormErrors.clear(historyFilters.elements.namedItem('to'));
+        sessionFilters = { status: 'all', from: '', to: '' };
+        renderHistory();
+    });
 
     // ==========================================
     // 4. LEAVES RENDERING
@@ -973,7 +1020,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="fz-empty-state" style="border:1px dashed #e2e8f0; padding:2rem 1rem;">
                     <div class="fz-empty-state__icon">🏖️</div>
                     <div class="fz-empty-state__title">Chưa có ngày nghỉ nào</div>
-                    <div class="fz-empty-state__text">Khi cần nghỉ hoặc bận việc cá nhân, hãy đăng ký để hệ thống tự động khóa lịch hẹn.</div>
                 </div>`;
             return;
         }
@@ -1032,31 +1078,36 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // ==========================================
-    // 5. SCHEDULE MODAL LOGIC (ADD / RECURRING)
+    // 5. SCHEDULE MODAL (ADD / EDIT / RECURRING)
     // ==========================================
-    function openScheduleModal(presetDate = null) {
+    const scheduleOptions = document.getElementById('btnScheduleOptions');
+
+    function openScheduleModal(presetDate = todayIso, slot = null) {
         formScheduleModal.reset();
-        modalScheduleId.value = '';
-        document.getElementById('modalScheduleTitle').textContent = '➕ Thiết lập khung giờ làm việc';
-        modalWorkDate.disabled = false;
-        recurringWrap.style.display = 'block';
-        chkRecurring.checked = false;
+        modalScheduleId.value = slot?.schedule_id || '';
+        document.getElementById('modalScheduleTitle').textContent = slot ? 'Chỉnh ca làm việc' : 'Thêm ca làm việc';
+        recurringWrap.hidden = Boolean(slot);
         recurringDetails.style.display = 'none';
-
-        if (presetDate) {
-            modalWorkDate.value = presetDate;
-        } else {
-            modalWorkDate.value = todayIso;
-        }
-
-        modalStartTime.value = '08:00';
-        modalEndTime.value = '10:00';
+        scheduleOptions.hidden = !slot;
+        modalWorkDate.value = presetDate;
+        modalStartTime.value = slot?.start_time.slice(0, 5) || '08:00';
+        modalEndTime.value = slot?.end_time.slice(0, 5) || '10:00';
         modalSchedule.style.display = 'flex';
+        modalWorkDate.focus();
     }
 
     document.getElementById('btnOpenScheduleModal')?.addEventListener('click', () => openScheduleModal());
     document.getElementById('btnCloseScheduleModal')?.addEventListener('click', () => modalSchedule.style.display = 'none');
     document.getElementById('btnCancelScheduleModal')?.addEventListener('click', () => modalSchedule.style.display = 'none');
+    scheduleOptions?.addEventListener('click', () => {
+        const slot = allSchedules.find(item => String(item.schedule_id) === modalScheduleId.value);
+        if (!slot) return;
+        modalSchedule.style.display = 'none';
+        handleSlotAction(slot);
+    });
+    modalSchedule?.addEventListener('keydown', event => {
+        if (event.key === 'Escape') modalSchedule.style.display = 'none';
+    });
 
     // Preset buttons
     document.querySelectorAll('[data-modal-preset]').forEach(btn => {
@@ -1080,8 +1131,7 @@ document.addEventListener("DOMContentLoaded", function () {
         recurringDetails.style.display = chkRecurring.checked ? 'block' : 'none';
         if (chkRecurring.checked && modalWorkDate.value) {
             // Auto check current date day of week
-            const d = new Date(modalWorkDate.value);
-            const jsDay = d.getDay();
+            const jsDay = calendarDay(modalWorkDate.value).getUTCDay();
             const chk = document.querySelector(`input[name="recurDay"][value="${jsDay}"]`);
             if (chk) chk.checked = true;
         }
@@ -1090,8 +1140,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // Submit schedule form
     formScheduleModal?.addEventListener('submit', async function (e) {
         e.preventDefault();
-        const feedback = document.getElementById('scheduleModalFeedback');
-        feedback.style.display = 'none';
+        const save = document.getElementById('btnSaveScheduleModal');
+        if (save.disabled) return;
 
         const workDate = modalWorkDate.value;
         const startTime = modalStartTime.value;
@@ -1104,38 +1154,36 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
-        const isRecurring = chkRecurring.checked;
+        const scheduleId = Number(modalScheduleId.value);
+        const payload = { work_date: workDate, start_time: startTime, end_time: endTime };
 
         try {
-            document.getElementById('btnSaveScheduleModal').disabled = true;
+            save.disabled = true;
 
-            if (isRecurring) {
+            if (scheduleId > 0) {
+                await API.put('trainer-schedules.php', { ...payload, schedule_id: scheduleId });
+                FitzoneToast.show('Đã cập nhật ca làm việc.', 'success');
+            } else if (chkRecurring.checked) {
                 // Generate batch slots
                 const selectedDays = Array.from(document.querySelectorAll('input[name="recurDay"]:checked')).map(cb => parseInt(cb.value));
                 if (selectedDays.length === 0) {
                     const day = formScheduleModal.querySelector('[name="recurDay"]');
                     FormErrors.show(day, 'Vui lòng chọn ít nhất một thứ trong tuần để lặp lại.');
                     day.focus();
-                    document.getElementById('btnSaveScheduleModal').disabled = false;
                     return;
                 }
 
                 const weeks = parseInt(document.getElementById('selRecurWeeks').value) || 2;
                 const batch = [];
-                const startDate = new Date(workDate);
+                const startDate = calendarDay(workDate);
 
                 for (let dayOffset = 0; dayOffset < weeks * 7; dayOffset++) {
                     const checkDate = new Date(startDate);
-                    checkDate.setDate(startDate.getDate() + dayOffset);
-                    const jsDay = checkDate.getDay();
+                    checkDate.setUTCDate(startDate.getUTCDate() + dayOffset);
+                    const jsDay = checkDate.getUTCDay();
 
                     if (selectedDays.includes(jsDay)) {
-                        const dateStr = checkDate.toISOString().slice(0, 10);
-                        batch.push({
-                            work_date: dateStr,
-                            start_time: startTime,
-                            end_time: endTime
-                        });
+                        batch.push({ ...payload, work_date: dateKey(checkDate) });
                     }
                 }
 
@@ -1143,20 +1191,19 @@ document.addEventListener("DOMContentLoaded", function () {
                 FitzoneToast.show(res.message || `Đã tạo ${batch.length} khung giờ làm việc thành công!`, "success");
             } else {
                 // Single slot
-                await API.post('trainer-schedules.php', {
-                    work_date: workDate,
-                    start_time: startTime,
-                    end_time: endTime
-                });
+                await API.post('trainer-schedules.php', payload);
                 FitzoneToast.show("Đã thêm khung giờ làm việc thành công!", "success");
             }
 
             modalSchedule.style.display = 'none';
+            currentWeekOffset = Math.round(
+                (getStartOfWeek(calendarDay(workDate)) - getStartOfWeek(calendarDay(todayIso))) / (7 * 86400000)
+            );
             await loadAllData();
         } catch (err) {
             FormErrors.summary(formScheduleModal, err.message || 'Lỗi khi lưu khung giờ.');
         } finally {
-            document.getElementById('btnSaveScheduleModal').disabled = false;
+            save.disabled = false;
         }
     });
 
@@ -1247,6 +1294,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <span class="detail-label">Email:</span>
                 <span class="detail-val">${FitzoneUI.escape(b.member_email || 'Chưa có')}</span>
             </div>
+            ${b.pending_change_request_id ? renderChangeComparison(b) : `
             <div class="detail-row">
                 <span class="detail-label">Ngày tập:</span>
                 <span class="detail-val">${FitzoneUI.formatDate(b.work_date)}</span>
@@ -1254,7 +1302,7 @@ document.addEventListener("DOMContentLoaded", function () {
             <div class="detail-row">
                 <span class="detail-label">Khung giờ:</span>
                 <span class="detail-val" style="color:#16a34a;">${b.start_time.slice(0, 5)} - ${b.end_time.slice(0, 5)} ${b.duration_minutes ? `(${b.duration_minutes} phút)` : ''}</span>
-            </div>
+            </div>`}
             ${b.fee_snapshot ? `
             <div class="detail-row">
                 <span class="detail-label">Thu nhập dự kiến:</span>
@@ -1273,16 +1321,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div style="font-size:0.875rem; color:#b91c1c; margin-top:2px;">${FitzoneUI.escape(b.cancel_reason)}</div>
             </div>` : ''}
 
-            ${b.pending_change_request_id ? `
-            <div style="margin-top:12px; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:12px;">
-                <div style="font-weight:700; color:#b45309; font-size:0.9rem;">🔔 YÊU CẦU ĐỔI LỊCH TỪ HỘI VIÊN:</div>
-                <div style="color:#78350f; font-size:0.875rem; margin-top:4px;">
-                    Lịch mới đề xuất: <strong>${FitzoneUI.formatDate(b.requested_work_date)} (${b.requested_start_time.slice(0, 5)} - ${b.requested_end_time.slice(0, 5)})</strong>
-                </div>
-                <div style="color:#92400e; font-size:0.825rem; margin-top:2px;">
-                    Lý do: <em>"${FitzoneUI.escape(b.change_request_reason || 'Không có')}"</em>
-                </div>
-            </div>` : ''}
+            <div class="pt-detail-change-history">${renderChangeHistory(b.change_history)}</div>
         `;
 
         // Render Action Buttons
@@ -1299,7 +1338,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 </button>
             `);
         } else if (b.status === 'confirmed') {
-            if (Number(b.can_complete) === 1) btns.push(`
+            if (canCompleteBooking(b)) btns.push(`
                 <button type="button" class="fz-btn fz-btn--primary" data-action="complete" data-booking-id="${b.booking_id}">
                     🎯 Đánh dấu hoàn thành
                 </button>
@@ -1408,7 +1447,7 @@ document.addEventListener("DOMContentLoaded", function () {
         } else if (action === "complete") {
             const confirmed = await FitzoneModal.confirmAsync(
                 "Hoàn thành buổi tập",
-                "Đánh dấu buổi tập đã hoàn thành? Hệ thống sẽ tự động tính toán và ghi nhận thu nhập cho bạn.",
+                "Xác nhận buổi tập này đã hoàn thành?",
                 { confirmLabel: "Hoàn tất buổi tập", confirmClass: "fz-btn fz-btn--primary" }
             );
             if (!confirmed) return;
@@ -1422,7 +1461,7 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             if (action === "complete") {
-                FitzoneToast.show("Đã hoàn tất buổi tập và tự động ghi nhận thu nhập! 💰", "success");
+                FitzoneToast.show("Đã hoàn thành buổi tập.", "success");
             } else if (action === "confirm") {
                 FitzoneToast.show("Đã xác nhận booking thành công!", "success");
             } else if (action === "cancel") {
@@ -1446,7 +1485,23 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Initial Load
-    loadAllData();
+    loadAllData().then(() => {
+        if (!bookingsElement) return;
+        const params = new URLSearchParams(location.search);
+        const bookingId = Number(params.get("booking_id"));
+        const booking = allBookings.find(item => Number(item.booking_id) === bookingId);
+        const changeLink = params.get("filter") === "change";
+        if (changeLink && (!booking || booking.pending_change_request_id)) {
+            document.querySelector('#bookingFilterTabs [data-filter="change"]').click();
+        }
+        if (!booking) return;
+        if (!["pending", "confirmed"].includes(booking.status)) {
+            document.querySelector('.view-mode-btn[data-tab="history"]').click();
+        }
+        openBookingDetailModal(booking);
+        const history = modalDetailContent.querySelector("details.booking-change-pending");
+        if (changeLink && history && !booking.pending_change_request_id) history.open = true;
+    });
 });
 </script>
 </body>

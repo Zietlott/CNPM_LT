@@ -1,0 +1,9 @@
+services:
+  web:
+    command: ["apache2-foreground", "-D", "FITZONE_TLS"]
+    ports: !override
+      - "127.0.0.1:${FITZONE_HTTPS_PORT:-8443}:443"
+    environment:
+      APP_URL: "${FITZONE_HTTPS_APP_URL:-https://localhost:${FITZONE_HTTPS_PORT:-8443}}"
+    volumes:
+      - ${FITZONE_TLS_DIR:-./.fitzone-tls}:/run/fitzone-tls:ro

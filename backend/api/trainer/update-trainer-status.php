@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-if (!hasStaffPermission('PT_MANAGE')) {
+if (!canViewManagedTrainers()) {
     http_response_code(403);
     echo json_encode([
         'success' => false,
@@ -82,6 +82,11 @@ if (
     exit;
 }
 
+if (!hasStaffPermission($accountLock === null ? 'PT_MANAGE' : 'ACCOUNT_LOCK')) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'message' => 'Bạn không có quyền đổi trạng thái này.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 try {
     if ($accountLock !== null) {
         $updated = (new TrainerService())->setTrainerAccountLocked((int) $trainerId, $accountLock);

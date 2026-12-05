@@ -76,4 +76,4 @@ Các kiểm thử DB phải chạy trên XAMPP với extension `pdo_mysql` và d
 
 ## Dữ liệu demo 2026
 
-Nạp `database/seed_2026.sql` sau `schema.sql` và `seed.sql`. Script bổ sung 3 PT, 4 Member mẫu, lịch làm việc PT trong khoảng 01/06–31/12/2026, booking mẫu tập trung trong tháng 07–08, giao dịch và hoàn tiền. Xem `docs/PROFILE_FIELDS.md` để biết trường hồ sơ, quyền xem và quyền sửa.
+Nạp `database/seed.sql` sau `database/schema.sql` khi khởi tạo cơ sở dữ liệu. Tệp seed chứa tài khoản demo, gói hội viên, lịch làm việc của PT, booking, giao dịch và hoàn tiền mẫu trong khoảng 01/06–31/12/2026. Với database Docker đã có dữ liệu, xem mục **Dữ liệu demo FitZone 2026** trong [README](../README.md) để nâng cấp và nạp lại seed. Quy ước về trường hồ sơ và quyền cập nhật có trong [PROFILE_FIELDS.md](PROFILE_FIELDS.md).

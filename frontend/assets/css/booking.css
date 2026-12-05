@@ -258,6 +258,59 @@
     line-height: 1.5;
 }
 
+.booking-change-comparison {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 182px), 1fr));
+    gap: 8px;
+    margin-top: .75rem;
+}
+
+.booking-change-slot {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    align-items: baseline;
+    gap: .28rem .75rem;
+    margin: 0;
+    padding: .72rem .9rem;
+    border: 1px solid var(--fit-line);
+    border-radius: 10px;
+    background: #f5f9f6;
+    color: var(--fit-muted);
+    font-size: .86rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.booking-change-slot dt {
+    flex-basis: 100%;
+    color: var(--fit-primary-hover);
+    font-size: .78rem;
+    font-weight: 750;
+}
+
+.booking-change-slot dd { margin: 0; }
+
+.booking-change-slot__date {
+    color: var(--fit-ink);
+    font-weight: 750;
+}
+
+.booking-change-slot--proposed {
+    border-color: #f0dfb7;
+    background: #fff9ed;
+    color: #754819;
+}
+
+.booking-change-slot--proposed dt { color: #864c12; }
+
+.booking-change-reason {
+    grid-column: 1 / -1;
+    margin: .2rem 0 0;
+    color: var(--fit-muted);
+    font-size: .85rem;
+    overflow-wrap: anywhere;
+}
+
 .booking-dialog {
     width: min(520px, calc(100% - 28px));
     max-width: 520px;
@@ -274,6 +327,8 @@
 .booking-dialog form {
     padding: 24px;
 }
+
+.booking-dialog .booking-change-slot { margin-bottom: 1rem; }
 
 .booking-dialog-heading {
     display: flex;

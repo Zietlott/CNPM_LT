@@ -228,9 +228,19 @@ try {
     $scheduleIds[] = $endDaySlotId;
     try {
         $bookingIds[] = $service->createBooking($memberId, $endDaySlotId);
-        $assert('membership end date is exclusive', false);
+        $assert('membership includes its final date', true);
     } catch (BookingException $error) {
-        $assert('membership end date is exclusive', $error->errorCode === 'MEMBERSHIP_NOT_ACTIVE');
+        $assert('membership includes its final date', false);
+    }
+    $nextDay = (new DateTimeImmutable($endDay))->modify('+1 day')->format('Y-m-d');
+    $endDaySlot->execute([$nextDay . ' 12:00:00', $nextDay . ' 13:00:00']);
+    $nextDaySlotId = (int) $db->lastInsertId();
+    $scheduleIds[] = $nextDaySlotId;
+    try {
+        $bookingIds[] = $service->createBooking($memberId, $nextDaySlotId);
+        $assert('day after membership end is rejected', false);
+    } catch (BookingException $error) {
+        $assert('day after membership end is rejected', $error->errorCode === 'MEMBERSHIP_NOT_ACTIVE');
     }
 
     $databaseNow = new DateTimeImmutable(

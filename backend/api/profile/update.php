@@ -48,7 +48,7 @@ if (!is_string($fullName) || !is_string($phone)
     || ($gender !== null && $gender !== '' && !in_array($gender, ['Male','Female','Other'], true))
     || ($address !== null && !is_string($address))
     || ($emergencyContact !== null && !is_string($emergencyContact))) {
-    profileResponse(400, false, 'Họ tên và số điện thoại phải là chuỗi.');
+    profileResponse(400, false, 'Thông tin cá nhân không hợp lệ.');
 }
 
 $fullName = trim($fullName);
@@ -66,6 +66,7 @@ if (!preg_match('/^[0-9]{10}$/D', $phone)) {
     profileResponse(400, false, 'Số điện thoại phải có đúng 10 chữ số.');
 }
 
+$pdo = null;
 try {
     $user = currentUser();
     $pdo = getDBConnection();
@@ -74,46 +75,63 @@ try {
     if ($gender === '') $gender = null;
     if ($birthDate !== null) {
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $birthDate);
-        if (!$date || $date->format('Y-m-d') !== $birthDate || $date > new DateTimeImmutable('today')) {
+        $today = (new DateTimeImmutable('now', new DateTimeZone('Asia/Ho_Chi_Minh')))->format('Y-m-d');
+        if (!$date || $date->format('Y-m-d') !== $birthDate || $birthDate > $today) {
             profileResponse(422, false, 'Ngày sinh không hợp lệ.');
         }
+    }
+    $pdo->beginTransaction();
+    $account = $pdo->prepare("SELECT role FROM users WHERE id = ? AND status = 'Active' FOR UPDATE");
+    $account->execute([$user['member_id']]);
+    $role = $account->fetchColumn();
+    if ($role === false) {
+        $pdo->rollBack();
+        profileResponse(404, false, 'Không tìm thấy tài khoản.');
     }
     $stmt = $pdo->prepare(
         'UPDATE users
          SET full_name = ?, phone = ?
-         WHERE id = ? AND status = ?'
+         WHERE id = ?'
     );
 
     $stmt->execute([
         $fullName,
         $phone,
-        $user['member_id'],
-        'Active'
+        $user['member_id']
     ]);
 
-    $profile = $pdo->prepare(
-        'INSERT INTO member_profiles (user_id, date_of_birth, gender, address, emergency_contact)
-         SELECT id, ?, ?, ?, ? FROM users WHERE id = ? AND role = \'Member\'
-         ON DUPLICATE KEY UPDATE date_of_birth = VALUES(date_of_birth), gender = VALUES(gender),
-             address = VALUES(address), emergency_contact = VALUES(emergency_contact)'
-    );
-    $profile->execute([$birthDate, $gender, trim((string)$address) ?: null,
-        trim((string)$emergencyContact) ?: null, $user['member_id']]);
+    if ($role === 'Member') {
+        $profile = $pdo->prepare(
+            'INSERT INTO member_profiles (user_id, date_of_birth, gender, address, emergency_contact)
+             VALUES (?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE date_of_birth = VALUES(date_of_birth), gender = VALUES(gender),
+                 address = VALUES(address), emergency_contact = VALUES(emergency_contact)'
+        );
+        $profile->execute([$user['member_id'], $birthDate, $gender, trim((string)$address) ?: null,
+            trim((string)$emergencyContact) ?: null]);
+    } elseif ($role === 'Admin' || $role === 'Staff') {
+        $profile = $pdo->prepare(
+            'INSERT INTO staff_profiles (user_id, date_of_birth, gender) VALUES (?, ?, ?)
+             ON DUPLICATE KEY UPDATE date_of_birth = VALUES(date_of_birth), gender = VALUES(gender)'
+        );
+        $profile->execute([$user['member_id'], $birthDate, $gender]);
+    }
+    $pdo->commit();
 
     // Đồng bộ thông tin session sau khi cập nhật.
     $_SESSION['full_name'] = $fullName;
 
     profileResponse(200, true, 'Cập nhật thông tin cá nhân thành công.');
 
-} catch (PDOException $e) {
-    if ($e->getCode() === '23000') {
+} catch (Throwable $e) {
+    if ($pdo?->inTransaction()) {
+        $pdo->rollBack();
+    }
+    if ($e instanceof PDOException && $e->getCode() === '23000') {
         profileResponse(409, false, 'Số điện thoại đã được sử dụng.');
     }
 
     error_log('Profile update error: ' . $e->getMessage());
     profileResponse(500, false, 'Lỗi hệ thống.');
 
-} catch (Throwable $e) {
-    error_log('Profile update error: ' . $e->getMessage());
-    profileResponse(500, false, 'Lỗi hệ thống.');
 }

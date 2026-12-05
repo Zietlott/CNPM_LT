@@ -23,13 +23,11 @@ include __DIR__ . '/../../layouts/head.php';
         <?php include __DIR__ . '/../../layouts/topbar.php'; ?>
         <?php if (!$hasActiveMembership): ?>
         <main class="dashboard-content pt-flow">
-            <?php renderMembershipPreviewBar($previewMode, $realMembership, $buildPreviewUrl); ?>
             <a class="pt-back-link" href="trainer.php"><span aria-hidden="true">←</span> Quay lại danh sách PT</a>
             <?php renderMembershipGateCard('Cần có gói hội viên để đặt lịch với PT'); ?>
         </main>
         <?php else: ?>
         <main class="dashboard-content pt-flow" id="ptCalendar" data-trainer="<?= $trainerId ?>">
-            <?php renderMembershipPreviewBar($previewMode, $realMembership, $buildPreviewUrl); ?>
             <a class="pt-back-link" href="trainer.php"><span aria-hidden="true">←</span> Chọn lại PT</a>
             <header class="fz-card fz-page-header fz-page-header--panel">
                 <div>
@@ -80,6 +78,7 @@ include __DIR__ . '/../../layouts/head.php';
             </div>
         </main>
         <?php endif; ?>
+        <?php include __DIR__ . '/../../layouts/footer.php'; ?>
     </div>
 </div>
 <div id="sidebarOverlay" class="sidebar-overlay"></div>

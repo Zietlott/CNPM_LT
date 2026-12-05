@@ -77,20 +77,30 @@ try {
                  JOIN bookings b ON b.id = e.booking_id
                  JOIN users m    ON m.id = b.member_id";
 
-    $conditions = ['e.pt_id = :trainer_id'];
+    $conditions = [
+        'e.pt_id = :trainer_id',
+        "b.status = 'Completed'",
+        "EXISTS (SELECT 1 FROM payments p WHERE p.booking_id = b.id AND p.status = 'Success'
+            AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id))",
+    ];
     $params     = ['trainer_id' => $trainerId];
+    $localZone = new DateTimeZone('Asia/Ho_Chi_Minh');
+    $utcZone = new DateTimeZone('UTC');
+    $utcDateTime = static fn(DateTimeImmutable $date): string => $date->setTimezone($utcZone)->format('Y-m-d H:i:s');
 
     if ($fromDate !== null) {
         $conditions[] = 'e.recorded_at >= :from_dt';
-        $params['from_dt'] = $fromDate . ' 00:00:00';
+        $params['from_dt'] = $utcDateTime(new DateTimeImmutable($fromDate, $localZone));
     }
     if ($toDate !== null) {
-        $conditions[] = 'e.recorded_at <= :to_dt';
-        $params['to_dt'] = $toDate . ' 23:59:59';
+        $conditions[] = 'e.recorded_at < :to_dt';
+        $params['to_dt'] = $utcDateTime((new DateTimeImmutable($toDate, $localZone))->modify('+1 day'));
     }
     if ($validMonth !== null) {
-        $conditions[] = "DATE_FORMAT(e.recorded_at, '%Y-%m') = :filter_month";
-        $params['filter_month'] = $validMonth;
+        $monthStart = new DateTimeImmutable($validMonth . '-01', $localZone);
+        $conditions[] = 'e.recorded_at >= :month_start AND e.recorded_at < :month_end';
+        $params['month_start'] = $utcDateTime($monthStart);
+        $params['month_end'] = $utcDateTime($monthStart->modify('first day of next month'));
     }
     if ($validStatus !== null) {
         $conditions[] = 'e.payment_status = :filter_status';
@@ -125,7 +135,6 @@ try {
     ];
 
     // 4. BIỂU ĐỒ THU NHẬP (khớp 100% số liệu với bảng theo khoảng lọc)
-    $hasDateRange = ($fromDate !== null || $toDate !== null);
     $groupByDay = false;
 
     if ($fromDate !== null && $toDate !== null) {
@@ -139,14 +148,14 @@ try {
     if ((int) $summary['total_sessions'] > 0) {
         if ($groupByDay) {
             $sqlChart = "SELECT
-                             DATE(e.recorded_at) AS period_key,
+                             DATE(e.recorded_at + INTERVAL 7 HOUR) AS period_key,
                              COALESCE(SUM(e.amount), 0) AS total_earnings,
                              COALESCE(SUM(CASE WHEN e.payment_status = 'Paid' THEN e.amount ELSE 0 END), 0) AS paid_earnings,
                              COALESCE(SUM(CASE WHEN e.payment_status = 'Pending' THEN e.amount ELSE 0 END), 0) AS pending_earnings,
                              COUNT(*) AS sessions_count
                          {$baseFrom}
                          {$whereClause}
-                         GROUP BY DATE(e.recorded_at)
+                         GROUP BY period_key
                          ORDER BY period_key ASC";
             $stmtChart = $db->prepare($sqlChart);
             $stmtChart->execute($params);
@@ -175,14 +184,14 @@ try {
             }
         } else {
             $sqlChart = "SELECT
-                             DATE_FORMAT(e.recorded_at, '%Y-%m') AS period_key,
+                             DATE_FORMAT(e.recorded_at + INTERVAL 7 HOUR, '%Y-%m') AS period_key,
                              COALESCE(SUM(e.amount), 0) AS total_earnings,
                              COALESCE(SUM(CASE WHEN e.payment_status = 'Paid' THEN e.amount ELSE 0 END), 0) AS paid_earnings,
                              COALESCE(SUM(CASE WHEN e.payment_status = 'Pending' THEN e.amount ELSE 0 END), 0) AS pending_earnings,
                              COUNT(*) AS sessions_count
                          {$baseFrom}
                          {$whereClause}
-                         GROUP BY DATE_FORMAT(e.recorded_at, '%Y-%m')
+                         GROUP BY period_key
                          ORDER BY period_key ASC";
             $stmtChart = $db->prepare($sqlChart);
             $stmtChart->execute($params);
@@ -210,10 +219,10 @@ try {
                     e.booking_id,
                     e.amount,
                     e.payment_status,
-                    e.paid_at,
-                    e.recorded_at,
-                    b.start_at,
-                    b.end_at,
+                    e.paid_at + INTERVAL 7 HOUR     AS paid_at,
+                    e.recorded_at + INTERVAL 7 HOUR AS recorded_at,
+                    b.start_at + INTERVAL 7 HOUR    AS start_at,
+                    b.end_at + INTERVAL 7 HOUR      AS end_at,
                     b.duration_minutes,
                     b.fee_snapshot,
                     b.note              AS booking_note,

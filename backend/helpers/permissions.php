@@ -44,3 +44,18 @@ function hasStaffPermission(string $permission, ?int $userId = null): bool
         return false;
     }
 }
+
+function canViewManagedMembers(): bool
+{
+    return hasStaffPermission('MEMBER_MANAGE') || hasStaffPermission('ACCOUNT_LOCK');
+}
+
+function canViewManagedTrainers(): bool
+{
+    return hasStaffPermission('PT_MANAGE') || hasStaffPermission('ACCOUNT_LOCK');
+}
+
+function canViewManagedMemberships(): bool
+{
+    return hasStaffPermission('MEMBERSHIP_VIEW') || hasStaffPermission('MEMBERSHIP_MANAGE');
+}

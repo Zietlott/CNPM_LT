@@ -17,6 +17,6 @@ class PaymentController
     }
     public function history(): array
     {
-        return $this->service->getMemberPaymentHistory((int)$_SESSION['member_id']);
+        return $this->service->getMemberPaymentHistory((int)$_SESSION['member_id'], ($_GET['type'] ?? '') === 'pt');
     }
 }

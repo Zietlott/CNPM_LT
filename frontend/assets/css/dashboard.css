@@ -109,6 +109,7 @@ body.dashboard-page {
     flex-direction: column;
     gap: 6px;
     min-height: 0;
+    overflow-x: hidden;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: #cbd9d0 transparent;
@@ -118,6 +119,7 @@ body.dashboard-page {
 .sidebar-nav::-webkit-scrollbar { width: 6px; }
 .sidebar-nav::-webkit-scrollbar-thumb { background: #cbd9d0; border-radius: 999px; }
 .sidebar-nav::-webkit-scrollbar-thumb:hover { background: #9ab2a3; }
+.sidebar-nav .nav-item > span:not(.nav-icon, .sidebar-chevron) { min-width: 0; overflow-wrap: anywhere; }
 
 .nav-item {
     display: flex;
@@ -267,6 +269,8 @@ body.dashboard-page {
 .main-area {
     min-height: 100vh;
     margin-left: var(--sidebar-width);
+    display: flex;
+    flex-direction: column;
 }
 
 .topbar {
@@ -464,6 +468,7 @@ a.user-profile-badge:focus-visible {
 .dashboard-content {
     width: 100%;
     max-width: 1500px;
+    flex: 1 0 auto;
     margin: 0 auto;
     padding: 32px 34px;
 }
@@ -685,13 +690,23 @@ a.user-profile-badge:focus-visible {
 }
 
 .dashboard-footer {
-    margin-top: 40px;
-    padding: 20px 0 5px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 24px;
+    width: 100%;
+    max-width: 1500px;
+    margin: auto auto 0;
+    padding: 16px clamp(16px, 3vw, 34px);
     border-top: 1px solid var(--border);
     color: var(--muted);
     font-size: 12px;
-    text-align: center;
 }
+
+.dashboard-footer nav { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.dashboard-footer a { color: inherit; text-underline-offset: 3px; }
+.dashboard-footer a:hover { color: var(--fit-primary-hover, #166534); }
 
 /* Overlay mobile */
 

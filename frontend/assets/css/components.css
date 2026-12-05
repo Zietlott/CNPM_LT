@@ -327,8 +327,8 @@
     gap: 0.75rem;
     padding: 0.9rem 1.15rem;
     border-radius: 12px;
-    min-width: 290px;
-    max-width: 400px;
+    min-width: min(290px, calc(100vw - 2.5rem));
+    max-width: min(400px, calc(100vw - 2.5rem));
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12);
     border: 1px solid transparent;
     pointer-events: all;
@@ -349,6 +349,7 @@
     min-width: min(270px, calc(100vw - 2.5rem));
     max-width: min(380px, calc(100vw - 2.5rem));
     font-weight: 700;
+    padding: .75rem .9rem;
 }
 
 .fz-toast--compact.fz-toast--success {
@@ -399,6 +400,28 @@
     line-height: 1;
 }
 .fz-toast__close:hover { opacity: 1; }
+
+.fz-table-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .6rem 1rem;
+    padding: .85rem 1rem;
+    border-top: 1px solid var(--fit-line, #e2e8f0);
+}
+.fz-table-pager:empty { display: none; }
+.payment-detail { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .5rem 1rem; margin: 0; }
+.payment-detail dd { margin: 0; overflow-wrap: anywhere; }
+[data-payment-id], .operations-table tr[data-purchase] { cursor: pointer; }
+.fz-table-pager__summary { font-size: .8rem; color: #50665b; font-variant-numeric: tabular-nums; }
+.fz-table-pager__controls { display: flex; align-items: center; gap: .4rem; }
+.fz-table-pager__controls .fz-btn { width: 34px; height: 34px; padding: 0; font-size: 1.2rem; }
+.fz-table-pager__controls select { width: auto; min-height: 34px; padding-block: .3rem; font-size: .8rem; }
+
+@media (prefers-reduced-motion: reduce) {
+    .fz-toast, .fz-toast.hiding { animation-duration: .01ms; }
+}
 
 @keyframes fzToastIn {
     from { opacity: 0; transform: translateX(30px); }
@@ -675,3 +698,33 @@
     border-color: var(--fz-primary);
     box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
 }
+.fz-history-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+    align-items: start;
+    gap: .75rem;
+    margin: 0 0 1rem;
+    padding: .9rem 1rem;
+    border: 1px solid var(--fit-line, #e2e8f0);
+    border-radius: 12px;
+    background: #f8faf9;
+}
+
+.fz-history-filters label {
+    display: block;
+    margin-bottom: .35rem;
+    color: var(--fit-muted, #475569);
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+.fz-history-filters .fz-form-control { width: 100%; min-height: 40px; }
+
+.fz-history-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-self: end;
+}
+
+.fz-history-filter-actions .fz-btn { min-height: 40px; }

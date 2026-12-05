@@ -15,11 +15,14 @@ services:
       DB_PASS: ${FITZONE_DB_PASSWORD:-fitzone-local-dev}
 
       # SMTP configuration for password reset emails
-      SMTP_HOST: mailpit
-      SMTP_PORT: "1025"
-      SMTP_FROM_EMAIL: no-reply@fitzone.local
-      SMTP_FROM_NAME: FitZone
-      APP_URL: http://localhost:${FITZONE_PORT:-8080}
+      SMTP_HOST: "${SMTP_HOST:-mailpit}"
+      SMTP_PORT: "${SMTP_PORT:-1025}"
+      SMTP_SECURE: "${SMTP_SECURE:-}"
+      SMTP_USERNAME: "${SMTP_USERNAME:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      SMTP_FROM_EMAIL: "${SMTP_FROM_EMAIL:-no-reply@fitzone.local}"
+      SMTP_FROM_NAME: "${SMTP_FROM_NAME:-FitZone}"
+      APP_URL: "${APP_URL:-http://localhost:${FITZONE_PORT:-8080}}"
 
     depends_on:
       db:
@@ -62,6 +65,24 @@ services:
       retries: 12
       start_period: 30s
 
+  backup:
+    image: mariadb:11.4
+    entrypoint: ["/bin/sh", "/opt/fitzone/backup-database.sh"]
+    environment:
+      DB_HOST: db
+      DB_NAME: fitness_center
+      DB_USER: fitzone
+      DB_PASS: ${FITZONE_DB_PASSWORD:-fitzone-local-dev}
+      BACKUP_INTERVAL_SECONDS: ${FITZONE_BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_RETENTION_DAYS: ${FITZONE_BACKUP_RETENTION_DAYS:-14}
+    volumes:
+      - db_backups:/backups
+      - ./backend/jobs/backup-database.sh:/opt/fitzone/backup-database.sh:ro
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+
   # Local email testing service
   mailpit:
     image: axllent/mailpit:latest
@@ -70,3 +91,4 @@ services:
 
 volumes:
   db_data:
+  db_backups:

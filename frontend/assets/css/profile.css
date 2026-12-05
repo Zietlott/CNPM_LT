@@ -196,6 +196,8 @@
     outline: none;
 }
 
+.profile-field .form-select { min-height: 46px; font-size: 14px; border-color: #dbe1e8; border-radius: 8px; }
+
 .profile-field .form-control:disabled,
 .profile-field .form-control[readonly] {
     background: #f8fafc;

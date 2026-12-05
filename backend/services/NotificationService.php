@@ -2,6 +2,15 @@
 
 class NotificationService
 {
+    public const TYPE_LABELS = [
+        'Booking' => 'Đặt lịch',
+        'Reschedule' => 'Đổi lịch',
+        'Payment' => 'Thanh toán',
+        'Refund' => 'Hoàn tiền',
+        'Membership' => 'Gói hội viên',
+        'System' => 'Hệ thống',
+    ];
+
     public function __construct(
         private PDO $db
     ) {}
@@ -14,7 +23,7 @@ class NotificationService
             'UTF-8'
         );
 
-        if ($type === 'Reschedule' || ($type === 'Booking' && str_contains($haystack, 'đổi lịch'))) {
+        if ($type === 'Reschedule' || ($type === 'Booking' && !empty($row['reference_id']) && str_contains($haystack, 'đổi lịch'))) {
             return ['category' => 'Reschedule', 'category_label' => 'Đổi lịch'];
         }
         if ($type === 'Membership') {
@@ -24,7 +33,7 @@ class NotificationService
             return ['category' => 'PaymentRefund', 'category_label' => 'Thanh toán/Hoàn tiền'];
         }
         if ($type === 'Booking') {
-            return ['category' => 'Booking', 'category_label' => 'Booking'];
+            return ['category' => 'Booking', 'category_label' => 'Đặt lịch'];
         }
 
         return ['category' => 'System', 'category_label' => 'Hệ thống'];
@@ -63,24 +72,26 @@ class NotificationService
 
         if ($category === 'Membership') {
             return match ($role) {
-                'admin', 'staff' => '/frontend/pages/admin/operations.php?section=memberships' . ($refId > 0 ? '&highlight=' . $refId : ''),
+                'admin', 'staff' => '/frontend/pages/admin/memberships.php' . ($refId > 0 ? '?highlight=' . $refId : ''),
                 default => '/frontend/pages/member/my-membership.php' . ($refId > 0 ? '?membership_id=' . $refId : ''),
             };
         }
 
         if ($category === 'PaymentRefund') {
-            if ($role === 'trainer') {
-                return '/frontend/pages/trainer/earnings.php';
-            }
-            if ($role === 'admin' || $role === 'staff') {
-                return '/frontend/pages/admin/operations.php?section=payments' . ($refId > 0 ? '&highlight=' . $refId : '');
-            }
             $isBookingRelated = $type === 'Refund'
                 || str_contains($haystack, 'booking')
                 || str_contains($haystack, 'hoàn tiền')
                 || str_contains($haystack, 'lịch tập');
+            if ($role === 'trainer') {
+                return '/frontend/pages/trainer/earnings.php';
+            }
+            if ($role === 'admin' || $role === 'staff') {
+                $parameter = $isBookingRelated ? 'booking_id' : 'highlight';
+                return '/frontend/pages/admin/payments.php'
+                    . ($refId > 0 ? '?' . $parameter . '=' . $refId : '');
+            }
             if ($isBookingRelated) {
-                return '/frontend/pages/member/my-bookings.php?open=payments' . ($refId > 0 ? '&booking_id=' . $refId : '');
+                return '/frontend/pages/member/pt-payments.php' . ($refId > 0 ? '?booking_id=' . $refId : '');
             }
             return '/frontend/pages/member/membership-transactions.php' . ($refId > 0 ? '?highlight=' . $refId : '');
         }
@@ -106,8 +117,7 @@ class NotificationService
             return;
         }
 
-        $allowed = ['Booking', 'Reschedule', 'Payment', 'Refund', 'Membership', 'System'];
-        $safeType = in_array($type, $allowed, true) ? $type : 'System';
+        $safeType = isset(self::TYPE_LABELS[$type]) ? $type : 'System';
 
         try {
             $stmt = $db->prepare(

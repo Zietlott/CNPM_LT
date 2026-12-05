@@ -98,7 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 setTimeout(() => { window.location.href = "login.php"; }, 1200);
 
             } catch (_) {
-                showMsg(feedback, "Không thể kết nối máy chủ. Hãy kiểm tra PHP và database.", "error");
+                showMsg(feedback, "Không thể đăng ký lúc này. Vui lòng thử lại.", "error");
             } finally {
                 registerForm.dataset.submitting = "false";
                 setLoading(submitBtn, false, DEFAULT_TEXT);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/NotificationService.php';
+require_once __DIR__ . '/PaymentService.php';
 
 class MembershipService
 {
@@ -127,6 +128,7 @@ class MembershipService
         }
 
         $ownsTransaction = !$this->db->inTransaction();
+        if ($ownsTransaction) (new PaymentService($this->db))->expirePendingMemberships($memberId);
         if ($ownsTransaction) $this->db->beginTransaction();
         else $this->db->exec('SAVEPOINT register_membership');
         try {
@@ -173,6 +175,7 @@ class MembershipService
                 $memberId, $plan['id'], $plan['name'], $plan['price'], $plan['duration_days']
             ]);
             $membershipId = (int)$this->db->lastInsertId();
+            $this->createInitialPayment($memberId, $membershipId, $plan['price']);
             $this->recordStatus($membershipId, null, 'PendingPayment', 'Đăng ký gói tập', $memberId);
             if ($ownsTransaction) $this->db->commit();
             else $this->db->exec('RELEASE SAVEPOINT register_membership');
@@ -198,6 +201,7 @@ class MembershipService
         if ($memberId <= 0 || $sourceMembershipId <= 0 || $planId <= 0) {
             throw new InvalidArgumentException('Thông tin gia hạn không hợp lệ.');
         }
+        (new PaymentService($this->db))->expirePendingMemberships($memberId);
         $this->db->beginTransaction();
         try {
             $stmt = $this->db->prepare(
@@ -245,6 +249,7 @@ class MembershipService
                 $plan['duration_days'], $sourceMembershipId
             ]);
             $newId = (int)$this->db->lastInsertId();
+            $this->createInitialPayment($memberId, $newId, $plan['price']);
             $this->recordStatus($newId, null, 'PendingPayment', 'Đăng ký gia hạn', $memberId);
             $this->db->commit();
             return $newId;
@@ -329,6 +334,7 @@ class MembershipService
 
     public function getMembershipHistory(int $memberId): array
     {
+        (new PaymentService($this->db))->expirePendingMemberships($memberId);
         if ($memberId <= 0) throw new InvalidArgumentException('ID hội viên không hợp lệ.');
         $stmt = $this->db->prepare(
             "SELECT id AS membership_id, member_id, plan_id,
@@ -425,6 +431,14 @@ class MembershipService
             if ($ownsTransaction && $this->db->inTransaction()) $this->db->rollBack();
             throw $error;
         }
+    }
+
+    private function createInitialPayment(int $memberId, int $membershipId, string|int|float $amount): void
+    {
+        $stmt = $this->db->prepare(
+            "INSERT INTO payments (member_id, membership_id, amount, status) VALUES (?, ?, ?, 'Pending')"
+        );
+        $stmt->execute([$memberId, $membershipId, $amount]);
     }
 
     private function recordStatus(

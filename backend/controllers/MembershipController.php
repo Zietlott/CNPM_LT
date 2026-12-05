@@ -196,7 +196,7 @@ class MembershipController
 
     public function getManagedMemberships(?string $status = null, ?int $memberId = null): array
     {
-        if (!hasStaffPermission('MEMBERSHIP_MANAGE')) {
+        if (!canViewManagedMemberships()) {
             return ['success' => false, 'message' => 'Bạn không có quyền quản lý Membership.'];
         }
         try {

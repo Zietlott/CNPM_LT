@@ -10,12 +10,34 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (!btn || !dropdown) return;
 
-    let notificationsData = [];
-
     function getNotificationCsrfToken() {
         return document.querySelector(
             '.sidebar-bottom input[name="csrf_token"]'
         )?.value || '';
+    }
+
+    async function markRead(body) {
+        const response = await fetch('/backend/api/notification/read.php', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': getNotificationCsrfToken()
+            },
+            body: JSON.stringify(body),
+            keepalive: true
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Không thể đánh dấu thông báo.');
+        }
+    }
+
+    function notificationTarget(value) {
+        if (typeof value !== 'string' || !value.startsWith('/frontend/pages/')) return '';
+        const url = new URL(value, window.location.origin);
+        return url.origin === window.location.origin && url.pathname.startsWith('/frontend/pages/')
+            ? url.pathname + url.search + url.hash
+            : '';
     }
 
     // Toggle dropdown
@@ -49,25 +71,10 @@ document.addEventListener('DOMContentLoaded', function () {
         btnMarkAll.addEventListener('click', async function (e) {
             e.stopPropagation();
             try {
-                const res = await fetch('/backend/api/notification/read.php', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-Token': getNotificationCsrfToken()
-                    },
-                    body: JSON.stringify({ all: true })
-                });
-                const json = await res.json();
-
-                if (!res.ok || !json.success) {
-                    throw new Error(json.message || 'Không thể đánh dấu thông báo.');
-                }
-
-                if (json.success) {
-                    badge.style.display = 'none';
-                    badge.textContent = '0';
-                    fetchNotifications();
-                }
+                await markRead({ all: true });
+                badge.style.display = 'none';
+                badge.textContent = '0';
+                fetchNotifications();
             } catch (err) {
                 console.error('Mark read error:', err);
             }
@@ -101,61 +108,40 @@ document.addEventListener('DOMContentLoaded', function () {
     function renderNotifications(notifs) {
         if (!list) return;
         if (!notifs || notifs.length === 0) {
-            list.innerHTML = '<div style="text-align:center;padding:24px 8px;color:#94a3b8;font-size:0.875rem;">Không có thông báo nào</div>';
+            list.innerHTML = '<p class="notification-empty">Không có thông báo nào</p>';
             return;
         }
 
         list.innerHTML = notifs.map(n => {
-            const isUnread = !n.is_read || n.is_read == 0;
-            const bg = isUnread ? '#f0fdf4' : '#ffffff';
-            const border = isUnread ? '#bbf7d0' : '#f1f5f9';
-            const icon = n.type === 'Booking' ? '📅' : (n.type === 'Payment' ? '💳' : '🔔');
-            const timeStr = formatNotifTime(n.created_at);
+            const isUnread = Number(n.is_read) === 0;
+            const target = notificationTarget(n.target_url);
+            const tag = target ? 'a' : 'button';
+            const icons = { Booking: '📅', Reschedule: '📅', PaymentRefund: '💳', Membership: '▣' };
 
             return `
-                <div class="notif-item" data-id="${n.id}" style="padding:10px 12px;border-radius:8px;background:${bg};border:1px solid ${border};cursor:pointer;transition:background 0.15s ease;"
-                     onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='${bg}'">
-                    <div style="display:flex;gap:10px;align-items:flex-start;">
-                        <span style="font-size:1.1rem;margin-top:2px;">${icon}</span>
-                        <div style="flex:1;">
-                            <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;">
-                                <strong style="font-size:0.85rem;color:#0f172a;">${escapeHtml(n.title)}</strong>
-                                <span style="font-size:0.75rem;color:#94a3b8;white-space:nowrap;">${timeStr}</span>
-                            </div>
-                            <p style="margin:4px 0 0;font-size:0.8rem;color:#475569;line-height:1.4;">${escapeHtml(n.content)}</p>
-                        </div>
-                    </div>
-                </div>
+                <${tag} ${target ? `href="${escapeHtml(target)}"` : 'type="button"'} class="notif-item"
+                    data-id="${Number(n.id)}" data-unread="${Number(isUnread)}">
+                    <span class="notif-item__icon" aria-hidden="true">${icons[n.category] || '🔔'}</span>
+                    <span class="notif-item__body">
+                        <span class="notif-item__heading">
+                            <strong>${escapeHtml(n.title)}</strong>
+                            <span>${escapeHtml(formatNotifTime(n.created_at))}</span>
+                        </span>
+                        <span class="notif-item__content">${escapeHtml(n.content)}</span>
+                    </span>
+                </${tag}>
             `;
         }).join('');
-
-        // Item click to mark single read
-        list.querySelectorAll('.notif-item').forEach(el => {
-            el.addEventListener('click', async function () {
-                const id = this.getAttribute('data-id');
-                try {
-                    const res = await fetch('/backend/api/notification/read.php', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-Token': getNotificationCsrfToken()
-                        },
-                        body: JSON.stringify({ id: parseInt(id, 10) })
-                    });
-
-                    const json = await res.json();
-
-                    if (!res.ok || !json.success) {
-                        throw new Error(json.message || 'Không thể cập nhật thông báo.');
-                    }
-                } catch (e) {
-                    console.error('Mark notification read error:', e);
-                }
-
-                fetchNotifications();
-            });
-        });
     }
+
+    list?.addEventListener('click', event => {
+        const item = event.target.closest('.notif-item[data-unread="1"]');
+        if (!item) return;
+        // A link keeps its native navigation. Keep the read request alive during the page change.
+        markRead({ id: Number(item.dataset.id) })
+            .then(() => { if (dropdown.style.display === 'block') fetchNotifications(); })
+            .catch(error => console.error('Mark notification read error:', error));
+    });
 
     function formatNotifTime(dt) {
         if (!dt) return '';

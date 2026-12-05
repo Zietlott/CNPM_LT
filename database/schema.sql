@@ -22,6 +22,7 @@ CREATE TABLE users (
   phone         VARCHAR(20)  NULL,
   role          ENUM('Member','PT','Staff','Admin') NOT NULL,
   status        ENUM('Active','Locked','Disabled') NOT NULL DEFAULT 'Active',
+  must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -41,6 +42,13 @@ CREATE TABLE member_profiles (
   health_note       VARCHAR(500) NULL,
   PRIMARY KEY (user_id),
   CONSTRAINT fk_member_profiles_user FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE staff_profiles (
+  user_id       BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  date_of_birth DATE NULL,
+  gender        ENUM('Male','Female','Other') NULL,
+  CONSTRAINT fk_staff_profiles_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE pt_profiles (
@@ -131,6 +139,7 @@ CREATE TABLE memberships (
   PRIMARY KEY (id),
   KEY idx_memberships_member_status (member_id, status),
   KEY idx_memberships_end_date (end_date),
+  KEY idx_memberships_pending_expiry (status, created_at),
   -- tối đa 1 Membership Active cho mỗi Member
   active_member_id BIGINT UNSIGNED GENERATED ALWAYS AS (IF(status = 'Active', member_id, NULL)) STORED,
   UNIQUE KEY uq_memberships_one_active (active_member_id),

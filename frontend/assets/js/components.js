@@ -33,15 +33,16 @@ const FitzoneToast = (() => {
         info:    'ℹ️',
     };
 
-    function show(message, type = 'info', duration = 4000) {
+    function show(message, type = 'info', duration = type === 'success' || type === 'info' ? 1600 : 4000) {
         const c = getContainer();
         const toast = document.createElement('div');
         toast.className = `fz-toast fz-toast--${type}`;
+        if (type === 'success' || type === 'info') toast.classList.add('fz-toast--compact');
         toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
         toast.innerHTML = `
             <span class="fz-toast__icon" aria-hidden="true">${ICONS[type] ?? 'ℹ️'}</span>
             <span class="fz-toast__body">${FitzoneUI.escape(message)}</span>
-            <button class="fz-toast__close" aria-label="Đóng">×</button>
+            <button type="button" class="fz-toast__close" aria-label="Đóng">×</button>
         `;
         toast.querySelector('.fz-toast__close').addEventListener('click', () => dismiss(toast));
         c.appendChild(toast);
@@ -56,6 +57,7 @@ const FitzoneToast = (() => {
         if (!toast || !toast.parentNode || toast.classList.contains('hiding')) return;
         toast.classList.add('hiding');
         toast.addEventListener('animationend', () => toast.remove(), { once: true });
+        setTimeout(() => toast.remove(), 250);
     }
 
     return { show };
@@ -230,80 +232,106 @@ const FitzoneModal = (() => {
    TABLE SORT & PAGINATION
    ========================================================= */
 const FitzoneTable = (() => {
+    const pageSize = 10;
+    const pagers = new WeakMap();
+
     /**
      * Make a <table> sortable by clicking its <th> elements.
      * @param {HTMLTableElement} table
      */
     function makeSortable(table) {
         const ths = table.querySelectorAll('thead th[data-sortable]');
-        ths.forEach((th, colIdx) => {
+        ths.forEach(th => {
             th.style.cursor = 'pointer';
-            th.addEventListener('click', () => {
-                const asc = th.getAttribute('data-sort') !== 'asc';
-                ths.forEach(h => h.removeAttribute('data-sort'));
+            th.tabIndex = 0;
+            const sort = () => {
+                const asc = th.dataset.sort !== 'asc';
+                ths.forEach(h => {
+                    h.removeAttribute('data-sort');
+                    h.removeAttribute('aria-sort');
+                });
                 th.setAttribute('data-sort', asc ? 'asc' : 'desc');
-                sortTableByCol(table, colIdx, asc);
+                th.setAttribute('aria-sort', asc ? 'ascending' : 'descending');
+                sortTableByCol(table, th.cellIndex, asc);
+            };
+            th.addEventListener('click', sort);
+            th.addEventListener('keydown', event => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                sort();
             });
         });
     }
 
     function sortTableByCol(table, colIdx, asc) {
-        const tbody = table.querySelector('tbody');
-        const rows  = Array.from(tbody.querySelectorAll('tr'));
+        const tbody = table.tBodies[0];
+        const page = pagers.get(table);
+        const rows = page?.rows ?? Array.from(tbody.rows);
         rows.sort((a, b) => {
             const aText = a.cells[colIdx]?.dataset.value ?? a.cells[colIdx]?.textContent.trim() ?? '';
             const bText = b.cells[colIdx]?.dataset.value ?? b.cells[colIdx]?.textContent.trim() ?? '';
-            const aNum  = parseFloat(aText.replace(/[^0-9.-]/g, ''));
-            const bNum  = parseFloat(bText.replace(/[^0-9.-]/g, ''));
-            if (!isNaN(aNum) && !isNaN(bNum)) return asc ? aNum - bNum : bNum - aNum;
-            return asc ? aText.localeCompare(bText, 'vi') : bText.localeCompare(aText, 'vi');
+            const number = /^-?\d+(?:\.\d+)?$/;
+            const comparison = number.test(aText) && number.test(bText)
+                ? Number(aText) - Number(bText)
+                : aText.localeCompare(bText, 'vi', { numeric: true });
+            return asc ? comparison : -comparison;
         });
-        rows.forEach(r => tbody.appendChild(r));
+        if (page) page.show(1);
+        else tbody.replaceChildren(...rows);
     }
 
     /**
-     * Simple client-side pagination.
-     * @param {string} tableId     - table element id
-     * @param {string} pagerId     - container for pager buttons
-     * @param {number} pageSize
+     * Render only the visible page while preserving row elements and their listeners.
      */
-    function paginate(tableId, pagerId, pageSize = 15) {
-        const table = document.getElementById(tableId);
-        const pager = document.getElementById(pagerId);
-        if (!table || !pager) return;
+    function paginate(container, pager, initialIndex = 0) {
+        const body = container.tBodies?.[0] ?? container;
+        const rows = Array.from(body.children);
+        const totalPages = Math.ceil(rows.length / pageSize);
+        pager.replaceChildren();
+        pagers.delete(container);
+        if (totalPages <= 1) return;
 
-        let currentPage = 1;
+        const summary = document.createElement('span');
+        summary.className = 'fz-table-pager__summary';
+        summary.setAttribute('aria-live', 'polite');
 
-        function render() {
-            const rows = Array.from(table.querySelectorAll('tbody tr'));
-            const total = rows.length;
-            const totalPages = Math.ceil(total / pageSize) || 1;
-
-            rows.forEach((r, i) => {
-                const page = Math.floor(i / pageSize) + 1;
-                r.style.display = page === currentPage ? '' : 'none';
-            });
-
-            pager.innerHTML = '';
-            if (totalPages <= 1) return;
-
-            const info = document.createElement('span');
-            info.className = 'text-muted me-2';
-            info.style.fontSize = '.8rem';
-            info.textContent = `Trang ${currentPage}/${totalPages} (${total} dòng)`;
-            pager.appendChild(info);
-
-            for (let p = 1; p <= totalPages; p++) {
-                const btn = document.createElement('button');
-                btn.className = `fz-btn fz-btn--sm ${p === currentPage ? 'fz-btn--primary' : 'fz-btn--secondary'}`;
-                btn.textContent = p;
-                btn.addEventListener('click', () => { currentPage = p; render(); });
-                pager.appendChild(btn);
-            }
+        const controls = document.createElement('div');
+        controls.className = 'fz-table-pager__controls';
+        const select = document.createElement('select');
+        select.className = 'fz-form-control';
+        select.setAttribute('aria-label', 'Chọn trang');
+        for (let page = 1; page <= totalPages; page++) {
+            select.add(new Option(`Trang ${page}/${totalPages}`, page));
         }
 
-        render();
-        return { refresh: render };
+        let current = 1;
+        const previous = document.createElement('button');
+        const next = document.createElement('button');
+        for (const [button, label, symbol, offset] of [[previous, 'Trang trước', '‹', -1], [next, 'Trang sau', '›', 1]]) {
+            button.type = 'button';
+            button.className = 'fz-btn fz-btn--secondary fz-btn--sm';
+            button.setAttribute('aria-label', label);
+            button.title = label;
+            button.textContent = symbol;
+            button.addEventListener('click', () => show(current + offset));
+        }
+        select.addEventListener('change', () => show(Number(select.value)));
+        controls.append(previous, select, next);
+        pager.append(summary, controls);
+
+        function show(page) {
+            current = Math.max(1, Math.min(totalPages, page));
+            const start = (current - 1) * pageSize;
+            const end = Math.min(start + pageSize, rows.length);
+            body.replaceChildren(...rows.slice(start, end));
+            summary.textContent = `${start + 1}–${end} / ${rows.length}`;
+            select.value = current;
+            previous.disabled = current === 1;
+            next.disabled = current === totalPages;
+        }
+
+        pagers.set(container, { rows, show });
+        show(Math.floor(initialIndex / pageSize) + 1);
     }
 
     return { makeSortable, paginate };

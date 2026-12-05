@@ -17,7 +17,8 @@ class AuthService
         string $email,
         string $phone,
         string $password,
-        ?int $actorId = null
+        ?int $actorId = null,
+        ?int $planId = null
     ): array {
 
         // Xóa khoảng trắng thừa
@@ -102,6 +103,10 @@ class AuthService
                      VALUES (?, 'MEMBER_CREATED', 'User', ?, ?)"
                 )->execute([$actorId, $memberId, json_encode(['email' => $email, 'role' => 'Member'])]);
             }
+            if ($actorId !== null && $planId !== null) {
+                require_once __DIR__ . '/MembershipService.php';
+                (new MembershipService($this->db))->registerMembership($memberId, $planId);
+            }
             $this->db->commit();
 
             if ($actorId === null) {
@@ -137,6 +142,9 @@ class AuthService
                 'success' => false,
                 'message' => 'Có lỗi hệ thống, vui lòng thử lại.'
             ];
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
         }
     }
 
@@ -337,7 +345,7 @@ class AuthService
             // Chỉ cập nhật nếu mật khẩu trong DB chưa bị thay đổi.
             $update = $this->db->prepare(
                 "UPDATE users
-                 SET password_hash = ?
+                 SET password_hash = ?, must_change_password = FALSE
                  WHERE id = ?
                    AND status = 'Active'
                    AND password_hash = ?"
@@ -706,7 +714,7 @@ class AuthService
             // Cập nhật mật khẩu.
             $update = $this->db->prepare(
                 "UPDATE users
-                 SET password_hash = ?
+                 SET password_hash = ?, must_change_password = FALSE
                  WHERE id = ?
                    AND status = 'Active'"
             );

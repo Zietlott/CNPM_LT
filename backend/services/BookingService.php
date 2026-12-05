@@ -330,6 +330,10 @@ class BookingService
                     b.created_at,
                     t.trainer_id,
                     t.full_name AS trainer_name,
+                    payment.id AS payment_id,
+                    payment.status AS payment_status,
+                    payment.amount AS payment_amount,
+                    (stored.hold_expires_at > UTC_TIMESTAMP()) AS hold_active,
                     s.schedule_id,
                     DATE(stored.start_at + INTERVAL 7 HOUR) AS work_date,
                     TIME(stored.start_at + INTERVAL 7 HOUR) AS start_time,
@@ -344,6 +348,9 @@ class BookingService
                 INNER JOIN member m ON m.member_id = b.member_id
                 INNER JOIN trainer_schedule s ON s.schedule_id = b.schedule_id
                 INNER JOIN personal_trainer t ON t.trainer_id = s.trainer_id
+                LEFT JOIN payments payment ON payment.id = (
+                    SELECT MAX(p.id) FROM payments p WHERE p.booking_id = b.booking_id
+                )
                 LEFT JOIN booking_change_request cr
                     ON cr.booking_id = b.booking_id
                    AND cr.status = 'pending'
@@ -431,7 +438,11 @@ class BookingService
                     SELECT 1
                     FROM booking b
                     WHERE b.schedule_id = s.schedule_id
-                ) AS has_booking
+                ) AS has_booking,
+                EXISTS (
+                    SELECT 1 FROM booking_change_requests r
+                    WHERE r.new_schedule_id = s.schedule_id AND r.status = 'Pending'
+                ) AS has_pending_change
              FROM trainer_schedule s
              WHERE s.trainer_id = :trainer_id
              ORDER BY s.work_date DESC, s.start_time DESC"
@@ -720,18 +731,40 @@ class BookingService
 
     public function settleDemoPayment(int $memberId, int $bookingId, bool $succeed): bool
     {
+        return $this->settleBookingDemoPayment($bookingId, $succeed, $memberId);
+    }
+
+    public function settleAdminDemoPayment(int $adminId, int $bookingId, int $paymentId, bool $succeed): bool
+    {
+        return $this->settleBookingDemoPayment($bookingId, $succeed, null, $adminId, $paymentId);
+    }
+
+    private function settleBookingDemoPayment(
+        int $bookingId,
+        bool $succeed,
+        ?int $memberId,
+        ?int $adminId = null,
+        ?int $expectedPaymentId = null
+    ): bool
+    {
         $this->expireHolds();
         $this->db->beginTransaction();
         try {
+            $memberCondition = $memberId === null ? '' : ' AND member_id = ?';
             $query = $this->db->prepare(
-                'SELECT status, pt_id, hold_expires_at > UTC_TIMESTAMP() AS hold_active
-                 FROM bookings WHERE id = ? AND member_id = ? FOR UPDATE'
+                'SELECT status, member_id, pt_id, hold_expires_at > UTC_TIMESTAMP() AS hold_active
+                 FROM bookings WHERE id = ?' . $memberCondition . ' FOR UPDATE'
             );
-            $query->execute([$bookingId, $memberId]);
+            $query->execute($memberId === null ? [$bookingId] : [$bookingId, $memberId]);
             $booking = $query->fetch();
             if (!$booking) {
-                throw new BookingException('Không tìm thấy lịch tập của bạn.', 'BOOKING_NOT_FOUND', 404);
+                throw new BookingException(
+                    $memberId === null ? 'Không tìm thấy lịch tập.' : 'Không tìm thấy lịch tập của bạn.',
+                    'BOOKING_NOT_FOUND',
+                    404
+                );
             }
+            $memberId = (int) $booking['member_id'];
             if ($booking['status'] !== 'AwaitingPayment' || !(int) $booking['hold_active']) {
                 throw new BookingException('Lịch không còn chờ thanh toán.', 'BOOKING_PAYMENT_UNAVAILABLE', 409);
             }
@@ -741,6 +774,9 @@ class BookingService
             );
             $pending->execute([$bookingId]);
             $paymentId = $pending->fetchColumn();
+            if ($expectedPaymentId !== null && ($paymentId === false || (int) $paymentId !== $expectedPaymentId)) {
+                throw new BookingException('Giao dịch không còn chờ xử lý.', 'BOOKING_PAYMENT_UNAVAILABLE', 409);
+            }
             if ($paymentId === false) {
                 $paymentId = $this->createPendingPayment($bookingId);
             }
@@ -758,6 +794,17 @@ class BookingService
             } else {
                 $this->db->prepare("UPDATE payments SET status = 'Failed' WHERE id = ?")->execute([$paymentId]);
             }
+            if ($adminId !== null) {
+                $this->recordBookingAudit(
+                    $bookingId,
+                    $adminId,
+                    'BOOKING_PAYMENT_SETTLED',
+                    null,
+                    ['payment_id' => (int) $paymentId, 'payment_status' => 'Pending', 'status' => 'AwaitingPayment'],
+                    ['payment_id' => (int) $paymentId, 'payment_status' => $succeed ? 'Success' : 'Failed',
+                     'status' => $succeed ? 'Pending' : 'AwaitingPayment']
+                );
+            }
             $this->db->commit();
         } catch (Throwable $error) {
             $this->rollBackIfActive();
@@ -773,6 +820,13 @@ class BookingService
             $this->createNotification(
                 (int) $booking['pt_id'], $bookingId,
                 'Booking mới cần xác nhận', 'Hội viên đã thanh toán demo cho Booking #' . $bookingId . ' và đang chờ bạn xác nhận.'
+            );
+            NotificationService::notifyAdmins(
+                $this->db,
+                'Payment',
+                'Đã thanh toán lịch tập #' . $bookingId,
+                'Hội viên đã thanh toán thành công cho lịch tập #' . $bookingId . '.',
+                $bookingId
             );
         } else {
             $this->createNotification(
@@ -948,10 +1002,10 @@ class BookingService
         try {
             $trainerId = $this->lockTrainerForAccount($memberId);
             $stmt = $this->db->prepare(
-                'SELECT schedule_id, status
-                 FROM trainer_schedule
-                 WHERE schedule_id = :schedule_id
-                   AND trainer_id = :trainer_id
+                'SELECT status, (start_at > UTC_TIMESTAMP()) AS is_future
+                 FROM schedules
+                 WHERE id = :schedule_id
+                   AND pt_id = :trainer_id
                  FOR UPDATE'
             );
             $stmt->execute([
@@ -968,16 +1022,36 @@ class BookingService
                 );
             }
 
-            if ($schedule['status'] !== 'available') {
+            if ($schedule['status'] !== 'Open') {
                 throw new BookingException(
                     'Khung giờ đã bị khóa nên không thể chỉnh sửa.',
                     'TRAINER_SCHEDULE_CLOSED',
                     409
                 );
             }
+            if (!(int) $schedule['is_future']) {
+                throw new BookingException(
+                    'Ca làm việc đã bắt đầu hoặc đã qua nên không thể chỉnh sửa.',
+                    'BOOKING_IN_PAST',
+                    409
+                );
+            }
             if ($this->scheduleHasBookings($scheduleId)) {
                 throw new BookingException(
                     'Khung giờ này đã có người đặt. Bạn không thể sửa ca đã phát sinh Booking; hãy tạo ca mới thay thế.',
+                    'TRAINER_SCHEDULE_IN_USE',
+                    409
+                );
+            }
+            $pendingChange = $this->db->prepare(
+                "SELECT id FROM booking_change_requests
+                 WHERE new_schedule_id = :schedule_id AND status = 'Pending'
+                 LIMIT 1 FOR UPDATE"
+            );
+            $pendingChange->execute(['schedule_id' => $scheduleId]);
+            if ($pendingChange->fetchColumn() !== false) {
+                throw new BookingException(
+                    'Ca này đang được đề xuất trong yêu cầu đổi lịch. Hãy xử lý yêu cầu đó trước khi sửa ca.',
                     'TRAINER_SCHEDULE_IN_USE',
                     409
                 );
@@ -1807,6 +1881,7 @@ class BookingService
                 $password,
                 'Staff'
             );
+            $this->db->prepare('UPDATE users SET must_change_password = TRUE WHERE id = ?')->execute([$memberId]);
             $this->saveStaffPermissions($memberId, $canConfirm, $canCancel, $actorId);
             $this->db->commit();
 

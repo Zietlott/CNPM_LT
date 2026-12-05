@@ -14,7 +14,7 @@ function membershipManageRespond(int $status, array $body): void
 }
 
 if (!isLoggedIn()) membershipManageRespond(401, ['success' => false, 'message' => 'Bạn cần đăng nhập.']);
-if (!hasStaffPermission('MEMBERSHIP_MANAGE')) membershipManageRespond(403, ['success' => false, 'message' => 'Bạn không có quyền quản lý Membership.']);
+if (!canViewManagedMemberships()) membershipManageRespond(403, ['success' => false, 'message' => 'Bạn không có quyền quản lý Membership.']);
 
 $controller = new MembershipController();
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
@@ -32,6 +32,7 @@ if ($method !== 'POST') {
     header('Allow: GET, POST');
     membershipManageRespond(405, ['success' => false, 'message' => 'Phương thức không được hỗ trợ.']);
 }
+if (!hasStaffPermission('MEMBERSHIP_MANAGE')) membershipManageRespond(403, ['success' => false, 'message' => 'Bạn không có quyền hủy gói hội viên.']);
 if (!verifyCsrfToken($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) membershipManageRespond(403, ['success' => false, 'message' => 'CSRF token không hợp lệ.']);
 if (!preg_match('/^application\/json(?:\s*;|$)/i', $_SERVER['CONTENT_TYPE'] ?? '')) membershipManageRespond(415, ['success' => false, 'message' => 'Content-Type phải là application/json.']);
 $input = json_decode(file_get_contents('php://input'), true);

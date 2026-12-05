@@ -1,7 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../services/AdminService.php';
-require_once __DIR__ . '/../helpers/auth.php';
+require_once __DIR__ . '/../helpers/permissions.php';
 
 class AdminController
 {
@@ -12,10 +12,10 @@ class AdminController
         $this->service = new AdminService();
     }
 
-    // Lấy danh sách hội viên - chỉ Admin
+    // Lấy danh sách hội viên theo quyền được cấp
     public function getMembers(): array
     {
-        if (!isAdmin()) {
+        if (!canViewManagedMembers()) {
             return [
                 'success' => false,
                 'message' => 'Bạn không có quyền truy cập.'
@@ -31,7 +31,7 @@ class AdminController
 
     public function getMemberDetail(int $memberId): array
     {
-        if (!isAdmin()) {
+        if (!hasStaffPermission('MEMBER_MANAGE')) {
             return [
                 'success' => false,
                 'message' => 'Bạn không có quyền truy cập.'
@@ -67,7 +67,7 @@ class AdminController
         string $fullName,
         string $phone
     ): array {
-        if (!isAdmin()) {
+        if (!hasStaffPermission('MEMBER_MANAGE')) {
             return [
                 'success' => false,
                 'message' => 'Bạn không có quyền truy cập.'
@@ -107,12 +107,12 @@ class AdminController
     }
 
 
-    // Khóa hoặc mở khóa hội viên - chỉ Admin
+    // Cập nhật trạng thái theo quyền được cấp
     public function updateMemberStatus(
         int $memberId,
         string $status
     ): array {
-        if (!isAdmin()) {
+        if (!hasStaffPermission($status === 'Disabled' ? 'MEMBER_MANAGE' : 'ACCOUNT_LOCK')) {
             return [
                 'success' => false,
                 'message' => 'Bạn không có quyền truy cập.'
@@ -129,7 +129,8 @@ class AdminController
             $updated = $this->service->updateMemberStatus(
                 $memberId,
                 $status,
-                (int) $actor['member_id']
+                (int) $actor['member_id'],
+                !isAdmin()
             );
 
             return [

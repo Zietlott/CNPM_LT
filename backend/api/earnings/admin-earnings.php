@@ -28,25 +28,36 @@ $ptIdParam = isset($_GET['pt_id'])
     ? filter_var($_GET['pt_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]])
     : null;
 
-$monthParam = $_GET['month'] ?? null;
-$validMonth = null;
-if ($monthParam !== null && preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $monthParam)) {
-    $validMonth = $monthParam;
+$validMonth = $_GET['month'] ?? '';
+if ($validMonth !== '' && (!is_string($validMonth) || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $validMonth))) {
+    AuthMiddleware::json(false, 'Tháng báo cáo không hợp lệ.', null, 422);
 }
 
 try {
     $db = getDBConnection();
 
-    $conditions = [];
+    $conditions = [
+        "b.status = 'Completed'",
+        "EXISTS (SELECT 1 FROM payments p WHERE p.booking_id = b.id AND p.status = 'Success'
+            AND NOT EXISTS (SELECT 1 FROM refunds r WHERE r.payment_id = p.id))",
+    ];
     $bindParams = [];
 
-    if ($ptIdParam !== null && $ptIdParam !== false) {
+    if ($ptIdParam === false) {
+        AuthMiddleware::json(false, 'Huấn luyện viên không hợp lệ.', null, 422);
+    }
+    if ($ptIdParam !== null) {
         $conditions[] = 'e.pt_id = :pt_id';
         $bindParams['pt_id'] = $ptIdParam;
     }
-    if ($validMonth !== null) {
-        $conditions[] = "DATE_FORMAT(e.recorded_at, '%Y-%m') = :month";
-        $bindParams['month'] = $validMonth;
+    if ($validMonth !== '') {
+        $monthStart = new DateTimeImmutable($validMonth . '-01', new DateTimeZone('Asia/Ho_Chi_Minh'));
+        $utc = new DateTimeZone('UTC');
+        $from = $monthStart->setTimezone($utc)->format('Y-m-d H:i:s');
+        $until = $monthStart->modify('first day of next month')->setTimezone($utc)->format('Y-m-d H:i:s');
+        $conditions[] = 'e.recorded_at >= :period_start AND e.recorded_at < :period_end';
+        $bindParams['period_start'] = $from;
+        $bindParams['period_end'] = $until;
     }
 
     $where = count($conditions) ? ' WHERE ' . implode(' AND ', $conditions) : '';
@@ -58,10 +69,10 @@ try {
                     e.pt_id,
                     e.amount,
                     e.payment_status,
-                    e.paid_at,
-                    e.recorded_at,
-                    b.start_at,
-                    b.end_at,
+                    e.paid_at + INTERVAL 7 HOUR     AS paid_at,
+                    e.recorded_at + INTERVAL 7 HOUR AS recorded_at,
+                    b.start_at + INTERVAL 7 HOUR    AS start_at,
+                    b.end_at + INTERVAL 7 HOUR      AS end_at,
                     b.duration_minutes,
                     pt.full_name        AS trainer_name,
                     m.full_name         AS member_name
@@ -70,8 +81,7 @@ try {
                 JOIN personal_trainer pt ON pt.trainer_id = e.pt_id
                 JOIN users m             ON m.id  = b.member_id
                 {$where}
-                ORDER BY e.recorded_at DESC
-                LIMIT 500";
+                ORDER BY e.recorded_at DESC, e.id DESC";
 
     $stmtRows = $db->prepare($sqlRows);
     $stmtRows->execute($bindParams);
@@ -83,8 +93,11 @@ try {
                        pt.full_name               AS trainer_name,
                        COUNT(*)                   AS total_sessions,
                        COALESCE(SUM(e.amount), 0) AS total_earnings,
+                       SUM(CASE WHEN e.payment_status = 'Paid' THEN e.amount ELSE 0 END) AS paid_earnings,
+                       SUM(CASE WHEN e.payment_status = 'Pending' THEN e.amount ELSE 0 END) AS pending_earnings,
                        COALESCE(AVG(e.amount), 0) AS avg_per_session
                    FROM pt_earnings e
+                   JOIN bookings b          ON b.id = e.booking_id
                    JOIN personal_trainer pt ON pt.trainer_id = e.pt_id
                    {$where}
                    GROUP BY e.pt_id, pt.full_name
@@ -96,7 +109,7 @@ try {
 
     // Danh sách tất cả PT phục vụ dropdown bộ lọc
     $stmtPts = $db->query(
-        "SELECT trainer_id, full_name FROM personal_trainer WHERE is_active = 1 ORDER BY full_name"
+        "SELECT trainer_id, full_name FROM personal_trainer ORDER BY full_name"
     );
     $trainers = $stmtPts->fetchAll(PDO::FETCH_ASSOC);
 
@@ -123,6 +136,8 @@ try {
             'trainer_name'    => $r['trainer_name'],
             'total_sessions'  => (int) $r['total_sessions'],
             'total_earnings'  => (float) $r['total_earnings'],
+            'paid_earnings'   => (float) $r['paid_earnings'],
+            'pending_earnings' => (float) $r['pending_earnings'],
             'avg_per_session' => (float) $r['avg_per_session'],
         ];
     }, $summaryByPt);
@@ -131,7 +146,7 @@ try {
         'summary_by_pt' => $formattedSummary,
         'rows'          => $formattedRows,
         'trainers'      => $trainers,
-        'filters'       => ['pt_id' => $ptIdParam, 'month' => $validMonth],
+        'filters'       => ['pt_id' => $ptIdParam, 'month' => $validMonth ?: null],
     ]);
 
 } catch (Throwable $e) {

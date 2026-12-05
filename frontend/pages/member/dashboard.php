@@ -58,7 +58,6 @@ $extraJs     = ['../../assets/js/api-client.js'];
                 <div class="section-heading">
                     <div>
                         <h2>Tổng quan</h2>
-                        <p>Thông tin hoạt động của bạn tại FitZone.</p>
                     </div>
                 </div>
 
@@ -93,7 +92,6 @@ $extraJs     = ['../../assets/js/api-client.js'];
                 <div class="section-heading">
                     <div>
                         <h2>Truy cập nhanh</h2>
-                        <p>Các chức năng dành cho hội viên.</p>
                     </div>
                 </div>
 
@@ -137,12 +135,8 @@ $extraJs     = ['../../assets/js/api-client.js'];
             </section>
 
             <!-- FOOTER -->
-            <footer class="dashboard-footer">
-                &copy; <?= date('Y') ?> FitZone. All rights reserved.
-            </footer>
-
         </main>
-
+        <?php include __DIR__ . '/../../layouts/footer.php'; ?>
     </div>
 
 </div>

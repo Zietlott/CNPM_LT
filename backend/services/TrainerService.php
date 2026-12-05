@@ -20,7 +20,7 @@ class TrainerService
         $sql = "SELECT
                     pt.trainer_id, pt.full_name, pt.specialty,
                     pt.experience_years, pt.description, pt.initials,
-                    pt.color_class, pt.is_active, pp.hourly_rate
+                    pt.color_class, pt.is_active, pp.hourly_rate, pp.gender
                 FROM personal_trainer pt
                 INNER JOIN pt_profiles pp ON pp.user_id = pt.trainer_id
                 WHERE pt.is_active = 1
@@ -231,7 +231,7 @@ class TrainerService
                     'reasons' => $reasons,
                     'message' => $eligible
                         ? 'Tài khoản PT đủ điều kiện để xóa.'
-                        : 'Không thể xóa tài khoản PT vì còn ràng buộc nghiệp vụ.'
+                        : 'Không thể xóa PT vì còn dữ liệu liên quan.'
                 ];
             }
 
@@ -243,7 +243,7 @@ class TrainerService
                     'success' => false,
                     'eligible' => false,
                     'reasons' => $reasons,
-                    'message' => 'Không thể xóa tài khoản PT và tài khoản đã được giữ lại: ' . implode(' ', $reasons)
+                    'message' => 'Không thể xóa PT vì còn dữ liệu liên quan.'
                 ];
             }
 
