@@ -1,0 +1,4357 @@
+openapi: "3.0.3"
+info:
+  title: "FitZone API Testing"
+  version: "1.0.0"
+  description: "Contract từ route PHP của FitZone dùng cho Postman. Gồm toàn bộ endpoint JSON trong backend/api và các form xác thực thực sự cần thiết. Session PHP là fitzone_fitness_center. Đọc postman-setup.md trước khi gửi request. Chỉ thử thao tác ghi trên database độc lập đã xác minh."
+servers:
+  -
+    url: "http://localhost:8080"
+    description: "Docker Compose mặc định; có thể đổi FITZONE_PORT."
+  -
+    url: "http://localhost/CNPM_LT"
+    description: "XAMPP nếu repository ở C:/xampp/htdocs/CNPM_LT và Apache dùng cổng 80; điều chỉnh theo cấu hình Apache."
+tags:
+  - {"name":"Auth","description":"Đăng nhập, form và khôi phục mật khẩu"}
+  - {"name":"Profile","description":"Hồ sơ cá nhân"}
+  - {"name":"Membership","description":"Gói hội viên và kỳ Membership"}
+  - {"name":"Payment","description":"Thanh toán Membership và lịch sử PT"}
+  - {"name":"Trainer","description":"Hồ sơ và quản trị PT"}
+  - {"name":"Booking","description":"Lịch trống, giữ chỗ, thanh toán PT và đổi lịch"}
+  - {"name":"Schedule","description":"Ca làm việc và lịch nghỉ PT"}
+  - {"name":"Admin","description":"Hội viên, tài khoản nội bộ và báo cáo quản trị"}
+  - {"name":"Earnings","description":"Thu nhập PT"}
+  - {"name":"Notification","description":"Thông báo"}
+paths:
+  /backend/api/admin/create-member.php:
+    post:
+      tags: ["Admin"]
+      summary: "Tạo tài khoản hội viên từ quản trị"
+      description: "Nếu gửi plan_id, cần thêm MEMBERSHIP_MANAGE khi là Staff. Nếu không đăng ký gói cùng lúc, bỏ trường plan_id hoặc gửi null. Có thể tạo Membership/Payment cùng tài khoản."
+      operationId: "createMember"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có MEMBER_MANAGE"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["full_name","email","phone","password"]
+              properties:
+                full_name: {"type":"string"}
+                email: {"type":"string","format":"email"}
+                phone: {"type":"string","pattern":"^[0-9]{10}$"}
+                password: {"type":"string","format":"password","writeOnly":true}
+                plan_id: {"type":"integer","minimum":1,"nullable":true}
+      responses:
+        "201":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","member_id"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  member_id: {"type":"integer","minimum":1}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/admin/delete-member.php:
+    post:
+      tags: ["Admin"]
+      summary: "Kiểm tra điều kiện hoặc xóa tài khoản Member"
+      description: "check_only=true chỉ trả eligible/reasons. Bỏ hoặc false thực hiện xóa khi đủ điều kiện và không có ràng buộc nghiệp vụ. Route hỗ trợ POST và DELETE với JSON."
+      operationId: "deleteMemberPost"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["member_id"]
+              properties:
+                member_id: {"type":"integer","minimum":1}
+                check_only: {"type":"boolean","default":false}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200Variant2"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404Variant5"}
+        "409": {"$ref":"#/components/responses/Http409Variant3"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "500": {"$ref":"#/components/responses/Http500"}
+    delete:
+      tags: ["Admin"]
+      summary: "Kiểm tra điều kiện hoặc xóa tài khoản Member"
+      description: "check_only=true chỉ trả eligible/reasons. Bỏ hoặc false thực hiện xóa khi đủ điều kiện và không có ràng buộc nghiệp vụ. Route hỗ trợ POST và DELETE với JSON."
+      operationId: "deleteMemberDelete"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["member_id"]
+              properties:
+                member_id: {"type":"integer","minimum":1}
+                check_only: {"type":"boolean","default":false}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200Variant2"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404Variant5"}
+        "409": {"$ref":"#/components/responses/Http409Variant3"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/admin/member-detail.php:
+    get:
+      tags: ["Admin"]
+      summary: "Xem thông tin hội viên theo ID"
+      description: "Xem thông tin hội viên theo ID"
+      operationId: "getMemberDetail"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có MEMBER_MANAGE"
+      x-database-effect: "read"
+      parameters:
+        -
+          name: "member_id"
+          in: "query"
+          required: true
+          schema: {"type":"integer","minimum":1}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data: {"$ref":"#/components/schemas/AccountSummary"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/admin/members.php:
+    get:
+      tags: ["Admin"]
+      summary: "Xem danh sách hội viên"
+      description: "Xem danh sách hội viên"
+      operationId: "listMembers"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có MEMBER_MANAGE hoặc ACCOUNT_LOCK"
+      x-database-effect: "read"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "array"
+                    items: {"$ref":"#/components/schemas/AccountSummary"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/admin/operations.php:
+    get:
+      tags: ["Admin"]
+      summary: "Lấy dữ liệu quản trị theo section"
+      description: "accounts chỉ Admin. section chọn kiểu dữ liệu. Bộ lọc ngày from/to áp dụng cho payments và notifications. membership-revenue trả doanh thu nhóm theo ngày thanh toán và tên gói."
+      operationId: "readOperationsSection"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin; Staff cần PAYMENT_VIEW cho payments, REPORT_VIEW cho membership-revenue hoặc NOTIFICATION_MANAGE cho notifications"
+      x-database-effect: "read"
+      parameters:
+        -
+          name: "section"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            enum: ["membership-revenue","payments","notifications","accounts"]
+        -
+          name: "from"
+          in: "query"
+          required: false
+          description: "Áp dụng cho payments và notifications."
+          schema: {"type":"string","format":"date"}
+        -
+          name: "to"
+          in: "query"
+          required: false
+          description: "Áp dụng cho payments và notifications."
+          schema: {"type":"string","format":"date"}
+        -
+          name: "type"
+          in: "query"
+          required: false
+          description: "payments: membership/booking; notifications: loại thông báo."
+          schema:
+            anyOf:
+              - {"type":"string","enum":["membership","booking"]}
+              -
+                type: "string"
+                enum: ["Booking","Reschedule","Payment","Refund","Membership","System"]
+        -
+          name: "email"
+          in: "query"
+          required: false
+          description: "Chỉ payments. So khớp email hội viên."
+          schema: {"type":"string","format":"email"}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    anyOf:
+                      -
+                        type: "array"
+                        items: {"$ref":"#/components/schemas/MembershipRevenueRow"}
+                      -
+                        type: "array"
+                        items: {"$ref":"#/components/schemas/AdminPaymentRow"}
+                      -
+                        type: "array"
+                        items: {"$ref":"#/components/schemas/ManagedNotificationRow"}
+                      -
+                        type: "array"
+                        items: {"$ref":"#/components/schemas/InternalAccountRow"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404"}
+        "422":
+          description: "Đầu vào hoặc điều kiện nghiệp vụ không hợp lệ."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode:
+                    type: "string"
+                    enum: ["INVALID_DATE_RANGE","INVALID_PAYMENT_FILTER","INVALID_NOTIFICATION_TYPE"]
+        "500": {"$ref":"#/components/responses/Http500"}
+    post:
+      tags: ["Admin"]
+      summary: "Cập nhật tài khoản hoặc soạn thông báo"
+      description: "section=accounts sửa role/status/quyền nội bộ. Có temporary_password thì yêu cầu đổi mật khẩu và thu hồi nhớ đăng nhập. section=notifications: bỏ notification_id hoặc 0 để tạo; ID dương để sửa thông báo do quản trị từng tạo cho cùng người nhận. Không tạo tài khoản nội bộ qua POST accounts."
+      operationId: "updateOperationsSection"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "accounts: Admin; notifications: Admin hoặc Staff có NOTIFICATION_MANAGE"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+        -
+          name: "section"
+          in: "query"
+          required: true
+          schema: {"type":"string","enum":["accounts","notifications"]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                -
+                  type: "object"
+                  required: ["user_id","role","status","permissions"]
+                  properties:
+                    user_id: {"type":"integer","minimum":1}
+                    role: {"type":"string","enum":["Staff","Admin"]}
+                    status: {"type":"string","enum":["Active","Locked","Disabled"]}
+                    permissions:
+                      type: "array"
+                      items:
+                        type: "string"
+                        enum:
+                          - "BOOKING_VIEW"
+                          - "BOOKING_CONFIRM"
+                          - "BOOKING_CANCEL"
+                          - "MEMBERSHIP_MANAGE"
+                          - "PT_MANAGE"
+                          - "MEMBER_MANAGE"
+                          - "ACCOUNT_LOCK"
+                          - "MEMBERSHIP_VIEW"
+                          - "PLAN_VIEW"
+                          - "PLAN_MANAGE"
+                          - "PAYMENT_VIEW"
+                          - "REPORT_VIEW"
+                          - "NOTIFICATION_MANAGE"
+                    temporary_password:
+                      type: "string"
+                      format: "password"
+                      writeOnly: true
+                      description: "Bỏ trường hoặc gửi chuỗi rỗng nếu không đặt lại. Mật khẩu tạm mới phải dài 8–72 byte."
+                -
+                  type: "object"
+                  required: ["email","title","content"]
+                  properties:
+                    notification_id: {"type":"integer","minimum":0}
+                    email: {"type":"string","format":"email"}
+                    title: {"type":"string","minLength":1,"maxLength":150}
+                    content: {"type":"string","minLength":1,"maxLength":500}
+                    type:
+                      type: "string"
+                      enum: ["Booking","Reschedule","Payment","Refund","Membership","System"]
+                      default: "System"
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404":
+          description: "Không tìm thấy dữ liệu phù hợp."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode:
+                    type: "string"
+                    enum: ["ACCOUNT_NOT_FOUND","NOTIFICATION_NOT_FOUND","RECIPIENT_NOT_FOUND"]
+        "409":
+          description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["LAST_ACTIVE_ADMIN"]}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422":
+          description: "Đầu vào hoặc điều kiện nghiệp vụ không hợp lệ."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["INVALID_ACCOUNT_DATA","INVALID_NOTIFICATION"]}
+        "500": {"$ref":"#/components/responses/Http500"}
+    delete:
+      tags: ["Admin"]
+      summary: "Xóa tài khoản Staff không còn dữ liệu ràng buộc"
+      description: "Chỉ xóa role Staff. Nếu dữ liệu nghiệp vụ còn ràng buộc thì rollback và trả 409 STAFF_HAS_HISTORY. Có ghi Audit Log khi xóa thành công."
+      operationId: "deleteStaffAccount"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+        -
+          name: "section"
+          in: "query"
+          required: true
+          schema: {"type":"string","enum":["accounts"]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["user_id"]
+              properties:
+                user_id: {"type":"integer","minimum":1}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404":
+          description: "Không tìm thấy dữ liệu phù hợp."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["STAFF_NOT_FOUND"]}
+        "409":
+          description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["STAFF_HAS_HISTORY"]}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422":
+          description: "Đầu vào hoặc điều kiện nghiệp vụ không hợp lệ."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["INVALID_STAFF_ID"]}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/admin/update-member.php:
+    post:
+      tags: ["Admin"]
+      summary: "Sửa họ tên và số điện thoại hội viên"
+      description: "Sửa họ tên và số điện thoại hội viên"
+      operationId: "editMember"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có MEMBER_MANAGE"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["member_id","full_name","phone"]
+              properties:
+                member_id: {"type":"integer","minimum":1}
+                full_name: {"type":"string"}
+                phone: {"type":"string","pattern":"^[0-9]{10}$"}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/admin/update-status.php:
+    post:
+      tags: ["Admin"]
+      summary: "Khóa, mở khóa hoặc vô hiệu hóa hội viên"
+      description: "Khóa, mở khóa hoặc vô hiệu hóa hội viên"
+      operationId: "setMemberStatus"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin; Staff cần ACCOUNT_LOCK cho Active/Locked hoặc MEMBER_MANAGE cho Disabled"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["member_id","status"]
+              properties:
+                member_id: {"type":"integer","minimum":1}
+                status: {"type":"string","enum":["Active","Locked","Disabled"]}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/auth/forgot-password.php:
+    post:
+      tags: ["Auth"]
+      summary: "Yêu cầu đặt lại mật khẩu"
+      description: "Endpoint công khai, nhận JSON tối đa 4.096 byte, trả thông điệp chung để bảo vệ sự tồn tại của tài khoản. Có thể phát sinh token, cập nhật dữ liệu và gửi email. Chỉ dùng địa chỉ/hộp thư test."
+      operationId: "requestPasswordReset"
+      security: []
+      x-database-effect: "write"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["email"]
+              properties:
+                email: {"type":"string","format":"email"}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "413":
+          description: "Body vượt giới hạn 4.096 byte."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/auth/reset-password.php:
+    post:
+      tags: ["Auth"]
+      summary: "Đặt lại mật khẩu bằng token từ email"
+      description: "Endpoint công khai, gửi JSON tối đa 4.096 byte. Token lấy từ email thử nghiệm và có hiệu lực 15 phút. Lỗi token hoặc tài khoản trả HTTP 400 với errorCode tương ứng; lỗi validation khác có thể chỉ có message."
+      operationId: "resetPassword"
+      security: []
+      x-database-effect: "write"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["token","new_password","confirm_password"]
+              properties:
+                token: {"type":"string","writeOnly":true}
+                new_password: {"type":"string","format":"password","writeOnly":true}
+                confirm_password: {"type":"string","format":"password","writeOnly":true}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400":
+          description: "Dữ liệu hoặc token không hợp lệ, token đã dùng/hết hạn, tài khoản không còn Active hoặc Service từ chối."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["TOKEN_INVALID","TOKEN_USED","TOKEN_EXPIRED","ACCOUNT_INACTIVE"]}
+        "413":
+          description: "Body vượt giới hạn 4.096 byte."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/admin-access.php:
+    get:
+      tags: ["Admin"]
+      summary: "Xem tài khoản PT và quyền Booking của Staff"
+      description: "Xem tài khoản PT và quyền Booking của Staff"
+      operationId: "readBookingAccountAccess"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin"
+      x-database-effect: "read"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "object"
+                    required: ["trainers","staff"]
+                    properties:
+                      trainers:
+                        type: "array"
+                        items:
+                          type: "object"
+                          properties:
+                            trainer_id: {"type":"integer","minimum":1}
+                            full_name: {"type":"string"}
+                            member_id: {"type":"integer","minimum":1,"nullable":true}
+                            is_active:
+                              anyOf:
+                                - {"type":"integer","enum":[0,1]}
+                                - {"type":"boolean"}
+                                - {"type":"string","enum":["0","1"]}
+                            account_email: {"type":"string","format":"email","nullable":true}
+                      staff:
+                        type: "array"
+                        items:
+                          type: "object"
+                          properties:
+                            member_id: {"type":"integer","minimum":1}
+                            full_name: {"type":"string"}
+                            email: {"type":"string","format":"email"}
+                            status: {"type":"string"}
+                            can_confirm:
+                              anyOf:
+                                - {"type":"integer","enum":[0,1]}
+                                - {"type":"boolean"}
+                                - {"type":"string","enum":["0","1"]}
+                            can_cancel:
+                              anyOf:
+                                - {"type":"integer","enum":[0,1]}
+                                - {"type":"boolean"}
+                                - {"type":"string","enum":["0","1"]}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "500": {"$ref":"#/components/responses/Http500"}
+    post:
+      tags: ["Admin"]
+      summary: "Tạo tài khoản Staff hoặc liên kết đăng nhập PT"
+      description: "Tạo tài khoản Staff hoặc liên kết đăng nhập PT"
+      operationId: "createBookingAccount"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                -
+                  type: "object"
+                  required: ["action","trainer_id","email","phone","password"]
+                  properties:
+                    action: {"type":"string","enum":["create_trainer"]}
+                    trainer_id: {"type":"integer","minimum":1}
+                    email: {"type":"string","format":"email"}
+                    phone: {"type":"string","pattern":"^[0-9]{10}$"}
+                    password: {"type":"string","format":"password","writeOnly":true}
+                -
+                  type: "object"
+                  required: ["action","full_name","email","phone","password"]
+                  properties:
+                    action: {"type":"string","enum":["create_staff"]}
+                    full_name: {"type":"string"}
+                    email: {"type":"string","format":"email"}
+                    phone: {"type":"string","pattern":"^[0-9]{10}$"}
+                    password: {"type":"string","format":"password","writeOnly":true}
+                    can_confirm: {"type":"boolean"}
+                    can_cancel: {"type":"boolean"}
+      responses:
+        "201":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data:
+                    type: "object"
+                    required: ["member_id"]
+                    properties:
+                      member_id: {"type":"integer","minimum":1}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404Variant3"}
+        "409":
+          description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode:
+                    type: "string"
+                    enum: ["ACCOUNT_ALREADY_EXISTS","TRAINER_ACCOUNT_EXISTS","TRAINER_NOT_AVAILABLE"]
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422Variant2"}
+        "500": {"$ref":"#/components/responses/Http500"}
+    put:
+      tags: ["Admin"]
+      summary: "Cập nhật cờ quyền Booking của Staff"
+      description: "Cập nhật cờ quyền Booking của Staff"
+      operationId: "editBookingStaffPermissions"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["action","staff_id","can_confirm","can_cancel"]
+              properties:
+                action: {"type":"string","enum":["update_staff_permissions"]}
+                staff_id: {"type":"integer","minimum":1}
+                can_confirm: {"type":"boolean"}
+                can_cancel: {"type":"boolean"}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404":
+          description: "Không tìm thấy dữ liệu phù hợp."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["STAFF_NOT_FOUND"]}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422Variant2"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/admin-bookings.php:
+    get:
+      tags: ["Booking"]
+      summary: "Quản trị xem danh sách Booking"
+      description: "Admin nhận cả thông tin Payment và hold. Staff nhận trường can_confirm/can_cancel. BOOKING_CONFIRM hoặc BOOKING_CANCEL riêng lẻ không vượt qua điều kiện GET của endpoint."
+      operationId: "listAdministrativeBookings"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có BOOKING_VIEW hoặc BOOKING_MANAGE"
+      x-database-effect: "read"
+      parameters:
+        -
+          name: "status"
+          in: "query"
+          required: false
+          description: "Chỉ áp dụng cho Admin; nhánh Staff bỏ qua giá trị lọc."
+          schema:
+            type: "string"
+            enum:
+              - "awaitingpayment"
+              - "pending"
+              - "confirmed"
+              - "rejected"
+              - "cancelled"
+              - "completed"
+              - "expired"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    anyOf:
+                      -
+                        type: "array"
+                        items: {"$ref":"#/components/schemas/AdminBookingRow"}
+                      -
+                        type: "array"
+                        items: {"$ref":"#/components/schemas/StaffBookingRow"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "422":
+          description: "Đầu vào hoặc điều kiện nghiệp vụ không hợp lệ."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["INVALID_BOOKING_DATA"]}
+        "500": {"$ref":"#/components/responses/Http500"}
+    post:
+      tags: ["Booking"]
+      summary: "Xác nhận hoặc hủy Booking từ quản trị"
+      description: "Cần reason cho cả confirm và cancel. Khi Staff thiếu quyền action, trả 403 BOOKING_FORBIDDEN. Hủy Payment Success có thể tạo Refund Pending."
+      operationId: "adminOrStaffBookingAction"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin; Staff có BOOKING_CONFIRM hoặc BOOKING_CANCEL theo action, hoặc BOOKING_MANAGE"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["booking_id","action","reason"]
+              properties:
+                booking_id: {"type":"integer","minimum":1}
+                action: {"type":"string","enum":["confirm","cancel"]}
+                reason: {"type":"string","minLength":1,"maxLength":255}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode:
+                    type: "string"
+                    enum: ["BOOKING_FORBIDDEN","MEMBER_NOT_ACTIVE","PASSWORD_CHANGE_REQUIRED"]
+        "404": {"$ref":"#/components/responses/Http404Variant2"}
+        "409":
+          description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode:
+                    type: "string"
+                    enum:
+                      - "BOOKING_STATE_INVALID"
+                      - "BOOKING_CHANGE_REQUEST_EXISTS"
+                      - "BOOKING_PAYMENT_UNAVAILABLE"
+                      - "BOOKING_SLOT_UNAVAILABLE"
+                      - "TRAINER_NOT_AVAILABLE"
+                      - "MEMBERSHIP_NOT_ACTIVE"
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422Variant3"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/admin-payment.php:
+    post:
+      tags: ["Booking"]
+      summary: "Admin xử lý Payment demo của Booking"
+      description: "Chỉ bật ở môi trường local test độc lập khi APP_ENV=local và PAYMENT_DEMO_ENABLED=1. Payment phải khớp Booking. Staff bị từ chối."
+      operationId: "adminSettleBookingDemo"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["booking_id","payment_id","status"]
+              properties:
+                booking_id: {"type":"integer","minimum":1}
+                payment_id: {"type":"integer","minimum":1}
+                status: {"type":"string","enum":["Success","Failed"]}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404Variant2"}
+        "409":
+          description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["BOOKING_PAYMENT_UNAVAILABLE"]}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422":
+          description: "Đầu vào hoặc điều kiện nghiệp vụ không hợp lệ."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["INVALID_BOOKING_DATA"]}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/availability.php:
+    get:
+      tags: ["Booking"]
+      summary: "Liệt kê PT nhận lịch hoặc lấy khung trống theo ngày"
+      description: "Không có query: danh sách PT có lịch mở, không yêu cầu gói. Để lấy khung trống, gửi cả trainer_id và work_date; cần Membership Active hiện hành. Ngày ngoài kỳ trả slots rỗng. Nhánh slot có thể cập nhật hold hoặc Membership hết hạn. Giờ trả theo Asia/Ho_Chi_Minh."
+      operationId: "getBookingAvailability"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "read-with-maintenance"
+      parameters:
+        -
+          name: "trainer_id"
+          in: "query"
+          required: false
+          schema: {"type":"integer","minimum":1}
+        -
+          name: "work_date"
+          in: "query"
+          required: false
+          schema: {"type":"string","format":"date"}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "object"
+                    required: ["trainers","slots"]
+                    properties:
+                      trainers:
+                        type: "array"
+                        items: {"$ref":"#/components/schemas/AvailableTrainer"}
+                      slots:
+                        type: "array"
+                        items: {"$ref":"#/components/schemas/AvailableSlotRange"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["MEMBERSHIP_NOT_ACTIVE","PASSWORD_CHANGE_REQUIRED"]}
+        "422": {"$ref":"#/components/responses/Http422Variant2"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/calendar.php:
+    get:
+      tags: ["Booking"]
+      summary: "Lấy lịch trống của PT theo tháng"
+      description: "Yêu cầu Membership Active hiện hành. Chỉ trả ngày nằm trong kỳ gói; có thể cập nhật hold và Membership hết hạn khi đọc."
+      operationId: "getBookingCalendar"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "read-with-maintenance"
+      parameters:
+        -
+          name: "trainer_id"
+          in: "query"
+          required: true
+          schema: {"type":"integer","minimum":1}
+        -
+          name: "month"
+          in: "query"
+          required: true
+          schema: {"type":"string","pattern":"^[0-9]{4}-(0[1-9]|1[0-2])$"}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "object"
+                    required: ["trainer","days"]
+                    properties:
+                      trainer: {"$ref":"#/components/schemas/AvailableTrainer"}
+                      days:
+                        type: "object"
+                        description: "Khóa theo YYYY-MM-DD"
+                        additionalProperties:
+                          type: "array"
+                          items: {"$ref":"#/components/schemas/AvailableSlotRange"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["MEMBERSHIP_NOT_ACTIVE","PASSWORD_CHANGE_REQUIRED"]}
+        "404":
+          description: "Không tìm thấy dữ liệu phù hợp."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["TRAINER_NOT_AVAILABLE"]}
+        "422": {"$ref":"#/components/responses/Http422Variant2"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/cancel.php:
+    post:
+      tags: ["Booking"]
+      summary: "Hội viên hủy Booking của chính mình"
+      description: "Cho hủy AwaitingPayment hoặc hủy Pending/Confirmed khi còn ít nhất 24 giờ. Khoản đã thanh toán hợp lệ tạo yêu cầu hoàn tiền Pending; worker xử lý demo."
+      operationId: "cancelOwnBooking"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["booking_id"]
+              properties:
+                booking_id: {"type":"integer","minimum":1}
+                reason: {"type":"string"}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404Variant2"}
+        "409":
+          description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode:
+                    type: "string"
+                    enum: ["BOOKING_STATE_INVALID","BOOKING_CANCELLATION_DEADLINE_PASSED"]
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422Variant2"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/change-request-action.php:
+    post:
+      tags: ["Booking"]
+      summary: "Rút, duyệt hoặc từ chối yêu cầu đổi lịch"
+      description: "Route kiểm tra CSRF và JSON trước khi kiểm tra quyền của action. cancel trả approved=null. reject hoặc nhánh từ chối nghiệp vụ trả approved=false. Khi duyệt hợp lệ cập nhật lịch và kỳ Membership cùng transaction, giữ tiền đã lưu."
+      operationId: "applyBookingChangeAction"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member chủ sở hữu khi cancel; PT của Booking khi approve hoặc reject"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                -
+                  type: "object"
+                  required: ["booking_id","request_id","action"]
+                  properties:
+                    booking_id: {"type":"integer","minimum":1}
+                    request_id: {"type":"integer","minimum":1}
+                    action: {"type":"string","enum":["cancel","approve"]}
+                    reason: {"type":"string"}
+                -
+                  type: "object"
+                  required: ["booking_id","request_id","action","reason"]
+                  properties:
+                    booking_id: {"type":"integer","minimum":1}
+                    request_id: {"type":"integer","minimum":1}
+                    action: {"type":"string","enum":["reject"]}
+                    reason: {"type":"string","minLength":1,"maxLength":255}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data:
+                    type: "object"
+                    required: ["approved"]
+                    properties:
+                      approved: {"type":"boolean","nullable":true}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode:
+                    type: "string"
+                    enum:
+                      - "BOOKING_FORBIDDEN"
+                      - "MEMBER_NOT_ACTIVE"
+                      - "TRAINER_ACCOUNT_NOT_LINKED"
+                      - "PASSWORD_CHANGE_REQUIRED"
+        "404":
+          description: "Không tìm thấy dữ liệu phù hợp."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["BOOKING_NOT_FOUND","BOOKING_CHANGE_REQUEST_NOT_FOUND"]}
+        "409":
+          description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["BOOKING_CHANGE_UPDATE_FAILED","BOOKING_STATE_INVALID"]}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422Variant2"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/change-requests.php:
+    post:
+      tags: ["Booking"]
+      summary: "Gửi yêu cầu đổi lịch"
+      description: "Cùng PT và thời lượng, giữ Booking cũ cho đến khi PT duyệt. Gửi lý do bắt buộc và kỳ gói phải bao phủ ngày đích."
+      operationId: "requestBookingChange"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["booking_id","schedule_id","newStartAt","newEndAt","reason"]
+              properties:
+                booking_id: {"type":"integer","minimum":1}
+                schedule_id: {"type":"integer","minimum":1}
+                newStartAt:
+                  type: "string"
+                  pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+                  description: "Ngày giờ địa phương Asia/Ho_Chi_Minh, định dạng YYYY-MM-DDTHH:mm; lấy từ ca thử, không thêm Z."
+                newEndAt:
+                  type: "string"
+                  pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+                  description: "Ngày giờ địa phương Asia/Ho_Chi_Minh, định dạng YYYY-MM-DDTHH:mm; lấy từ ca thử, không thêm Z."
+                reason: {"type":"string","minLength":1,"maxLength":255}
+      responses:
+        "201":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data:
+                    type: "object"
+                    required: ["request_id"]
+                    properties:
+                      request_id: {"type":"integer","minimum":1}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404Variant2"}
+        "409":
+          description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode:
+                    type: "string"
+                    enum:
+                      - "BOOKING_SLOT_UNAVAILABLE"
+                      - "TRAINER_LEAVE_CONFLICT"
+                      - "MEMBERSHIP_NOT_ACTIVE"
+                      - "BOOKING_CHANGE_DEADLINE_PASSED"
+                      - "BOOKING_STATE_INVALID"
+                      - "TRAINER_NOT_AVAILABLE"
+                      - "BOOKING_DURATION_MISMATCH"
+                      - "BOOKING_CHANGE_REQUEST_EXISTS"
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422Variant3"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/create.php:
+    post:
+      tags: ["Booking"]
+      summary: "Tạo Booking giữ chỗ 15 phút"
+      description: "Kỳ Membership Active bao phủ ngày tập. Đặt trước tối thiểu 24 giờ, các mốc theo bước 15 phút, thời lượng 30–180 phút, trong ca PT và không chồng lấn. Tạo Payment Pending trong cùng transaction. Tối đa 3 Booking tương lai ở Pending hoặc AwaitingPayment còn hạn."
+      operationId: "holdBooking"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["schedule_id","startAt","endAt"]
+              properties:
+                schedule_id: {"type":"integer","minimum":1}
+                startAt:
+                  type: "string"
+                  pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+                  description: "Ngày giờ địa phương Asia/Ho_Chi_Minh, định dạng YYYY-MM-DDTHH:mm; lấy từ ca thử, không thêm Z."
+                endAt:
+                  type: "string"
+                  pattern: "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$"
+                  description: "Ngày giờ địa phương Asia/Ho_Chi_Minh, định dạng YYYY-MM-DDTHH:mm; lấy từ ca thử, không thêm Z."
+                note: {"type":"string"}
+      responses:
+        "201":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data:
+                    type: "object"
+                    required: ["booking_id","status"]
+                    properties:
+                      booking_id: {"type":"integer","minimum":1}
+                      status: {"type":"string","enum":["awaitingpayment"]}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["MEMBER_NOT_ACTIVE","PASSWORD_CHANGE_REQUIRED"]}
+        "409":
+          description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode:
+                    type: "string"
+                    enum:
+                      - "BOOKING_SLOT_UNAVAILABLE"
+                      - "TRAINER_LEAVE_CONFLICT"
+                      - "MEMBERSHIP_NOT_ACTIVE"
+                      - "BOOKING_LIMIT_REACHED"
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422Variant3"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/mine.php:
+    get:
+      tags: ["Booking"]
+      summary: "Xem lịch tập của chính hội viên"
+      description: "ID chủ sở hữu lấy từ phiên. Dùng được sau khi gói hết hạn. Hàm đọc gọi expireHolds nên có thể cập nhật Booking hoặc Payment đã hết hạn."
+      operationId: "listOwnBookings"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "read-with-maintenance"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "array"
+                    items: {"$ref":"#/components/schemas/MemberBookingRow"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/pay-demo.php:
+    post:
+      tags: ["Booking"]
+      summary: "Mô phỏng thanh toán Booking PT"
+      description: "Chỉ bật ở môi trường local test độc lập khi APP_ENV=local và PAYMENT_DEMO_ENABLED=1. Gửi succeed=true để thanh toán Booking thuộc phiên và hold còn hạn. HTTP 200, data.paid=true chuyển Booking sang Pending và Payment sang Success. succeed=false được xử lý ở HTTP 200 với data.paid=false."
+      operationId: "payBookingDemo"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["booking_id"]
+              properties:
+                booking_id: {"type":"integer","minimum":1}
+                succeed: {"type":"boolean","default":true}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data:
+                    type: "object"
+                    required: ["paid"]
+                    properties:
+                      paid: {"type":"boolean"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["MEMBER_NOT_ACTIVE","PASSWORD_CHANGE_REQUIRED"]}
+        "404": {"$ref":"#/components/responses/Http404Variant2"}
+        "409":
+          description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["BOOKING_PAYMENT_UNAVAILABLE"]}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422Variant2"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/trainer-action.php:
+    post:
+      tags: ["Booking"]
+      summary: "PT thao tác với Booking của mình"
+      description: "confirm yêu cầu Pending. reject yêu cầu Pending và lý do. cancel yêu cầu Confirmed chưa bắt đầu và lý do. complete yêu cầu Confirmed đã kết thúc và Payment hợp lệ. Chặn khi còn yêu cầu đổi lịch Pending."
+      operationId: "trainerBookingAction"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "PT (session trainer)"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                -
+                  type: "object"
+                  required: ["booking_id","action"]
+                  properties:
+                    booking_id: {"type":"integer","minimum":1}
+                    action: {"type":"string","enum":["confirm","complete"]}
+                    reason: {"type":"string"}
+                -
+                  type: "object"
+                  required: ["booking_id","action","reason"]
+                  properties:
+                    booking_id: {"type":"integer","minimum":1}
+                    action: {"type":"string","enum":["cancel","reject"]}
+                    reason: {"type":"string","minLength":1,"maxLength":255}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode:
+                    type: "string"
+                    enum:
+                      - "BOOKING_FORBIDDEN"
+                      - "TRAINER_ACCOUNT_NOT_LINKED"
+                      - "MEMBER_NOT_ACTIVE"
+                      - "PASSWORD_CHANGE_REQUIRED"
+        "404": {"$ref":"#/components/responses/Http404Variant2"}
+        "409":
+          description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode:
+                    type: "string"
+                    enum:
+                      - "BOOKING_STATE_INVALID"
+                      - "BOOKING_CHANGE_REQUEST_EXISTS"
+                      - "BOOKING_PAYMENT_UNAVAILABLE"
+                      - "BOOKING_SLOT_UNAVAILABLE"
+                      - "TRAINER_NOT_AVAILABLE"
+                      - "MEMBERSHIP_NOT_ACTIVE"
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422Variant3"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/trainer-bookings.php:
+    get:
+      tags: ["Booking"]
+      summary: "Lấy Booking được gán cho PT"
+      description: "PT chỉ đọc Booking của mình; loại AwaitingPayment và Expired. Có thông tin hội viên liên quan và lịch sử đổi lịch."
+      operationId: "listTrainerBookings"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "PT (session trainer)"
+      x-database-effect: "read"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "array"
+                    items: {"$ref":"#/components/schemas/TrainerBookingRow"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["TRAINER_ACCOUNT_NOT_LINKED","PASSWORD_CHANGE_REQUIRED"]}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/trainer-leaves.php:
+    get:
+      tags: ["Schedule"]
+      summary: "Xem lịch nghỉ của PT hiện tại"
+      description: "Xem lịch nghỉ của PT hiện tại"
+      operationId: "listTrainerLeaves"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "PT (session trainer)"
+      x-database-effect: "read"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "array"
+                    items: {"$ref":"#/components/schemas/TrainerLeaveRow"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404Variant3"}
+        "500": {"$ref":"#/components/responses/Http500"}
+    post:
+      tags: ["Schedule"]
+      summary: "Đăng ký nghỉ và đóng khung giờ phù hợp"
+      description: "Khi không có cặp giờ, kiểm tra nghỉ cả ngày. Nếu đụng Booking Pending hoặc Confirmed, trả 409 kèm conflicts. Handler chèn lịch nghỉ và khóa các Schedule Open phù hợp."
+      operationId: "registerTrainerLeave"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "PT (session trainer)"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["leave_date","reason"]
+              properties:
+                leave_date: {"type":"string","format":"date"}
+                start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route.","nullable":true}
+                end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route.","nullable":true}
+                reason: {"type":"string"}
+      responses:
+        "201":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data:
+                    type: "object"
+                    required: ["id","leave_date","start_time","end_time","reason"]
+                    properties:
+                      id: {"type":"integer","minimum":1}
+                      leave_date: {"type":"string","format":"date"}
+                      start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route.","nullable":true}
+                      end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route.","nullable":true}
+                      reason: {"type":"string"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404Variant3"}
+        "409":
+          description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["BOOKING_CONFLICT"]}
+                  conflicts:
+                    type: "array"
+                    items:
+                      type: "object"
+                      properties:
+                        booking_id: {"type":"integer","minimum":1}
+                        status: {"type":"string","enum":["Pending","Confirmed"]}
+                        member_name: {"type":"string"}
+                        member_phone: {"type":"string","nullable":true}
+                        start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+                        end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422":
+          description: "Đầu vào hoặc điều kiện nghiệp vụ không hợp lệ."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["INVALID_DATE","MISSING_REASON","LEAVE_IN_PAST"]}
+        "500": {"$ref":"#/components/responses/Http500"}
+    delete:
+      tags: ["Schedule"]
+      summary: "Xóa lịch nghỉ của PT hiện tại"
+      description: "Chỉ xóa lịch nghỉ thuộc PT. Lệnh xóa không mở lại Schedule từng bị đóng bởi thao tác nghỉ."
+      operationId: "deleteTrainerLeave"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "PT (session trainer)"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["id"]
+              properties:
+                id: {"type":"integer","minimum":1}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404":
+          description: "Không tìm thấy dữ liệu phù hợp."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["TRAINER_NOT_FOUND","LEAVE_NOT_FOUND"]}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422":
+          description: "Đầu vào hoặc điều kiện nghiệp vụ không hợp lệ."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["INVALID_LEAVE_DATA"]}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/booking/trainer-schedules.php:
+    get:
+      tags: ["Schedule"]
+      summary: "Xem ca làm việc của PT hiện tại"
+      description: "Xem ca làm việc của PT hiện tại"
+      operationId: "listTrainerSchedules"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "PT (session trainer)"
+      x-database-effect: "read"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "array"
+                    items: {"$ref":"#/components/schemas/TrainerScheduleRow"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["TRAINER_ACCOUNT_NOT_LINKED","PASSWORD_CHANGE_REQUIRED"]}
+        "500": {"$ref":"#/components/responses/Http500"}
+    post:
+      tags: ["Schedule"]
+      summary: "Tạo ca riêng hoặc nhiều ca PT"
+      description: "Batch có thể thành công từng ca. Đọc data.created, data.errors, data.total_created; HTTP 201 của batch không chứng minh toàn bộ ca đã tạo."
+      operationId: "createTrainerSchedule"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "PT (session trainer)"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                -
+                  type: "object"
+                  required: ["work_date","start_time","end_time"]
+                  properties:
+                    work_date: {"type":"string","format":"date"}
+                    start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+                    end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+                  not: {"required":["batch"]}
+                -
+                  type: "object"
+                  required: ["batch"]
+                  properties:
+                    batch:
+                      type: "array"
+                      items:
+                        type: "object"
+                        required: ["work_date","start_time","end_time"]
+                        properties:
+                          work_date: {"type":"string","format":"date"}
+                          start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+                          end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+                      minItems: 1
+      responses:
+        "201":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data:
+                    oneOf:
+                      -
+                        type: "object"
+                        required: ["schedule_id"]
+                        properties:
+                          schedule_id: {"type":"integer","minimum":1}
+                      -
+                        type: "object"
+                        required: ["created","errors","total_created"]
+                        properties:
+                          created:
+                            type: "array"
+                            items:
+                              type: "object"
+                              properties:
+                                schedule_id: {"type":"integer","minimum":1}
+                                work_date: {"type":"string","format":"date"}
+                                start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+                                end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+                          errors:
+                            type: "array"
+                            items:
+                              type: "object"
+                              properties:
+                                work_date: {"type":"string","format":"date"}
+                                start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+                                end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+                                message: {"type":"string"}
+                          total_created: {"type":"integer"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403Variant2"}
+        "404": {"$ref":"#/components/responses/Http404Variant4"}
+        "409": {"$ref":"#/components/responses/Http409Variant2"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422Variant4"}
+        "500": {"$ref":"#/components/responses/Http500"}
+    put:
+      tags: ["Schedule"]
+      summary: "Sửa ca làm việc của PT"
+      description: "Sửa ca làm việc của PT"
+      operationId: "editTrainerSchedule"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "PT (session trainer)"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["schedule_id","work_date","start_time","end_time"]
+              properties:
+                schedule_id: {"type":"integer","minimum":1}
+                work_date: {"type":"string","format":"date"}
+                start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+                end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403Variant2"}
+        "404": {"$ref":"#/components/responses/Http404Variant4"}
+        "409": {"$ref":"#/components/responses/Http409Variant2"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422Variant4"}
+        "500": {"$ref":"#/components/responses/Http500"}
+    delete:
+      tags: ["Schedule"]
+      summary: "Khóa hoặc xóa ca của PT"
+      description: "Bỏ permanent hoặc false để khóa ca. true để xóa; kiểm tra lịch đã dùng và yêu cầu đổi lịch đang chờ."
+      operationId: "closeOrDeleteTrainerSchedule"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "PT (session trainer)"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["schedule_id"]
+              properties:
+                schedule_id: {"type":"integer","minimum":1}
+                permanent: {"type":"boolean","default":false}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403Variant2"}
+        "404": {"$ref":"#/components/responses/Http404Variant4"}
+        "409": {"$ref":"#/components/responses/Http409Variant2"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422Variant4"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/earnings/admin-earnings.php:
+    get:
+      tags: ["Earnings"]
+      summary: "Xem báo cáo thu nhập PT"
+      description: "Xem báo cáo thu nhập PT"
+      operationId: "listAdministrativeTrainerEarnings"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có REPORT_VIEW"
+      x-database-effect: "read"
+      parameters:
+        -
+          name: "pt_id"
+          in: "query"
+          required: false
+          schema: {"type":"integer","minimum":1}
+        -
+          name: "month"
+          in: "query"
+          required: false
+          schema: {"type":"string","pattern":"^[0-9]{4}-(0[1-9]|1[0-2])$"}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data:
+                    type: "object"
+                    required: ["summary_by_pt","rows","trainers","filters"]
+                    properties:
+                      summary_by_pt:
+                        type: "array"
+                        items:
+                          type: "object"
+                          properties:
+                            pt_id: {"type":"integer","minimum":1}
+                            trainer_name: {"type":"string"}
+                            total_earnings: {"type":"number"}
+                            paid_earnings: {"type":"number"}
+                            pending_earnings: {"type":"number"}
+                            total_sessions: {"type":"integer"}
+                            avg_per_session: {"type":"number"}
+                      rows:
+                        type: "array"
+                        items: {"$ref":"#/components/schemas/AdminEarningRow"}
+                      trainers:
+                        type: "array"
+                        items:
+                          type: "object"
+                          properties:
+                            trainer_id: {"type":"integer","minimum":1}
+                            full_name: {"type":"string"}
+                      filters:
+                        type: "object"
+                        properties:
+                          pt_id: {"type":"integer","minimum":1,"nullable":true}
+                          month: {"type":"string","pattern":"^[0-9]{4}-(0[1-9]|1[0-2])$","nullable":true}
+        "401":
+          description: "Yêu cầu phiên đăng nhập phù hợp."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["UNAUTHORIZED"]}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["FORBIDDEN","PASSWORD_CHANGE_REQUIRED"]}
+        "422": {"$ref":"#/components/responses/Http422"}
+        "500":
+          description: "Không thể xử lý do lỗi máy chủ."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["INTERNAL_SERVER_ERROR"]}
+  /backend/api/earnings/my-earnings.php:
+    get:
+      tags: ["Earnings"]
+      summary: "Xem thu nhập và biểu đồ của PT hiện tại"
+      description: "Xem thu nhập và biểu đồ của PT hiện tại"
+      operationId: "getMyTrainerEarnings"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "PT (session trainer)"
+      x-database-effect: "read"
+      parameters:
+        -
+          name: "from_date"
+          in: "query"
+          required: false
+          schema: {"type":"string","format":"date"}
+        -
+          name: "to_date"
+          in: "query"
+          required: false
+          schema: {"type":"string","format":"date"}
+        -
+          name: "month"
+          in: "query"
+          required: false
+          description: "Áp dụng khi không có from_date hoặc to_date."
+          schema: {"type":"string","pattern":"^[0-9]{4}-(0[1-9]|1[0-2])$"}
+        -
+          name: "status"
+          in: "query"
+          required: false
+          schema: {"type":"string","enum":["Paid","Pending"]}
+        -
+          name: "search"
+          in: "query"
+          required: false
+          description: "Tìm theo tên hoặc số điện thoại hội viên."
+          schema: {"type":"string"}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data:
+                    type: "object"
+                    required: ["summary","chart","chart_mode","rows","filters"]
+                    properties:
+                      summary:
+                        type: "object"
+                        properties:
+                          total_earnings: {"type":"number"}
+                          paid_earnings: {"type":"number"}
+                          pending_earnings: {"type":"number"}
+                          total_sessions: {"type":"integer"}
+                          avg_per_session: {"type":"number"}
+                      chart:
+                        type: "array"
+                        items:
+                          type: "object"
+                          properties:
+                            period: {"type":"string"}
+                            label: {"type":"string"}
+                            total_earnings: {"type":"number"}
+                            paid_earnings: {"type":"number"}
+                            pending_earnings: {"type":"number"}
+                            sessions_count: {"type":"integer"}
+                      chart_mode: {"type":"string","enum":["day","month"]}
+                      rows:
+                        type: "array"
+                        items: {"$ref":"#/components/schemas/TrainerEarningRow"}
+                      filters:
+                        type: "object"
+                        properties:
+                          from_date: {"type":"string","format":"date","nullable":true}
+                          to_date: {"type":"string","format":"date","nullable":true}
+                          month: {"type":"string","pattern":"^[0-9]{4}-(0[1-9]|1[0-2])$","nullable":true}
+                          status: {"type":"string","enum":["Paid","Pending","all"]}
+                          search: {"type":"string"}
+        "401":
+          description: "Yêu cầu phiên đăng nhập phù hợp."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["UNAUTHORIZED"]}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["FORBIDDEN","PASSWORD_CHANGE_REQUIRED"]}
+        "404": {"$ref":"#/components/responses/Http404Variant3"}
+        "422":
+          description: "Đầu vào hoặc điều kiện nghiệp vụ không hợp lệ."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["INVALID_DATE_RANGE"]}
+        "500":
+          description: "Không thể xử lý do lỗi máy chủ."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["INTERNAL_SERVER_ERROR"]}
+  /backend/api/membership/cancel.php:
+    post:
+      tags: ["Membership"]
+      summary: "Hội viên hủy gói chờ thanh toán"
+      description: "Chỉ hủy Membership PendingPayment của chính hội viên. Từ chối gói Active."
+      operationId: "cancelMyPendingMembership"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["membership_id"]
+              properties:
+                membership_id: {"type":"integer","minimum":1}
+                reason: {"type":"string","nullable":true}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422"}
+  /backend/api/membership/current.php:
+    get:
+      tags: ["Membership"]
+      summary: "Lấy gói hiện hành của hội viên"
+      description: "data là null khi không có kỳ hiệu lực. Có thể chuyển Membership Active đã quá hạn thành Expired và ghi lịch sử. Cả chưa đăng nhập và khác role Member trả 401 ở endpoint này."
+      operationId: "getCurrentMembership"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "read-with-maintenance"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    anyOf:
+                      - {"$ref":"#/components/schemas/CurrentMembership"}
+                      - {"type":"string","nullable":true,"enum":[null]}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/membership/history.php:
+    get:
+      tags: ["Membership"]
+      summary: "Lịch sử gói của hội viên"
+      description: "Có gọi expirePendingMemberships cho hội viên hiện tại, có thể cập nhật Membership/Payment hết hạn."
+      operationId: "listMyMemberships"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "read-with-maintenance"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "array"
+                    items: {"$ref":"#/components/schemas/MembershipHistoryRow"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/membership/manage-plans.php:
+    get:
+      tags: ["Membership"]
+      summary: "Đọc danh mục gói quản trị"
+      description: "Đọc danh mục gói quản trị"
+      operationId: "listManagedPlans"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có PLAN_VIEW hoặc PLAN_MANAGE"
+      x-database-effect: "read"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "array"
+                    items: {"$ref":"#/components/schemas/ManagedPlan"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "500": {"$ref":"#/components/responses/Http500"}
+    post:
+      tags: ["Membership"]
+      summary: "Tạo gói hoặc ngừng bán qua action"
+      description: "Payload thông thường tạo gói. action=discontinue và plan_id gọi nhánh ngừng bán. Cả hai nhánh POST thành công trả 201."
+      operationId: "createOrDiscontinuePlan"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có PLAN_MANAGE"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                -
+                  type: "object"
+                  required: ["name","price","duration_days"]
+                  properties:
+                    name: {"type":"string"}
+                    price:
+                      anyOf:
+                        - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+                        - {"type":"number"}
+                      description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+                    duration_days: {"type":"integer","minimum":1}
+                    description: {"type":"string","nullable":true}
+                    status: {"type":"string","enum":["Active","Discontinued"],"default":"Active"}
+                    action:
+                      type: "string"
+                      description: "Bỏ trống khi tạo gói. Giá trị discontinue chọn nhánh ngừng bán."
+                  not:
+                    required: ["action"]
+                    properties:
+                      action: {"type":"string","enum":["discontinue"]}
+                -
+                  type: "object"
+                  required: ["action","plan_id"]
+                  properties:
+                    action: {"type":"string","enum":["discontinue"]}
+                    plan_id: {"type":"integer","minimum":1}
+      responses:
+        "201":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  -
+                    type: "object"
+                    required: ["success","message","data"]
+                    properties:
+                      success: {"type":"boolean","enum":[true]}
+                      message: {"type":"string"}
+                      data:
+                        type: "object"
+                        required: ["plan_id"]
+                        properties:
+                          plan_id: {"type":"integer","minimum":1}
+                  -
+                    type: "object"
+                    required: ["success","message"]
+                    properties:
+                      success: {"type":"boolean","enum":[true]}
+                      message: {"type":"string"}
+                    not: {"required":["data"]}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422"}
+    put:
+      tags: ["Membership"]
+      summary: "Sửa thông tin gói"
+      description: "Sửa thông tin gói"
+      operationId: "editMembershipPlan"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có PLAN_MANAGE"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["plan_id","name","price","duration_days"]
+              properties:
+                name: {"type":"string"}
+                price:
+                  anyOf:
+                    - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+                    - {"type":"number"}
+                  description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+                duration_days: {"type":"integer","minimum":1}
+                description: {"type":"string","nullable":true}
+                status: {"type":"string","enum":["Active","Discontinued"],"default":"Active"}
+                plan_id: {"type":"integer","minimum":1}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data:
+                    type: "object"
+                    required: ["plan_id"]
+                    properties:
+                      plan_id: {"type":"integer","minimum":1}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422"}
+    patch:
+      tags: ["Membership"]
+      summary: "Ngừng bán gói"
+      description: "Ngừng bán gói"
+      operationId: "discontinueMembershipPlan"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có PLAN_MANAGE"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["plan_id"]
+              properties:
+                plan_id: {"type":"integer","minimum":1}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422"}
+  /backend/api/membership/manage.php:
+    get:
+      tags: ["Membership"]
+      summary: "Quản lý kỳ Membership của hội viên"
+      description: "Quản lý kỳ Membership của hội viên"
+      operationId: "listManagedMemberships"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có MEMBERSHIP_VIEW hoặc MEMBERSHIP_MANAGE"
+      x-database-effect: "read"
+      parameters:
+        -
+          name: "status"
+          in: "query"
+          required: false
+          schema: {"type":"string","enum":["PendingPayment","Active","Expired","Cancelled"]}
+        -
+          name: "member_id"
+          in: "query"
+          required: false
+          schema: {"type":"integer","minimum":1}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "array"
+                    items: {"$ref":"#/components/schemas/ManagedMembership"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "422": {"$ref":"#/components/responses/Http422"}
+    post:
+      tags: ["Membership"]
+      summary: "Quản trị hủy Membership của hội viên"
+      description: "Có thể hủy kỳ PendingPayment hoặc Active theo nghiệp vụ quản trị."
+      operationId: "cancelManagedMembership"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có MEMBERSHIP_MANAGE"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["membership_id"]
+              properties:
+                membership_id: {"type":"integer","minimum":1}
+                reason: {"type":"string","nullable":true}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422"}
+  /backend/api/membership/plans.php:
+    get:
+      tags: ["Membership"]
+      summary: "Danh sách gói đang bán"
+      description: "Danh sách gói đang bán"
+      operationId: "listPublicPlans"
+      security: []
+      x-database-effect: "read"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "array"
+                    items: {"$ref":"#/components/schemas/MembershipPlan"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/membership/register.php:
+    post:
+      tags: ["Membership"]
+      summary: "Đăng ký gói hội viên"
+      description: "Tạo Membership PendingPayment và Payment Pending. membership_id nằm ở cấp ngoài của JSON. Kiểm tra nghiệp vụ thất bại trả 400 với message."
+      operationId: "registerMembership"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["plan_id"]
+              properties:
+                plan_id: {"type":"integer","minimum":1}
+      responses:
+        "201":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","membership_id"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  membership_id: {"type":"integer","minimum":1}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "415": {"$ref":"#/components/responses/Http415"}
+  /backend/api/membership/renew.php:
+    post:
+      tags: ["Membership"]
+      summary: "Gia hạn gói hội viên"
+      description: "membership_id là kỳ gói cũ đã hết hạn của chính hội viên. Tạo kỳ chờ thanh toán và Payment Pending."
+      operationId: "renewMembership"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["membership_id","plan_id"]
+              properties:
+                membership_id: {"type":"integer","minimum":1}
+                plan_id: {"type":"integer","minimum":1}
+      responses:
+        "201":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","membership_id"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  membership_id: {"type":"integer","minimum":1}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422"}
+  /backend/api/notification/list.php:
+    get:
+      tags: ["Notification"]
+      summary: "Đọc thông báo của phiên hiện tại"
+      description: "Trả tối đa 30 thông báo mới nhất, cùng số chưa đọc và đường dẫn theo vai trò nếu có."
+      operationId: "listMyNotifications"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member, PT, Staff hoặc Admin đã đăng nhập"
+      x-database-effect: "read"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "object"
+                    required: ["notifications","unread_count"]
+                    properties:
+                      notifications:
+                        type: "array"
+                        items: {"$ref":"#/components/schemas/NotificationRow"}
+                      unread_count: {"type":"integer"}
+        "401":
+          description: "Yêu cầu phiên đăng nhập phù hợp."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["UNAUTHENTICATED"]}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/notification/read.php:
+    post:
+      tags: ["Notification"]
+      summary: "Đánh dấu một hoặc tất cả thông báo đã đọc"
+      description: "all=true đánh dấu mọi thông báo của chính tài khoản. Nếu không, cần id. Chỉ cập nhật thông báo thuộc phiên. Route đọc JSON raw."
+      operationId: "markMyNotificationsRead"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member, PT, Staff hoặc Admin đã đăng nhập"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                -
+                  type: "object"
+                  required: ["all"]
+                  properties:
+                    all: {"type":"boolean","enum":[true]}
+                -
+                  type: "object"
+                  required: ["id"]
+                  properties:
+                    all: {"type":"boolean","enum":[false]}
+                    id: {"type":"integer","minimum":1}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401":
+          description: "Yêu cầu phiên đăng nhập phù hợp."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["UNAUTHENTICATED"]}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "422": {"$ref":"#/components/responses/Http422"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/payment/create.php:
+    post:
+      tags: ["Payment"]
+      summary: "Lấy hoặc tạo lại Payment Pending của Membership"
+      description: "Trả HTTP 200 cả khi lấy lại giao dịch Pending và khi tạo giao dịch Pending mới. Chỉ dùng Membership của phiên đang chờ thanh toán."
+      operationId: "prepareMembershipPayment"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["membership_id"]
+              properties:
+                membership_id: {"type":"integer","minimum":1}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data: {"$ref":"#/components/schemas/PendingMembershipPayment"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404"}
+        "409": {"$ref":"#/components/responses/Http409"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/payment/history.php:
+    get:
+      tags: ["Payment"]
+      summary: "Xem lịch sử thanh toán và hoàn tiền"
+      description: "Xem lịch sử thanh toán và hoàn tiền"
+      operationId: "listMyPayments"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "read"
+      parameters:
+        -
+          name: "type"
+          in: "query"
+          required: false
+          description: "type=pt chỉ trả Payment có booking_id; bỏ qua tham số để xem tối đa 100 giao dịch của hội viên."
+          schema: {"type":"string","enum":["pt"]}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "array"
+                    items: {"$ref":"#/components/schemas/MemberPaymentHistoryRow"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404"}
+        "409": {"$ref":"#/components/responses/Http409"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/payment/pay-demo.php:
+    post:
+      tags: ["Payment"]
+      summary: "Thanh toán demo Membership bằng thẻ thử hoặc QR"
+      description: "Chỉ bật ở môi trường local test độc lập khi APP_ENV=local và PAYMENT_DEMO_ENABLED=1. Nếu tắt demo, route này trả 404 trước kiểm tra Member. Thẻ thất bại hoặc QR failure đã xử lý trả HTTP 200, success=true, data.payment_status=Failed; lấy Payment Pending mới để thử lại."
+      operationId: "settleMembershipPaymentDemo"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                -
+                  type: "object"
+                  required: ["payment_id","test_card"]
+                  properties:
+                    payment_id: {"type":"integer","minimum":1}
+                    method: {"type":"string","enum":["card"],"default":"card"}
+                    test_card:
+                      type: "string"
+                      writeOnly: true
+                      description: "Dùng một trong hai số thẻ kiểm thử khai báo tại PaymentService::DEMO_CARD_SUCCESS / DEMO_CARD_FAILURE."
+                -
+                  type: "object"
+                  required: ["payment_id","method","outcome"]
+                  properties:
+                    payment_id: {"type":"integer","minimum":1}
+                    method: {"type":"string","enum":["qr"]}
+                    outcome: {"type":"string","enum":["success","failure"]}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data:
+                    type: "object"
+                    required: ["payment_id","membership_id","payment_status","membership_status"]
+                    properties:
+                      payment_id: {"type":"integer","minimum":1}
+                      membership_id: {"type":"integer","minimum":1}
+                      payment_status: {"type":"string","enum":["Success","Failed"]}
+                      membership_status: {"type":"string","enum":["Active","PendingPayment"]}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404":
+          description: "Demo chưa bật hoặc không tìm thấy giao dịch thuộc hội viên."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+        "409": {"$ref":"#/components/responses/Http409"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/profile/change-password.php:
+    post:
+      tags: ["Profile"]
+      summary: "Đổi mật khẩu của phiên hiện tại"
+      description: "Dùng mật khẩu hiện tại, mật khẩu mới và xác nhận. Cho phép cả phiên đang bị yêu cầu đổi mật khẩu tạm. Route đọc JSON raw."
+      operationId: "changeMyPassword"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member, PT, Staff hoặc Admin đã đăng nhập"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["current_password","new_password","confirm_password"]
+              properties:
+                current_password: {"type":"string","format":"password","writeOnly":true}
+                new_password: {"type":"string","format":"password","writeOnly":true}
+                confirm_password: {"type":"string","format":"password","writeOnly":true}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/profile/me.php:
+    get:
+      tags: ["Profile"]
+      summary: "Xem thông tin của phiên hiện tại"
+      description: "Xem thông tin của phiên hiện tại"
+      operationId: "getMyProfile"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member, PT, Staff hoặc Admin đã đăng nhập"
+      x-database-effect: "read"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  data: {"$ref":"#/components/schemas/OwnProfile"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/profile/update.php:
+    post:
+      tags: ["Profile"]
+      summary: "Cập nhật thông tin cá nhân"
+      description: "Member lưu thêm ngày sinh, giới tính, địa chỉ, liên hệ khẩn cấp. Admin/Staff lưu thêm ngày sinh, giới tính. PT cập nhật phần hồ sơ PT qua trainer/my-profile.php. Route này giải mã JSON raw."
+      operationId: "updateMyProfile"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member, PT, Staff hoặc Admin đã đăng nhập"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["full_name","phone"]
+              properties:
+                full_name: {"type":"string","maxLength":100}
+                phone: {"type":"string","pattern":"^[0-9]{10}$"}
+                date_of_birth: {"type":"string","nullable":true}
+                gender: {"type":"string","enum":["","Male","Female","Other",null],"nullable":true}
+                address: {"type":"string","nullable":true}
+                emergency_contact: {"type":"string","nullable":true}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404"}
+        "409": {"$ref":"#/components/responses/Http409"}
+        "422": {"$ref":"#/components/responses/Http422"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/trainer/create-trainer.php:
+    post:
+      tags: ["Trainer"]
+      summary: "Tạo hồ sơ PT"
+      description: "Chỉ Admin được gửi account để cấp thông tin đăng nhập. Staff có PT_MANAGE có thể gửi dữ liệu hồ sơ theo các trường còn lại."
+      operationId: "createTrainer"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có PT_MANAGE"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["full_name","specialty","experience_years"]
+              properties:
+                full_name: {"type":"string"}
+                specialty: {"type":"string"}
+                experience_years: {"type":"integer","minimum":0,"maximum":255}
+                description: {"type":"string","nullable":true}
+                account:
+                  type: "object"
+                  required: ["email","phone","password"]
+                  properties:
+                    email: {"type":"string","format":"email"}
+                    phone: {"type":"string","pattern":"^[0-9]{10}$"}
+                    password: {"type":"string","format":"password","writeOnly":true}
+      responses:
+        "201":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data:
+                    type: "object"
+                    required: ["trainer_id"]
+                    properties:
+                      trainer_id: {"type":"integer","minimum":1}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404"}
+        "409": {"$ref":"#/components/responses/Http409"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/trainer/delete-trainer.php:
+    post:
+      tags: ["Trainer"]
+      summary: "Kiểm tra điều kiện hoặc xóa PT"
+      description: "check_only=true chỉ trả kết quả kiểm tra eligible/reasons. Bỏ hoặc false mới thực hiện xóa nếu đủ điều kiện. Route hỗ trợ POST và DELETE với JSON."
+      operationId: "deleteTrainerPost"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có PT_MANAGE"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["trainer_id"]
+              properties:
+                trainer_id: {"type":"integer","minimum":1}
+                check_only: {"type":"boolean","default":false}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200Variant2"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404Variant5"}
+        "409": {"$ref":"#/components/responses/Http409Variant3"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "500": {"$ref":"#/components/responses/Http500"}
+    delete:
+      tags: ["Trainer"]
+      summary: "Kiểm tra điều kiện hoặc xóa PT"
+      description: "check_only=true chỉ trả kết quả kiểm tra eligible/reasons. Bỏ hoặc false mới thực hiện xóa nếu đủ điều kiện. Route hỗ trợ POST và DELETE với JSON."
+      operationId: "deleteTrainerDelete"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có PT_MANAGE"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["trainer_id"]
+              properties:
+                trainer_id: {"type":"integer","minimum":1}
+                check_only: {"type":"boolean","default":false}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200Variant2"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "401": {"$ref":"#/components/responses/Http401"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404Variant5"}
+        "409": {"$ref":"#/components/responses/Http409Variant3"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/trainer/my-profile.php:
+    get:
+      tags: ["Trainer"]
+      summary: "PT xem hồ sơ của chính mình"
+      description: "PT xem hồ sơ của chính mình"
+      operationId: "getTrainerProfile"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "PT (session trainer)"
+      x-database-effect: "read"
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data: {"$ref":"#/components/schemas/OwnTrainerProfile"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404":
+          description: "Không tìm thấy dữ liệu phù hợp."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  data: {"type":"object","nullable":true}
+    put:
+      tags: ["Trainer"]
+      summary: "PT sửa thông tin hồ sơ của chính mình"
+      description: "Gửi ngày sinh YYYY-MM-DD, hoặc để trống/null. Có thể cập nhật tên, chuyên môn, kinh nghiệm, giới thiệu, ngày sinh và giới tính."
+      operationId: "editTrainerProfile"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "PT (session trainer)"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["full_name","specialty","experience_years"]
+              properties:
+                full_name: {"type":"string"}
+                specialty: {"type":"string"}
+                experience_years: {"type":"integer","minimum":0,"maximum":255}
+                description: {"type":"string","nullable":true}
+                date_of_birth: {"type":"string","nullable":true}
+                gender: {"type":"string","enum":["","Male","Female","Other",null],"nullable":true}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "422": {"$ref":"#/components/responses/Http422"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/trainer/trainer-detail.php:
+    get:
+      tags: ["Trainer"]
+      summary: "Xem hồ sơ công khai của PT"
+      description: "Công khai, chỉ trả PT đang hoạt động. id là trainer_id từ danh sách PT."
+      operationId: "getPublicTrainer"
+      security: []
+      x-database-effect: "read"
+      parameters:
+        -
+          name: "id"
+          in: "query"
+          required: true
+          schema: {"type":"integer","minimum":1}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data: {"$ref":"#/components/schemas/PublicTrainerDetail"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "404": {"$ref":"#/components/responses/Http404"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/trainer/trainers.php:
+    get:
+      tags: ["Trainer"]
+      summary: "Xem danh sách PT"
+      description: "Mặc định công khai, chỉ trả PT đang hoạt động. Route hiện không gác HTTP method; contract mô tả GET được giao diện dùng."
+      operationId: "listTrainers"
+      security: []
+      x-database-effect: "read"
+      parameters:
+        -
+          name: "all"
+          in: "query"
+          required: false
+          description: "all=1 trả danh sách quản trị nếu phiên có PT_MANAGE hoặc ACCOUNT_LOCK, hoặc là Admin. Thiếu quyền vẫn trả danh sách công khai."
+          schema: {"type":"string","enum":["1"]}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","data"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  data:
+                    anyOf:
+                      -
+                        type: "array"
+                        items: {"$ref":"#/components/schemas/PublicTrainerRow"}
+                      -
+                        type: "array"
+                        items: {"$ref":"#/components/schemas/ManagedTrainerRow"}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","errorCode"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  errorCode: {"type":"string","enum":["PASSWORD_CHANGE_REQUIRED"]}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/trainer/update-trainer-status.php:
+    post:
+      tags: ["Trainer"]
+      summary: "Đổi trạng thái hồ sơ hoặc khóa tài khoản PT"
+      description: "account_lock true/false chọn khóa/mở khóa và không được đi kèm archive=true. Bỏ account_lock hoặc gửi null để dùng hành vi cập nhật hồ sơ."
+      operationId: "setTrainerStatus"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin; Staff cần PT_MANAGE cho hồ sơ hoặc ACCOUNT_LOCK cho khóa/mở khóa"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["trainer_id","is_active"]
+              properties:
+                trainer_id: {"type":"integer","minimum":1}
+                is_active: {"type":"integer","enum":[0,1]}
+                archive: {"type":"boolean","default":false}
+                account_lock: {"type":"boolean","nullable":true}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "404": {"$ref":"#/components/responses/Http404"}
+        "409": {"$ref":"#/components/responses/Http409"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /backend/api/trainer/update-trainer.php:
+    post:
+      tags: ["Trainer"]
+      summary: "Cập nhật hồ sơ quản trị PT"
+      description: "Cập nhật hồ sơ quản trị PT"
+      operationId: "updateTrainer"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Admin hoặc Staff có PT_MANAGE"
+      x-database-effect: "write"
+      parameters:
+        - {"$ref":"#/components/parameters/CsrfHeader"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["trainer_id","full_name","specialty","experience_years"]
+              properties:
+                trainer_id: {"type":"integer","minimum":1}
+                full_name: {"type":"string"}
+                specialty: {"type":"string"}
+                experience_years: {"type":"integer","minimum":0,"maximum":255}
+                description: {"type":"string","nullable":true}
+      responses:
+        "200": {"$ref":"#/components/responses/Http200"}
+        "400": {"$ref":"#/components/responses/Http400"}
+        "403": {"$ref":"#/components/responses/Http403"}
+        "415": {"$ref":"#/components/responses/Http415"}
+        "500": {"$ref":"#/components/responses/Http500"}
+  /frontend/pages/auth/change-password.php:
+    get:
+      tags: ["Auth"]
+      summary: "Lấy HTML đổi mật khẩu tạm"
+      description: "Lấy HTML đổi mật khẩu tạm"
+      operationId: "getTemporaryPasswordForm"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Tài khoản trong phiên có must_change_password"
+      x-database-effect: "session"
+      responses:
+        "200":
+          description: "Form có thuộc tính data-csrf của phiên sau đăng nhập."
+          content:
+            text/html:
+              schema: {"type":"string"}
+        "302":
+          description: "Thiếu phiên hoặc không có yêu cầu đổi mật khẩu tạm."
+          headers:
+            Location:
+              schema: {"type":"string"}
+            Set-Cookie:
+              schema: {"type":"string"}
+              description: "Cookie nếu phiên được tạo, đổi hoặc xóa."
+  /frontend/pages/auth/login.php:
+    get:
+      tags: ["Auth"]
+      summary: "Lấy form đăng nhập và CSRF trước đăng nhập"
+      description: "Lấy form đăng nhập và CSRF trước đăng nhập"
+      operationId: "getLoginForm"
+      security: []
+      x-database-effect: "session"
+      responses:
+        "200":
+          description: "HTML có input name=csrf_token. Cookie phiên dùng lại khi POST."
+          content:
+            text/html:
+              schema: {"type":"string"}
+        "302":
+          description: "Đã có phiên hợp lệ, chuyển tới trang theo vai trò hoặc màn đổi mật khẩu tạm."
+          headers:
+            Location:
+              schema: {"type":"string"}
+            Set-Cookie:
+              schema: {"type":"string"}
+              description: "Cookie nếu phiên được tạo, đổi hoặc xóa."
+    post:
+      tags: ["Auth"]
+      summary: "Đăng nhập bằng form PHP"
+      description: "Gửi cookie và csrf_token lấy từ GET cùng URL, trên cùng phiên. Login thành công đổi session ID và xóa token cũ. Response thành công là 302; thông tin xác thực sai, tài khoản khóa hoặc giới hạn thử có thể trả trang form HTML HTTP 200."
+      operationId: "submitLoginForm"
+      security: []
+      x-database-effect: "auth-write"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: "object"
+              required: ["email","password","csrf_token"]
+              properties:
+                email: {"type":"string","format":"email"}
+                password: {"type":"string","format":"password","writeOnly":true}
+                csrf_token: {"type":"string","pattern":"^[a-f0-9]{64}$","writeOnly":true}
+                remember: {"type":"string","enum":["on","1","true","yes"]}
+      responses:
+        "200":
+          description: "Form HTML khi dịch vụ đăng nhập từ chối. Đọc thông báo trong body."
+          content:
+            text/html:
+              schema: {"type":"string"}
+        "302":
+          description: "Member đến ../member/dashboard.php; PT đến ../trainer/pt-bookings.php; Admin/Staff đến ../admin/bookings.php. Nếu phiên cũ đang buộc đổi mật khẩu, auth helper có thể chuyển đến trang đổi mật khẩu."
+          headers:
+            Location:
+              schema: {"type":"string"}
+            Set-Cookie:
+              schema: {"type":"string"}
+              description: "Cookie nếu phiên được tạo, đổi hoặc xóa."
+        "403":
+          description: "CSRF form không hợp lệ."
+          content:
+            text/html:
+              schema: {"type":"string"}
+        "500":
+          description: "Lỗi xử lý form."
+          content:
+            text/html:
+              schema: {"type":"string"}
+  /frontend/pages/auth/logout.php:
+    post:
+      tags: ["Auth"]
+      summary: "Đăng xuất bằng form PHP"
+      description: "Gửi token trong form csrf_token. Xóa phiên đăng nhập, thu hồi remember nếu có."
+      operationId: "submitLogout"
+      security:
+        - {"FitZoneSession":[]}
+      x-required-role: "Member, PT, Staff hoặc Admin đã đăng nhập"
+      x-database-effect: "auth-write"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: "object"
+              required: ["csrf_token"]
+              properties:
+                csrf_token: {"type":"string","pattern":"^[a-f0-9]{64}$","writeOnly":true}
+      responses:
+        "302":
+          description: "Chuyển về login.php."
+          headers:
+            Location:
+              schema: {"type":"string"}
+            Set-Cookie:
+              schema: {"type":"string"}
+              description: "Cookie nếu phiên được tạo, đổi hoặc xóa."
+        "403":
+          description: "CSRF form không hợp lệ."
+          content:
+            text/plain:
+              schema: {"type":"string"}
+            text/html:
+              schema: {"type":"string"}
+  /frontend/pages/auth/register.php:
+    get:
+      tags: ["Auth"]
+      summary: "Lấy form đăng ký và CSRF"
+      description: "Lấy form đăng ký và CSRF"
+      operationId: "getRegistrationForm"
+      security: []
+      x-database-effect: "session"
+      responses:
+        "200":
+          description: "HTML form đăng ký có csrf_token."
+          content:
+            text/html:
+              schema: {"type":"string"}
+    post:
+      tags: ["Auth"]
+      summary: "Đăng ký tài khoản Member bằng form"
+      description: "Gửi csrf_token lấy từ HTML và cookie cùng phiên. agree phải là on. Form trả JSON và đăng ký có thể phát sinh thông báo Admin."
+      operationId: "submitRegistrationForm"
+      security: []
+      x-database-effect: "write"
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: {"$ref":"#/components/schemas/RegistrationForm"}
+          multipart/form-data:
+            schema: {"$ref":"#/components/schemas/RegistrationForm"}
+      responses:
+        "200":
+          description: "Thành công."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message","member_id"]
+                properties:
+                  success: {"type":"boolean","enum":[true]}
+                  message: {"type":"string"}
+                  member_id: {"type":"integer","minimum":1}
+        "400":
+          description: "Dữ liệu đầu vào không hợp lệ."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  field: {"type":"string"}
+        "403":
+          description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+        "422":
+          description: "Đầu vào hoặc điều kiện nghiệp vụ không hợp lệ."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["success","message"]
+                properties:
+                  success: {"type":"boolean","enum":[false]}
+                  message: {"type":"string"}
+                  field: {"type":"string","enum":["agree"]}
+        "500": {"$ref":"#/components/responses/Http500"}
+components:
+  securitySchemes:
+    FitZoneSession:
+      type: "apiKey"
+      in: "cookie"
+      name: "fitzone_fitness_center"
+      description: "Cookie phiên do PHP cấp. Dùng cookie jar của Postman. Có thể được phục hồi từ cookie remember khi đã bật Ghi nhớ."
+  parameters:
+    CsrfHeader:
+      name: "X-CSRF-Token"
+      in: "header"
+      required: true
+      description: "Lấy lại token từ HTML sau khi đăng nhập, trên chính phiên đang gửi request."
+      schema: {"type":"string","pattern":"^[a-f0-9]{64}$"}
+  schemas:
+    RegistrationForm:
+      type: "object"
+      required: ["full_name","email","phone","password","confirm_password","agree","csrf_token"]
+      properties:
+        full_name: {"type":"string"}
+        email: {"type":"string","format":"email"}
+        phone: {"type":"string","pattern":"^[0-9]{10}$"}
+        password: {"type":"string","format":"password","writeOnly":true}
+        confirm_password: {"type":"string","format":"password","writeOnly":true}
+        agree: {"type":"string","enum":["on"]}
+        csrf_token: {"type":"string","pattern":"^[a-f0-9]{64}$","writeOnly":true}
+    AccountSummary:
+      type: "object"
+      properties:
+        member_id: {"type":"integer","minimum":1}
+        full_name: {"type":"string"}
+        email: {"type":"string","format":"email"}
+        phone: {"type":"string","nullable":true}
+        role: {"type":"string","enum":["Member","PT","Staff","Admin"]}
+        status: {"type":"string","enum":["Active","Locked","Disabled"]}
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+    MembershipPlan:
+      type: "object"
+      properties:
+        id: {"type":"integer","minimum":1}
+        name: {"type":"string"}
+        price:
+          anyOf:
+            - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+            - {"type":"number"}
+          description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+        duration_days: {"type":"integer"}
+        description: {"type":"string","nullable":true}
+        status: {"type":"string","enum":["Active","Discontinued"]}
+    ManagedPlan:
+      type: "object"
+      properties:
+        id: {"type":"integer","minimum":1}
+        name: {"type":"string"}
+        price:
+          anyOf:
+            - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+            - {"type":"number"}
+          description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+        duration_days: {"type":"integer"}
+        description: {"type":"string","nullable":true}
+        status: {"type":"string","enum":["Active","Discontinued"]}
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        updated_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+    CurrentMembership:
+      type: "object"
+      properties:
+        membership_id: {"type":"integer","minimum":1}
+        member_id: {"type":"integer","minimum":1}
+        plan_id: {"type":"integer","minimum":1}
+        plan_name: {"type":"string"}
+        price:
+          anyOf:
+            - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+            - {"type":"number"}
+          description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+        duration_days: {"type":"integer"}
+        start_date: {"type":"string","format":"date","nullable":true}
+        end_date: {"type":"string","format":"date","nullable":true}
+        status: {"type":"string","enum":["PendingPayment","Active","Expired","Cancelled"]}
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        duration_months: {"type":"integer"}
+        validity_days: {"type":"integer"}
+        days_remaining: {"type":"integer"}
+    MembershipHistoryRow:
+      type: "object"
+      properties:
+        membership_id: {"type":"integer","minimum":1}
+        member_id: {"type":"integer","minimum":1}
+        plan_id: {"type":"integer","minimum":1}
+        plan_name: {"type":"string"}
+        price:
+          anyOf:
+            - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+            - {"type":"number"}
+          description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+        duration_days: {"type":"integer"}
+        start_date: {"type":"string","format":"date","nullable":true}
+        end_date: {"type":"string","format":"date","nullable":true}
+        status: {"type":"string","enum":["PendingPayment","Active","Expired","Cancelled"]}
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        duration_months: {"type":"integer"}
+        validity_days: {"type":"integer"}
+        days_remaining: {"type":"integer"}
+        renewed_from_id: {"type":"integer","minimum":1,"nullable":true}
+    ManagedMembership:
+      type: "object"
+      properties:
+        membership_id: {"type":"integer","minimum":1}
+        member_id: {"type":"integer","minimum":1}
+        plan_id: {"type":"integer","minimum":1}
+        plan_name: {"type":"string"}
+        price:
+          anyOf:
+            - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+            - {"type":"number"}
+          description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+        duration_days: {"type":"integer"}
+        start_date: {"type":"string","format":"date","nullable":true}
+        end_date: {"type":"string","format":"date","nullable":true}
+        status: {"type":"string","enum":["PendingPayment","Active","Expired","Cancelled"]}
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        member_name: {"type":"string"}
+        email: {"type":"string","format":"email"}
+        renewed_from_id: {"type":"integer","minimum":1,"nullable":true}
+    PublicTrainerRow:
+      type: "object"
+      properties:
+        trainer_id: {"type":"integer","minimum":1}
+        full_name: {"type":"string"}
+        specialty: {"type":"string","nullable":true}
+        experience_years: {"type":"integer"}
+        description: {"type":"string","nullable":true}
+        initials: {"type":"string","nullable":true}
+        color_class: {"type":"string","nullable":true}
+        is_active:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+        hourly_rate:
+          anyOf:
+            -
+              anyOf:
+                - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+                - {"type":"number"}
+              description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+            - {"type":"string","nullable":true,"enum":[null]}
+        gender: {"type":"string","enum":["Male","Female","Other",null],"nullable":true}
+    PublicTrainerDetail:
+      type: "object"
+      properties:
+        trainer_id: {"type":"integer","minimum":1}
+        full_name: {"type":"string"}
+        specialty: {"type":"string","nullable":true}
+        experience_years: {"type":"integer"}
+        description: {"type":"string","nullable":true}
+        initials: {"type":"string","nullable":true}
+        color_class: {"type":"string","nullable":true}
+        is_active:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+        hourly_rate:
+          anyOf:
+            -
+              anyOf:
+                - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+                - {"type":"number"}
+              description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+            - {"type":"string","nullable":true,"enum":[null]}
+        bio: {"type":"string","nullable":true}
+        approval_status: {"type":"string"}
+        accepting_bookings:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+    ManagedTrainerRow:
+      type: "object"
+      properties:
+        trainer_id: {"type":"integer","minimum":1}
+        full_name: {"type":"string"}
+        specialty: {"type":"string","nullable":true}
+        experience_years: {"type":"integer"}
+        description: {"type":"string","nullable":true}
+        initials: {"type":"string","nullable":true}
+        color_class: {"type":"string","nullable":true}
+        is_active:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+        hourly_rate:
+          anyOf:
+            -
+              anyOf:
+                - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+                - {"type":"number"}
+              description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+            - {"type":"string","nullable":true,"enum":[null]}
+        member_id: {"type":"integer","minimum":1,"nullable":true}
+        email: {"type":"string","format":"email"}
+        phone: {"type":"string","nullable":true}
+        approval_status: {"type":"string"}
+        accepting_bookings:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+        user_status: {"type":"string","enum":["Active","Locked","Disabled"]}
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+    OwnTrainerProfile:
+      type: "object"
+      properties:
+        trainer_id: {"type":"integer","minimum":1}
+        full_name: {"type":"string"}
+        email: {"type":"string","format":"email"}
+        phone: {"type":"string","nullable":true}
+        specialty: {"type":"string","nullable":true}
+        experience_years: {"type":"integer"}
+        description: {"type":"string","nullable":true}
+        hourly_rate:
+          anyOf:
+            -
+              anyOf:
+                - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+                - {"type":"number"}
+              description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+            - {"type":"string","nullable":true,"enum":[null]}
+        approval_status: {"type":"string"}
+        accepting_bookings:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+        date_of_birth: {"type":"string","format":"date","nullable":true}
+        gender: {"type":"string","enum":["Male","Female","Other",null],"nullable":true}
+    OwnProfile:
+      type: "object"
+      properties:
+        member_id: {"type":"integer","minimum":1}
+        full_name: {"type":"string"}
+        email: {"type":"string","format":"email"}
+        phone: {"type":"string","nullable":true}
+        role: {"type":"string","enum":["Member","PT","Staff","Admin"]}
+        status: {"type":"string","enum":["Active","Locked","Disabled"]}
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        member_date_of_birth: {"type":"string","format":"date","nullable":true}
+        member_gender: {"type":"string","enum":["Male","Female","Other",null],"nullable":true}
+        address: {"type":"string","nullable":true}
+        emergency_contact: {"type":"string","nullable":true}
+        pt_date_of_birth: {"type":"string","format":"date","nullable":true}
+        pt_gender: {"type":"string","enum":["Male","Female","Other",null],"nullable":true}
+        staff_date_of_birth: {"type":"string","format":"date","nullable":true}
+        staff_gender: {"type":"string","enum":["Male","Female","Other",null],"nullable":true}
+    PendingMembershipPayment:
+      type: "object"
+      properties:
+        id: {"type":"integer","minimum":1}
+        amount:
+          anyOf:
+            - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+            - {"type":"number"}
+          description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+        status: {"type":"string","enum":["Pending"]}
+        transaction_code: {"type":"string","nullable":true}
+    MemberPaymentHistoryRow:
+      type: "object"
+      properties:
+        id: {"type":"integer","minimum":1}
+        membership_id: {"type":"integer","minimum":1,"nullable":true}
+        booking_id: {"type":"integer","minimum":1,"nullable":true}
+        amount:
+          anyOf:
+            - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+            - {"type":"number"}
+          description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+        status: {"type":"string","enum":["Pending","Success","Failed"]}
+        transaction_code: {"type":"string","nullable":true}
+        paid_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+          nullable: true
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        plan_name: {"type":"string","nullable":true}
+        booking_start_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+          nullable: true
+        booking_end_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+          nullable: true
+        booking_status: {"type":"string","nullable":true}
+        trainer_name: {"type":"string","nullable":true}
+        refund_id: {"type":"integer","minimum":1,"nullable":true}
+        refund_status: {"type":"string","enum":["Pending","Success","Failed",null],"nullable":true}
+        refund_amount:
+          anyOf:
+            -
+              anyOf:
+                - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+                - {"type":"number"}
+              description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+            - {"type":"string","nullable":true,"enum":[null]}
+        refund_reason: {"type":"string","nullable":true}
+    NotificationRow:
+      type: "object"
+      properties:
+        id: {"type":"integer","minimum":1}
+        user_id: {"type":"integer","minimum":1}
+        type:
+          type: "string"
+          enum: ["Booking","Reschedule","Payment","Refund","Membership","System"]
+        title: {"type":"string"}
+        content: {"type":"string"}
+        reference_id: {"type":"integer","minimum":1,"nullable":true}
+        is_read:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        category:
+          type: "string"
+          enum: ["Booking","Reschedule","Membership","PaymentRefund","System"]
+        category_label: {"type":"string"}
+        target_url: {"type":"string","nullable":true}
+    AvailableTrainer:
+      type: "object"
+      properties:
+        trainer_id: {"type":"integer","minimum":1}
+        full_name: {"type":"string"}
+        specialty: {"type":"string","nullable":true}
+    AvailableSlotRange:
+      type: "object"
+      properties:
+        schedule_id: {"type":"integer","minimum":1}
+        work_date: {"type":"string","format":"date"}
+        start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+        end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+        hourly_rate:
+          anyOf:
+            -
+              anyOf:
+                - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+                - {"type":"number"}
+              description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+            - {"type":"string","nullable":true,"enum":[null]}
+        quoted_fee: {"type":"number"}
+    BookingChangeHistoryRow:
+      type: "object"
+      properties:
+        booking_id: {"type":"integer","minimum":1}
+        request_id: {"type":"integer","minimum":1}
+        status: {"type":"string","enum":["approved","rejected","withdrawn"]}
+        reason: {"type":"string"}
+        decision_reason: {"type":"string","nullable":true}
+        work_date: {"type":"string","format":"date","nullable":true}
+        start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route.","nullable":true}
+        end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route.","nullable":true}
+    MemberBookingRow:
+      type: "object"
+      properties:
+        booking_id: {"type":"integer","minimum":1}
+        status:
+          type: "string"
+          enum:
+            - "awaitingpayment"
+            - "pending"
+            - "confirmed"
+            - "rejected"
+            - "cancelled"
+            - "completed"
+            - "expired"
+        note: {"type":"string","nullable":true}
+        cancel_reason: {"type":"string","nullable":true}
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        work_date: {"type":"string","format":"date"}
+        start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+        end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+        duration_minutes: {"type":"integer"}
+        fee_snapshot:
+          anyOf:
+            - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+            - {"type":"number"}
+          description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+        hold_expires_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+          nullable: true
+        trainer_id: {"type":"integer","minimum":1}
+        trainer_name: {"type":"string"}
+        specialty: {"type":"string","nullable":true}
+        pending_change_request_id: {"type":"integer","minimum":1,"nullable":true}
+        pending_change_request_reason: {"type":"string","nullable":true}
+        can_request_change:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+        can_cancel:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+        change_history:
+          type: "array"
+          items: {"$ref":"#/components/schemas/BookingChangeHistoryRow"}
+    TrainerBookingRow:
+      type: "object"
+      properties:
+        booking_id: {"type":"integer","minimum":1}
+        status:
+          type: "string"
+          enum:
+            - "awaitingpayment"
+            - "pending"
+            - "confirmed"
+            - "rejected"
+            - "cancelled"
+            - "completed"
+            - "expired"
+        note: {"type":"string","nullable":true}
+        cancel_reason: {"type":"string","nullable":true}
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        work_date: {"type":"string","format":"date"}
+        start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+        end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+        duration_minutes: {"type":"integer"}
+        fee_snapshot:
+          anyOf:
+            - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+            - {"type":"number"}
+          description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+        member_id: {"type":"integer","minimum":1}
+        member_name: {"type":"string"}
+        member_email: {"type":"string","format":"email"}
+        member_phone: {"type":"string","nullable":true}
+        pending_change_request_id: {"type":"integer","minimum":1,"nullable":true}
+        change_request_reason: {"type":"string","nullable":true}
+        requested_work_date: {"type":"string","format":"date","nullable":true}
+        requested_start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route.","nullable":true}
+        requested_end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route.","nullable":true}
+        schedule_id: {"type":"integer","minimum":1}
+        can_complete:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+        can_cancel:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+        requested_schedule_id: {"type":"integer","minimum":1,"nullable":true}
+        change_history:
+          type: "array"
+          items: {"$ref":"#/components/schemas/BookingChangeHistoryRow"}
+    AdminBookingRow:
+      type: "object"
+      properties:
+        booking_id: {"type":"integer","minimum":1}
+        status:
+          type: "string"
+          enum:
+            - "awaitingpayment"
+            - "pending"
+            - "confirmed"
+            - "rejected"
+            - "cancelled"
+            - "completed"
+            - "expired"
+        note: {"type":"string","nullable":true}
+        cancel_reason: {"type":"string","nullable":true}
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        work_date: {"type":"string","format":"date"}
+        start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+        end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+        duration_minutes: {"type":"integer"}
+        fee_snapshot:
+          anyOf:
+            - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+            - {"type":"number"}
+          description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+        member_id: {"type":"integer","minimum":1}
+        member_name: {"type":"string"}
+        member_email: {"type":"string","format":"email"}
+        member_phone: {"type":"string","nullable":true}
+        pending_change_request_id: {"type":"integer","minimum":1,"nullable":true}
+        change_request_reason: {"type":"string","nullable":true}
+        requested_work_date: {"type":"string","format":"date","nullable":true}
+        requested_start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route.","nullable":true}
+        requested_end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route.","nullable":true}
+        trainer_id: {"type":"integer","minimum":1}
+        trainer_name: {"type":"string"}
+        schedule_id: {"type":"integer","minimum":1}
+        payment_id: {"type":"integer","minimum":1,"nullable":true}
+        payment_status: {"type":"string","enum":["Pending","Success","Failed",null],"nullable":true}
+        payment_amount:
+          anyOf:
+            -
+              anyOf:
+                - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+                - {"type":"number"}
+              description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+            - {"type":"string","nullable":true,"enum":[null]}
+        hold_active:
+          anyOf:
+            -
+              anyOf:
+                - {"type":"integer","enum":[0,1]}
+                - {"type":"boolean"}
+                - {"type":"string","enum":["0","1"]}
+            - {"type":"string","nullable":true,"enum":[null]}
+    StaffBookingRow:
+      type: "object"
+      properties:
+        booking_id: {"type":"integer","minimum":1}
+        status:
+          type: "string"
+          enum:
+            - "awaitingpayment"
+            - "pending"
+            - "confirmed"
+            - "rejected"
+            - "cancelled"
+            - "completed"
+            - "expired"
+        note: {"type":"string","nullable":true}
+        cancel_reason: {"type":"string","nullable":true}
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        work_date: {"type":"string","format":"date"}
+        start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+        end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+        member_id: {"type":"integer","minimum":1}
+        member_name: {"type":"string"}
+        trainer_id: {"type":"integer","minimum":1}
+        trainer_name: {"type":"string"}
+        schedule_id: {"type":"integer","minimum":1}
+        can_confirm:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+        can_cancel:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+    TrainerScheduleRow:
+      type: "object"
+      properties:
+        schedule_id: {"type":"integer","minimum":1}
+        work_date: {"type":"string","format":"date"}
+        start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+        end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route."}
+        status: {"type":"string","enum":["available","unavailable"]}
+        has_booking:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+        has_pending_change:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+    TrainerLeaveRow:
+      type: "object"
+      properties:
+        id: {"type":"integer","minimum":1}
+        pt_id: {"type":"integer","minimum":1}
+        leave_date: {"type":"string","format":"date"}
+        start_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route.","nullable":true}
+        end_time: {"type":"string","description":"Giờ HH:mm hoặc HH:mm:ss theo route.","nullable":true}
+        reason: {"type":"string"}
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+    MembershipRevenueRow:
+      type: "object"
+      properties:
+        paid_at: {"type":"string","format":"date"}
+        plan_name: {"type":"string"}
+        transaction_count: {"type":"integer"}
+        amount:
+          anyOf:
+            - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+            - {"type":"number"}
+          description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+    AdminPaymentRow:
+      type: "object"
+      properties:
+        id: {"type":"integer","minimum":1}
+        full_name: {"type":"string"}
+        membership_id: {"type":"integer","minimum":1,"nullable":true}
+        booking_id: {"type":"integer","minimum":1,"nullable":true}
+        amount:
+          anyOf:
+            - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+            - {"type":"number"}
+          description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+        status: {"type":"string","enum":["Pending","Success","Failed"]}
+        transaction_code: {"type":"string","nullable":true}
+        paid_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+          nullable: true
+        plan_name: {"type":"string","nullable":true}
+        booking_start_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+          nullable: true
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        refund_status: {"type":"string","enum":["Pending","Success","Failed",null],"nullable":true}
+        refund_amount:
+          anyOf:
+            -
+              anyOf:
+                - {"type":"string","pattern":"^-?[0-9]+(\\.[0-9]+)?$"}
+                - {"type":"number"}
+              description: "VND. DECIMAL từ PDO có thể xuất dưới dạng chuỗi; một số handler ép thành số."
+            - {"type":"string","nullable":true,"enum":[null]}
+    ManagedNotificationRow:
+      type: "object"
+      properties:
+        id: {"type":"integer","minimum":1}
+        email: {"type":"string","format":"email"}
+        title: {"type":"string"}
+        content: {"type":"string"}
+        is_read:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+        type:
+          type: "string"
+          enum: ["Booking","Reschedule","Payment","Refund","Membership","System"]
+        created_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        editable:
+          anyOf:
+            - {"type":"integer","enum":[0,1]}
+            - {"type":"boolean"}
+            - {"type":"string","enum":["0","1"]}
+    InternalAccountRow:
+      type: "object"
+      properties:
+        id: {"type":"integer","minimum":1}
+        email: {"type":"string","format":"email"}
+        full_name: {"type":"string"}
+        role: {"type":"string","enum":["Staff","Admin"]}
+        status: {"type":"string","enum":["Active","Locked","Disabled"]}
+        permissions:
+          type: "string"
+          description: "Các mã nối bằng dấu phẩy từ GROUP_CONCAT."
+          nullable: true
+    TrainerEarningRow:
+      type: "object"
+      properties:
+        earning_id: {"type":"integer","minimum":1}
+        booking_id: {"type":"integer","minimum":1}
+        amount: {"type":"number"}
+        start_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        end_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        duration_minutes: {"type":"integer"}
+        member_name: {"type":"string"}
+        payment_status: {"type":"string","enum":["Paid","Pending"]}
+        recorded_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        paid_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+          nullable: true
+        member_id: {"type":"integer","minimum":1}
+        member_phone: {"type":"string"}
+        member_email: {"type":"string"}
+        session_date: {"type":"string"}
+        session_time: {"type":"string"}
+        sessions_count: {"type":"integer"}
+        fee_snapshot: {"type":"number"}
+        payment_status_text: {"type":"string"}
+        note: {"type":"string"}
+    AdminEarningRow:
+      type: "object"
+      properties:
+        earning_id: {"type":"integer","minimum":1}
+        booking_id: {"type":"integer","minimum":1}
+        amount: {"type":"number"}
+        start_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        end_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        duration_minutes: {"type":"integer"}
+        member_name: {"type":"string"}
+        payment_status: {"type":"string","enum":["Paid","Pending"]}
+        recorded_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+        paid_at:
+          type: "string"
+          description: "Datetime SQL YYYY-MM-DD HH:mm:ss; xem mô tả endpoint về múi giờ."
+          nullable: true
+        pt_id: {"type":"integer","minimum":1}
+        trainer_name: {"type":"string"}
+  responses:
+    Http500:
+      description: "Không thể xử lý do lỗi máy chủ."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+    Http200:
+      description: "Thành công."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message"]
+            properties:
+              success: {"type":"boolean","enum":[true]}
+              message: {"type":"string"}
+    Http400:
+      description: "Dữ liệu đầu vào không hợp lệ."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+    Http415:
+      description: "Content-Type phải là application/json."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+    Http401:
+      description: "Yêu cầu phiên đăng nhập phù hợp."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+    Http403:
+      description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+              errorCode: {"type":"string","enum":["PASSWORD_CHANGE_REQUIRED"]}
+    Http404:
+      description: "Không tìm thấy dữ liệu phù hợp."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+    Http409:
+      description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+    Http422:
+      description: "Đầu vào hoặc điều kiện nghiệp vụ không hợp lệ."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+    Http422Variant2:
+      description: "Đầu vào hoặc điều kiện nghiệp vụ không hợp lệ."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message","errorCode"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+              errorCode: {"type":"string","enum":["INVALID_BOOKING_DATA"]}
+    Http422Variant3:
+      description: "Đầu vào hoặc điều kiện nghiệp vụ không hợp lệ."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message","errorCode"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+              errorCode: {"type":"string","enum":["INVALID_BOOKING_DATA","INVALID_BOOKING_DURATION"]}
+    Http404Variant2:
+      description: "Không tìm thấy dữ liệu phù hợp."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message","errorCode"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+              errorCode: {"type":"string","enum":["BOOKING_NOT_FOUND"]}
+    Http404Variant3:
+      description: "Không tìm thấy dữ liệu phù hợp."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message","errorCode"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+              errorCode: {"type":"string","enum":["TRAINER_NOT_FOUND"]}
+    Http403Variant2:
+      description: "Bị từ chối theo quyền, phiên hoặc CSRF."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+              errorCode:
+                type: "string"
+                enum: ["TRAINER_ACCOUNT_NOT_LINKED","MEMBER_NOT_ACTIVE","PASSWORD_CHANGE_REQUIRED"]
+    Http404Variant4:
+      description: "Không tìm thấy dữ liệu phù hợp."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message","errorCode"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+              errorCode: {"type":"string","enum":["TRAINER_SCHEDULE_NOT_FOUND"]}
+    Http409Variant2:
+      description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message","errorCode"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+              errorCode:
+                type: "string"
+                enum:
+                  - "TRAINER_SCHEDULE_CONFLICT"
+                  - "TRAINER_LEAVE_CONFLICT"
+                  - "TRAINER_NOT_AVAILABLE"
+                  - "TRAINER_SCHEDULE_IN_USE"
+                  - "TRAINER_SCHEDULE_CLOSED"
+                  - "BOOKING_IN_PAST"
+    Http422Variant4:
+      description: "Đầu vào hoặc điều kiện nghiệp vụ không hợp lệ."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message","errorCode"]
+            properties:
+              success: {"type":"boolean","enum":[false]}
+              message: {"type":"string"}
+              errorCode: {"type":"string","enum":["INVALID_BOOKING_DATA","BOOKING_IN_PAST"]}
+    Http200Variant2:
+      description: "Thành công."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message"]
+            properties:
+              success: {"type":"boolean"}
+              message: {"type":"string"}
+              eligible: {"type":"boolean"}
+              reasons:
+                type: "array"
+                items: {"type":"string"}
+              not_found: {"type":"boolean"}
+    Http404Variant5:
+      description: "Không tìm thấy dữ liệu phù hợp."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message"]
+            properties:
+              success: {"type":"boolean"}
+              message: {"type":"string"}
+              eligible: {"type":"boolean"}
+              reasons:
+                type: "array"
+                items: {"type":"string"}
+              not_found: {"type":"boolean"}
+    Http409Variant3:
+      description: "Xung đột với trạng thái nghiệp vụ hiện tại."
+      content:
+        application/json:
+          schema:
+            type: "object"
+            required: ["success","message"]
+            properties:
+              success: {"type":"boolean"}
+              message: {"type":"string"}
+              eligible: {"type":"boolean"}
+              reasons:
+                type: "array"
+                items: {"type":"string"}
+              not_found: {"type":"boolean"}

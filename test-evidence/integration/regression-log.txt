@@ -1,0 +1,458 @@
+FitZone | 2026-12-06T16:17:08+07:00
+Environment PHP 8.2.12 | MariaDB 10.4.32-MariaDB | DB fitness_center@127.0.0.1:53760 | HTTP 127.0.0.1:53761
+Verified fresh temporary datadir, fixture plan via HTTP, separate web sessions and loopback-only listeners.
+
+[BK-N01 HTTP] POST /backend/api/booking/create.php | Đặt lịch 45 phút với gói đang hiệu lực
+  expected=[201,"awaitingpayment"] actual=[201,"awaitingpayment"]
+  expected=["AwaitingPayment","Pending",45,1] actual=["AwaitingPayment","Pending",45,1]
+  expected="92592.59" actual="92592.59"
+PASS BK-N01 assertions=3 | 201; AwaitingPayment/Pending; đúng thời lượng, lịch và số tiền.
+
+[BK-B03 HTTP] POST /backend/api/booking/create.php | Đặt lịch 30 phút với gói đang hiệu lực
+  expected=[201,"awaitingpayment"] actual=[201,"awaitingpayment"]
+  expected=["AwaitingPayment","Pending",30,2] actual=["AwaitingPayment","Pending",30,2]
+  expected="61728.39" actual="61728.39"
+PASS BK-B03 assertions=3 | 201; AwaitingPayment/Pending; đúng thời lượng, lịch và số tiền.
+
+[BK-B04 HTTP] POST /backend/api/booking/create.php | Đặt lịch 180 phút với gói đang hiệu lực
+  expected=[201,"awaitingpayment"] actual=[201,"awaitingpayment"]
+  expected=["AwaitingPayment","Pending",180,3] actual=["AwaitingPayment","Pending",180,3]
+  expected="370370.34" actual="370370.34"
+PASS BK-B04 assertions=3 | 201; AwaitingPayment/Pending; đúng thời lượng, lịch và số tiền.
+
+[BK-B01 Service + MariaDB] BookingService::createBooking | Đặt trước 86400 giây, đồng hồ PHP cố định
+  expected=["AwaitingPayment","Pending"] actual=["AwaitingPayment","Pending"]
+PASS BK-B01 assertions=1 | Đúng 86400 giây: Booking AwaitingPayment, Payment Pending.
+
+[BK-B02 Service + MariaDB] BookingService::createBooking | Đặt trước 86399 giây, đồng hồ PHP cố định
+  expected="BOOKING_SLOT_UNAVAILABLE" actual="BOOKING_SLOT_UNAVAILABLE"
+  expected=0 actual=0
+PASS BK-B02 assertions=2 | 86399 giây: Service từ chối; không tạo Booking.
+
+[BK-B05 HTTP] POST /backend/api/booking/create.php | Có 1 Pending và 2 AwaitingPayment còn hạn; tạo Booking thứ tư
+  expected=[200,true] actual=[200,true]
+  expected=[201,"awaitingpayment"] actual=[201,"awaitingpayment"]
+  expected=[201,"awaitingpayment"] actual=[201,"awaitingpayment"]
+  expected=[409,"BOOKING_LIMIT_REACHED"] actual=[409,"BOOKING_LIMIT_REACHED"]
+  expected=0 actual=0
+  expected=3 actual=3
+PASS BK-B05 assertions=6 | Đếm đúng 3 Booking; HTTP 409 BOOKING_LIMIT_REACHED cho lần thứ tư.
+
+[BK-A01 HTTP] POST /backend/api/booking/create.php | Gói đang hiệu lực hôm nay nhưng hết trước ngày tập
+  expected=[409,"MEMBERSHIP_NOT_ACTIVE"] actual=[409,"MEMBERSHIP_NOT_ACTIVE"]
+  expected=0 actual=0
+PASS BK-A01 assertions=2 | 409 MEMBERSHIP_NOT_ACTIVE; trạng thái slot không phát sinh lượt đặt trái điều kiện.
+
+[BK-A02 HTTP] POST /backend/api/booking/create.php | PT đã có lượt giữ chỗ cùng giờ
+  expected=[409,"BOOKING_SLOT_UNAVAILABLE"] actual=[409,"BOOKING_SLOT_UNAVAILABLE"]
+  expected=1 actual=1
+PASS BK-A02 assertions=2 | 409 BOOKING_SLOT_UNAVAILABLE; trạng thái slot không phát sinh lượt đặt trái điều kiện.
+
+[BK-A03 HTTP] POST /backend/api/booking/create.php | Đặt thời lượng 15 phút
+  expected=[422,"INVALID_BOOKING_DURATION"] actual=[422,"INVALID_BOOKING_DURATION"]
+  expected=0 actual=0
+PASS BK-A03 assertions=2 | 422 INVALID_BOOKING_DURATION; trạng thái slot không phát sinh lượt đặt trái điều kiện.
+
+[PM-N01 HTTP] POST /backend/api/booking/pay-demo.php | Thanh toán đúng chủ, hold còn hạn
+  expected=[200,true] actual=[200,true]
+  expected=["Pending","Success"] actual=["Pending","Success"]
+  expected=1 actual=1
+PASS PM-N01 assertions=3 | 200 paid:true; Pending/Success; hậu kiểm có đúng một giao dịch.
+
+[PM-A01 HTTP] POST /backend/api/booking/pay-demo.php | Mô phỏng thất bại trong hold
+  expected=[200,false] actual=[200,false]
+  expected=["AwaitingPayment","Failed"] actual=["AwaitingPayment","Failed"]
+  expected=1 actual=1
+PASS PM-A01 assertions=3 | 200 paid:false; AwaitingPayment/Failed; hậu kiểm có đúng một giao dịch.
+
+[PM-A02 HTTP] POST /backend/api/booking/pay-demo.php | Gửi lại sau Payment Success
+  expected=[200,true] actual=[200,true]
+  expected=[409,"BOOKING_PAYMENT_UNAVAILABLE"] actual=[409,"BOOKING_PAYMENT_UNAVAILABLE"]
+  expected=["Pending","Success"] actual=["Pending","Success"]
+  expected=1 actual=1
+PASS PM-A02 assertions=4 | 409 BOOKING_PAYMENT_UNAVAILABLE; chỉ 1 Payment Success; hậu kiểm có đúng một giao dịch.
+
+[PM-A03 HTTP] POST /backend/api/booking/pay-demo.php | Member khác mở thao tác thanh toán không thuộc mình
+  expected=[404,"BOOKING_NOT_FOUND"] actual=[404,"BOOKING_NOT_FOUND"]
+  expected=["AwaitingPayment","Pending"] actual=["AwaitingPayment","Pending"]
+  expected=1 actual=1
+PASS PM-A03 assertions=3 | 404 BOOKING_NOT_FOUND; trạng thái giữ nguyên; hậu kiểm có đúng một giao dịch.
+
+[PM-B01 Service + MariaDB] BookingService::settleDemoPayment | Đồng hồ SQL ở hold_expires_at -1 giây
+  expected=true actual=true
+  expected=["Pending","Success"] actual=["Pending","Success"]
+PASS PM-B01 assertions=2 | Các mốc -1 giây cho kết quả đúng; xác minh bằng trạng thái DB.
+
+[PM-B02 Service + MariaDB] BookingService::settleDemoPayment | Đồng hồ SQL ở hold_expires_at 0/1 giây
+  expected="BOOKING_PAYMENT_UNAVAILABLE" actual="BOOKING_PAYMENT_UNAVAILABLE"
+  expected=["Expired","Failed"] actual=["Expired","Failed"]
+  expected="BOOKING_PAYMENT_UNAVAILABLE" actual="BOOKING_PAYMENT_UNAVAILABLE"
+  expected=["Expired","Failed"] actual=["Expired","Failed"]
+PASS PM-B02 assertions=4 | Các mốc 0, 1 giây cho kết quả đúng; xác minh bằng trạng thái DB.
+
+[SYS-01 HTTP form] POST frontend/pages/auth/register.php + login.php | Đăng ký hội viên fixture rồi đăng nhập bằng form HTTP
+  expected=[200,true] actual=[200,true]
+  expected=["Member","Active"] actual=["Member","Active"]
+  expected=[302,"..\/member\/dashboard.php"] actual=[302,"..\/member\/dashboard.php"]
+PASS SYS-01 assertions=3 | 200 khi đăng ký; 302 vào dashboard; DB ghi Member Active.
+
+[SYS-02 API Integration] POST membership/register.php, payment/pay-demo.php | Đăng ký gói rồi thanh toán demo thất bại và thử lại thành công
+  expected=[201,true] actual=[201,true]
+  expected=["PendingPayment","Pending"] actual=["PendingPayment","Pending"]
+  expected=[200,true] actual=[200,true]
+  expected=["PendingPayment","Failed"] actual=["PendingPayment","Failed"]
+  expected=[200,true] actual=[200,true]
+  expected=[200,true] actual=[200,true]
+  expected=["Active","Success","500000.00","2026-12-06","2027-01-04"] actual=["Active","Success","500000.00","2026-12-06","2027-01-04"]
+PASS SYS-02 assertions=7 | Payment Failed giữ gói PendingPayment; lần thử lại Success kích hoạt đúng kỳ 30 ngày.
+
+[SYS-03 API Integration] GET booking/availability.php, GET booking/calendar.php, POST booking/create.php | Tìm PT, đọc lịch và giữ chỗ 45 phút
+  expected=[200,true] actual=[200,true]
+  expected=true actual=true
+  expected=[200,true] actual=[200,true]
+  expected=true actual=true
+  expected=[201,"awaitingpayment"] actual=[201,"awaitingpayment"]
+  expected="Open" actual="Open"
+PASS SYS-03 assertions=6 | Tìm được PT và khung lịch qua API; giữ chỗ 201; khung làm việc vẫn Open.
+
+[SYS-04 API Integration] POST booking/pay-demo.php, booking/trainer-action.php | Member thanh toán và PT xác nhận
+  expected=[200,true] actual=[200,true]
+  expected="Pending" actual="Pending"
+  expected=[200,true] actual=[200,true]
+  expected=["Confirmed","Success"] actual=["Confirmed","Success"]
+PASS SYS-04 assertions=4 | Payment Success chuyển Booking Pending; PT xác nhận chuyển Confirmed.
+
+[SYS-05 API Integration] POST booking/change-requests.php, booking/change-request-action.php | Member gửi yêu cầu đổi lịch, PT duyệt trong cùng kỳ gói
+  expected=[201,true] actual=[201,true]
+  expected=["Pending",20,"2026-12-12 06:00:00"] actual=["Pending",20,"2026-12-12 06:00:00"]
+  expected=[200,true] actual=[200,true]
+  expected=["Approved",21,"2026-12-13 06:00:00","Confirmed","92592.59"] actual=["Approved",21,"2026-12-13 06:00:00","Confirmed","92592.59"]
+PASS SYS-05 assertions=4 | Yêu cầu Pending giữ lịch cũ, Approved cập nhật lịch mới và giữ Payment.
+
+[SYS-06 API Integration] POST booking/trainer-action.php action=complete | PT hoàn thành buổi đã xác nhận và kết thúc
+  expected=[200,true] actual=[200,true]
+  expected=["Completed",["92592.59"]] actual=["Completed",["92592.59"]]
+PASS SYS-06 assertions=2 | Đặt đồng hồ tình huống bằng giờ kết thúc của fixture; API ghi Completed và một Earnings.
+
+[SYS-07 API Integration] POST admin/operations.php?section=accounts, GET booking/admin-bookings.php | Admin cấp BOOKING_VIEW cho Staff, Staff dùng quyền, Admin thu hồi
+  expected=403 actual=403
+  expected=[200,true] actual=[200,true]
+  expected=[200,true] actual=[200,true]
+  expected=[200,true] actual=[200,true]
+  expected=403 actual=403
+  expected=0 actual=0
+PASS SYS-07 assertions=6 | Staff trong cùng phiên nhận 403 → 200 → 403; quyền được thu hồi trong DB.
+
+[SYS-08 API Integration] POST admin/operations.php?section=notifications | Admin soạn thông báo hệ thống gửi tài khoản fixture
+  expected=[200,true] actual=[200,true]
+  expected=[23,2,"NOTIFICATION_CREATED","Notification"] actual=[23,2,"NOTIFICATION_CREATED","Notification"]
+PASS SYS-08 assertions=2 | Thông báo đến đúng hội viên; Audit Log khớp Admin, hành động và thực thể.
+
+[INT-01 API + MariaDB] membership/current.php + memberships/payments/history | Đối chiếu gói kích hoạt qua luồng SYS-02 và lịch sử trạng thái
+  expected=[200,true] actual=[200,true]
+  expected=19 actual=19
+  expected=["Failed","Success"] actual=["Failed","Success"]
+  expected=["PendingPayment","Active"] actual=["PendingPayment","Active"]
+PASS INT-01 assertions=4 | API gói hiện tại đồng nhất với Membership, hai Payment và lịch sử trạng thái.
+
+[INT-02 API + MariaDB] booking/create.php + booking/pay-demo.php + schedules | Giữ chỗ trên cùng ca PT, một lượt trùng bị chặn và một lượt liền kề được phép
+  expected=[201,"awaitingpayment"] actual=[201,"awaitingpayment"]
+  expected=[409,"BOOKING_SLOT_UNAVAILABLE"] actual=[409,"BOOKING_SLOT_UNAVAILABLE"]
+  expected=[201,"awaitingpayment"] actual=[201,"awaitingpayment"]
+  expected=[200,true] actual=[200,true]
+  expected=["Pending","Success","92592.59","Open",2] actual=["Pending","Success","92592.59","Open",2]
+PASS INT-02 assertions=5 | Booking trùng bị chặn, hai buổi không chồng lấn cùng Schedule; Payment khớp snapshot.
+
+[INT-03 Worker CLI + MariaDB] backend/jobs/expire-booking-holds.php | Worker xử lý hold hết hạn và cho dùng lại khung giờ
+  expected=["AwaitingPayment","Pending"] actual=["AwaitingPayment","Pending"]
+  expected=0 actual=0
+  expected=["Expired","Failed"] actual=["Expired","Failed"]
+  expected=0 actual=0
+  expected={"id":19,"status":"Expired","schedule_id":23,"membership_id":23,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2026-12-29 02:00:00","end_at":"2026-12-29 02:45:00","hold_expires_at":"2026-12-06 09:17:14","payment_status":"Failed","amount":"92592.59"} actual={"id":19,"status":"Expired","schedule_id":23,"membership_id":23,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2026-12-29 02:00:00","end_at":"2026-12-29 02:45:00","hold_expires_at":"2026-12-06 09:17:14","payment_status":"Failed","amount":"92592.59"}
+  expected="AwaitingPayment" actual="AwaitingPayment"
+PASS INT-03 assertions=6 | Worker CLI thật chuyển Expired/Failed, lần chạy lại ổn định; tạo giữ chỗ mới được.
+
+[INT-04 API + MariaDB] booking/change-requests.php + booking/change-request-action.php | Đổi lịch cùng kỳ, kiểm tra cặp giờ và liên kết gói sau khi duyệt
+  expected=[201,true] actual=[201,true]
+  expected={"id":21,"status":"Pending","schedule_id":24,"membership_id":25,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2026-12-30 02:00:00","end_at":"2026-12-30 02:45:00","hold_expires_at":"2026-12-06 09:32:15","payment_status":"Success","amount":"92592.59"} actual={"id":21,"status":"Pending","schedule_id":24,"membership_id":25,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2026-12-30 02:00:00","end_at":"2026-12-30 02:45:00","hold_expires_at":"2026-12-06 09:32:15","payment_status":"Success","amount":"92592.59"}
+  expected=[200,true] actual=[200,true]
+  expected=[25,25,"2026-12-31 02:00:00","2026-12-31 02:45:00","92592.59","92592.59","Success"] actual=[25,25,"2026-12-31 02:00:00","2026-12-31 02:45:00","92592.59","92592.59","Success"]
+  expected=[409,"BOOKING_SLOT_UNAVAILABLE"] actual=[409,"BOOKING_SLOT_UNAVAILABLE"]
+  expected=[201,"awaitingpayment"] actual=[201,"awaitingpayment"]
+PASS INT-04 assertions=6 | Duyệt đổi lịch cùng kỳ giữ nguyên membership_id, phí và Payment. Giờ cũ được giải phóng, giờ mới được giữ.
+
+[INT-05 API + MariaDB] booking/trainer-action.php + pt_earnings | Gửi lại thao tác hoàn thành buổi đã ghi Earnings
+  expected=[409,"BOOKING_STATE_INVALID"] actual=[409,"BOOKING_STATE_INVALID"]
+  expected=["Completed","Success",["92592.59"]] actual=["Completed","Success",["92592.59"]]
+PASS INT-05 assertions=2 | Hoàn thành lặp bị từ chối; còn một Earnings bằng phí snapshot.
+
+[INT-06 API + MariaDB] booking/create.php + trigger lỗi kiểm soát | Gây lỗi khi tạo Payment sau INSERT Booking, hậu kiểm tồn dư
+  expected=500 actual=500
+  expected=[0,0,0] actual=[0,0,0]
+  expected=[201,"awaitingpayment"] actual=[201,"awaitingpayment"]
+PASS INT-06 assertions=3 | HTTP 500 khi Payment bị chặn; SQL không còn Booking, Payment hay Audit dở dang; thử lại 201.
+
+[ST-06.3 Service đồng thời + MariaDB] createBooking, updateBookingAsAdmin(confirm), createChangeRequest | Ba đợt với cùng PT, xác nhận và gửi đổi lịch dùng cùng Member, tạo dùng Member khác
+  round 1: create:BOOKING_SLOT_UNAVAILABLE, confirm:ok, change:ok, create:ok | consistent=true
+  round 2: create:BOOKING_SLOT_UNAVAILABLE, confirm:ok, change:ok, create:ok | consistent=true
+  round 3: create:BOOKING_SLOT_UNAVAILABLE, confirm:ok, change:ok, create:ok | consistent=true
+  round 4: create:BOOKING_SLOT_UNAVAILABLE, confirm:ok, change:ok, create:ok | consistent=true
+  round 5: create:ok, confirm:ok, change:ok, create:BOOKING_SLOT_UNAVAILABLE | consistent=true
+  round 6: create:BOOKING_SLOT_UNAVAILABLE, confirm:ok, change:ok, create:ok | consistent=true
+  round 7: create:BOOKING_SLOT_UNAVAILABLE, confirm:ok, change:ok, create:ok | consistent=true
+  round 8: create:BOOKING_SLOT_UNAVAILABLE, confirm:ok, change:ok, create:ok | consistent=true
+  round 9: create:ok, confirm:ok, change:ok, create:BOOKING_SLOT_UNAVAILABLE | consistent=true
+  round 10: create:ok, confirm:ok, change:ok, create:BOOKING_SLOT_UNAVAILABLE | consistent=true
+  round 11: create:ok, confirm:ok, change:ok, create:BOOKING_SLOT_UNAVAILABLE | consistent=true
+  round 12: create:BOOKING_SLOT_UNAVAILABLE, confirm:ok, change:ok, create:ok | consistent=true
+  expected={"success":36,"denied":12,"deadlock":0,"timeout":0,"other":0,"invalid_rounds":0} actual={"success":36,"denied":12,"deadlock":0,"timeout":0,"other":0,"invalid_rounds":0}
+PASS ST-06.3 assertions=1 | 12 đợt, 36 thành công, 12 từ chối hợp lệ, 0 deadlock 1213, 0 timeout 1205, 0 lỗi khác, 0 đợt dữ liệu lệch.
+
+[ST-06.4 HTTP + MariaDB] availability.php, calendar.php, mine.php và các trang Membership gate | Member chưa có gói, PendingPayment, hết hạn và Active. Đọc danh sách PT, lịch trống và lịch sử cá nhân.
+  expected=[200,true] actual=[200,true]
+  expected=[403,"MEMBERSHIP_NOT_ACTIVE"] actual=[403,"MEMBERSHIP_NOT_ACTIVE"]
+  expected=[403,"MEMBERSHIP_NOT_ACTIVE"] actual=[403,"MEMBERSHIP_NOT_ACTIVE"]
+  expected=true actual=true
+  expected=true actual=true
+  expected=[200,true] actual=[200,true]
+  expected=[] actual=[]
+  expected=[409,"MEMBERSHIP_NOT_ACTIVE"] actual=[409,"MEMBERSHIP_NOT_ACTIVE"]
+  expected=[200,true] actual=[200,true]
+  expected=[403,"MEMBERSHIP_NOT_ACTIVE"] actual=[403,"MEMBERSHIP_NOT_ACTIVE"]
+  expected=[403,"MEMBERSHIP_NOT_ACTIVE"] actual=[403,"MEMBERSHIP_NOT_ACTIVE"]
+  expected=true actual=true
+  expected=true actual=true
+  expected=[200,true] actual=[200,true]
+  expected=[] actual=[]
+  expected=[409,"MEMBERSHIP_NOT_ACTIVE"] actual=[409,"MEMBERSHIP_NOT_ACTIVE"]
+  expected=[200,true] actual=[200,true]
+  expected=[403,"MEMBERSHIP_NOT_ACTIVE"] actual=[403,"MEMBERSHIP_NOT_ACTIVE"]
+  expected=[403,"MEMBERSHIP_NOT_ACTIVE"] actual=[403,"MEMBERSHIP_NOT_ACTIVE"]
+  expected=true actual=true
+  expected=true actual=true
+  expected=[200,true] actual=[200,true]
+  expected=[61] actual=[61]
+  expected=[409,"MEMBERSHIP_NOT_ACTIVE"] actual=[409,"MEMBERSHIP_NOT_ACTIVE"]
+  expected=[200,true] actual=[200,true]
+  expected=[200,true] actual=[200,true]
+  expected=[200,true] actual=[200,true]
+  expected=false actual=false
+  expected=true actual=true
+  expected=[200,true] actual=[200,true]
+  expected=[] actual=[]
+  expected=[201,"awaitingpayment"] actual=[201,"awaitingpayment"]
+  Lịch theo ngày HTTP/số slot, lịch tháng HTTP, lịch của tôi HTTP/số dòng: {"None":[403,0,403,200,0],"PendingPayment":[403,0,403,200,0],"Expired":[403,0,403,200,1],"Active":[200,1,200,200,0]}
+PASS ST-06.4 assertions=32 | Lịch theo ngày HTTP/số slot, lịch tháng HTTP, lịch của tôi HTTP/số dòng: {"None":[403,0,403,200,0],"PendingPayment":[403,0,403,200,0],"Expired":[403,0,403,200,1],"Active":[200,1,200,200,0]}
+
+[ST-06.5 API + Worker CLI + MariaDB] booking/change-request-action.php + backend/jobs/expire-booking-holds.php | Duyệt sang kỳ mới đang Active, kiểm tra liên kết và hậu kiểm khi kỳ cũ bị hủy
+  expected=[201,true] actual=[201,true]
+  expected=[200,true] actual=[200,true]
+  expected=[81,68,"2026-12-21 07:00:00","2026-12-21 07:45:00","92592.59","92592.59","Success"] actual=[81,68,"2026-12-21 07:00:00","2026-12-21 07:45:00","92592.59","92592.59","Success"]
+  expected=0 actual=0
+  expected={"id":63,"status":"Confirmed","schedule_id":81,"membership_id":68,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2026-12-21 07:00:00","end_at":"2026-12-21 07:45:00","hold_expires_at":"2026-12-06 09:32:23","payment_status":"Success","amount":"92592.59"} actual={"id":63,"status":"Confirmed","schedule_id":81,"membership_id":68,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2026-12-21 07:00:00","end_at":"2026-12-21 07:45:00","hold_expires_at":"2026-12-06 09:32:23","payment_status":"Success","amount":"92592.59"}
+  expected=0 actual=0
+  PT duyệt; kỳ cũ=67, kỳ mới=68, Booking.membership_id=68; worker sau hủy kỳ cũ trả Confirmed.
+  expected={"id":63,"status":"Confirmed","schedule_id":81,"membership_id":68,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2026-12-21 07:00:00","end_at":"2026-12-21 07:45:00","hold_expires_at":"2026-12-06 09:32:23","payment_status":"Success","amount":"92592.59"} actual={"id":63,"status":"Confirmed","schedule_id":81,"membership_id":68,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2026-12-21 07:00:00","end_at":"2026-12-21 07:45:00","hold_expires_at":"2026-12-06 09:32:23","payment_status":"Success","amount":"92592.59"}
+PASS ST-06.5 assertions=7 | PT duyệt; kỳ cũ=67, kỳ mới=68, Booking.membership_id=68; worker sau hủy kỳ cũ trả Confirmed.
+
+[RF-064-05 HTTP + MariaDB] booking/mine.php + booking/availability.php + booking/calendar.php | Active chỉ đọc được lịch trong kỳ; Member hết hạn không đọc Booking hoặc lịch sử đổi của Member khác
+  expected=[200,true,200,0] actual=[200,true,200,0]
+  expected=[200,true,200,false] actual=[200,true,200,false]
+  expected=[200,[64]] actual=[200,[64]]
+PASS RF-064-05 assertions=3 | Giữ mốc ngày cuối kỳ. Phiên hết hạn nhận đúng Booking của mình dù URL(booking_id) chỉ định Booking khác.
+
+[RF-065-03 HTTP + MariaDB] booking/change-requests.php + booking/change-request-action.php | Ngày mới ngoài kỳ khi gửi hoặc kỳ mới mất hiệu lực trước lúc duyệt
+  expected=[409,"MEMBERSHIP_NOT_ACTIVE"] actual=[409,"MEMBERSHIP_NOT_ACTIVE"]
+  expected=0 actual=0
+  expected={"id":66,"status":"Confirmed","schedule_id":84,"membership_id":71,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2027-02-24 02:00:00","end_at":"2027-02-24 02:45:00","hold_expires_at":"2026-12-06 09:32:24","payment_status":"Success","amount":"92592.59"} actual={"id":66,"status":"Confirmed","schedule_id":84,"membership_id":71,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2027-02-24 02:00:00","end_at":"2027-02-24 02:45:00","hold_expires_at":"2026-12-06 09:32:24","payment_status":"Success","amount":"92592.59"}
+  expected=[200,false] actual=[200,false]
+  expected="Rejected" actual="Rejected"
+  expected={"id":66,"status":"Confirmed","schedule_id":84,"membership_id":71,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2027-02-24 02:00:00","end_at":"2027-02-24 02:45:00","hold_expires_at":"2026-12-06 09:32:24","payment_status":"Success","amount":"92592.59"} actual={"id":66,"status":"Confirmed","schedule_id":84,"membership_id":71,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2027-02-24 02:00:00","end_at":"2027-02-24 02:45:00","hold_expires_at":"2026-12-06 09:32:24","payment_status":"Success","amount":"92592.59"}
+PASS RF-065-03 assertions=6 | Ngày ngoài gói không tạo yêu cầu; kỳ đích bị hủy trước duyệt khiến request Rejected, Booking cũ không đổi.
+
+[RF-065-05 HTTP + MariaDB] booking/change-request-action.php + lỗi UPDATE kiểm soát | Chặn UPDATE Booking và sau đó chặn UPDATE request sau thay đổi Booking
+  expected=500 actual=500
+  expected={"id":67,"status":"Confirmed","schedule_id":86,"membership_id":73,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2027-02-26 02:00:00","end_at":"2027-02-26 02:45:00","hold_expires_at":"2026-12-06 09:32:24","payment_status":"Success","amount":"92592.59"} actual={"id":67,"status":"Confirmed","schedule_id":86,"membership_id":73,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2027-02-26 02:00:00","end_at":"2027-02-26 02:45:00","hold_expires_at":"2026-12-06 09:32:24","payment_status":"Success","amount":"92592.59"}
+  expected="Pending" actual="Pending"
+  expected=0 actual=0
+  expected=500 actual=500
+  expected={"id":67,"status":"Confirmed","schedule_id":86,"membership_id":73,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2027-02-26 02:00:00","end_at":"2027-02-26 02:45:00","hold_expires_at":"2026-12-06 09:32:24","payment_status":"Success","amount":"92592.59"} actual={"id":67,"status":"Confirmed","schedule_id":86,"membership_id":73,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2027-02-26 02:00:00","end_at":"2027-02-26 02:45:00","hold_expires_at":"2026-12-06 09:32:24","payment_status":"Success","amount":"92592.59"}
+  expected="Pending" actual="Pending"
+  expected=0 actual=0
+  expected=[409,"BOOKING_CHANGE_UPDATE_FAILED"] actual=[409,"BOOKING_CHANGE_UPDATE_FAILED"]
+  expected={"id":67,"status":"Confirmed","schedule_id":86,"membership_id":73,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2027-02-26 02:00:00","end_at":"2027-02-26 02:45:00","hold_expires_at":"2026-12-06 09:32:24","payment_status":"Success","amount":"92592.59"} actual={"id":67,"status":"Confirmed","schedule_id":86,"membership_id":73,"duration_minutes":45,"fee_snapshot":"92592.59","start_at":"2027-02-26 02:00:00","end_at":"2027-02-26 02:45:00","hold_expires_at":"2026-12-06 09:32:24","payment_status":"Success","amount":"92592.59"}
+  expected="Pending" actual="Pending"
+  expected=[200,true] actual=[200,true]
+  expected=87 actual=87
+PASS RF-065-05 assertions=13 | Rollback khi UPDATE Booking lỗi, không tác động dòng nào hoặc UPDATE request lỗi. Gỡ lỗi fixture thì duyệt thành công.
+Chrome UI runtime: Chrome/159.0.8154.59; real DOM actions on disposable loopback site.
+PASS SYS-01-UI assertions=2 | Form đăng ký chuyển sang đăng nhập; đăng nhập qua form mở Dashboard hội viên.
+PASS SYS-02-UI assertions=3 | Đăng ký gói qua nút, thanh toán QR demo và thấy gói đang dùng.
+PASS SYS-03-UI assertions=3 | Chọn PT/khung giờ, thấy 92.592,59 ₫ và giữ chỗ qua giao diện.
+PASS SYS-04-UI assertions=2 | Member bấm thanh toán, PT xác nhận cùng Booking; Member thấy thao tác đổi lịch.
+PASS SYS-05-UI assertions=2 | Duyệt yêu cầu trên trang PT; lịch hội viên hiển thị ngày mới.
+PASS SYS-06-UI assertions=3 | PT dùng nút hoàn thành trên Booking đã kết thúc, rồi mở trang thu nhập. Một Earnings trong SQL khớp phí.
+PASS SYS-07-UI assertions=3 | Cùng phiên Staff: chưa có quyền → xem được Booking sau cấp → bị chặn sau thu hồi.
+PASS SYS-08-UI assertions=2 | Admin soạn thông báo bằng modal và thấy dòng thông báo mới trong bảng. Audit Log khớp actor và entity.
+PASS RF-064-UI assertions=3 | Chrome hiện Booking cũ ở Lịch tập của tôi, không có nút thao tác cần gói, lịch PT vẫn có thẻ mua gói.
+
+[FEE-INT-01 UI + MariaDB] trainer/session.php + Booking + Payment | Giá UI và DB cùng half-up cho 123456.78 × 45/60; đổi đơn giá sau tạo Booking
+  expected=["92592.59","92592.59","92592.59"] actual=["92592.59","92592.59","92592.59"]
+  expected=["92592.59","92592.59"] actual=["92592.59","92592.59"]
+PASS FEE-INT-01 assertions=2 | UI, fee_snapshot và Payment đều 92592.59; đổi đơn giá PT sang 150000 giữ nguyên Booking cũ.
+SUMMARY pcl {"Pass":15,"Fail":0,"Blocked":0,"Not Run":0}
+SUMMARY system {"Pass":17,"Fail":0,"Blocked":0,"Not Run":0}
+SUMMARY integration {"Pass":13,"Fail":0,"Blocked":0,"Not Run":0}
+
+Final integration launcher exit: 0
+Disposable PHP server, MariaDB and temporary files cleaned up.
+
+=== Before-fix evidence SHA-256 verified ===
+execution-log.txt 461076508CF9E79BDA0EA981B9AE2F7926D61E81D83C475D3FBFFEA85F0B0CD9
+integration-results.csv C175953D07032DF8980B9A451017514714B8C368E5EEC16F9B6256973A17A583
+pcl/test-results.csv 1ADCC36C19525DC483FF3B41B7F05F08744AD0E49B2A932F3C6F34098673D69A
+system/system-test-results.csv A3E74E5573E1F43C8DEB0DCA5808B4F98A4AB1AAF3418F67D82123D44624CBBC
+
+=== Booking Unit | PHP XAMPP 8.2.12 ===
+PHP 8.2.12 (cli) (built: Oct 24 2023 21:15:15) (ZTS Visual C++ 2019 x64)
+Copyright (c) The PHP Group
+Zend Engine v4.2.12, Copyright (c) Zend Technologies
+PASS UT-01 | 29 minutes | assertions=5
+PASS UT-01 | 30 minutes | assertions=5
+PASS UT-01 | 180 minutes | assertions=5
+PASS UT-01 | 181 minutes | assertions=5
+PASS UT-01 | 40 minutes, invalid step | assertions=5
+PASS UT-01 | 30 minutes, unaligned start | assertions=5
+PASS UT-02 | 86399 seconds before start | assertions=5
+PASS UT-02 | 86400 seconds before start | assertions=5
+PASS UT-02 | 86401 seconds before start | assertions=5
+PASS UT-03 | 30 minutes at 500000.00 -> 250000.00 | assertions=2
+PASS UT-03 | 45 minutes at 500000.00 -> 375000.00 | assertions=2
+PASS UT-03 | 60 minutes at 500000.00 -> 500000.00 | assertions=2
+PASS UT-03 | 90 minutes at 500000.00 -> 750000.00 | assertions=2
+PASS UT-03 | 180 minutes at 500000.00 -> 1500000.00 | assertions=2
+PASS UT-03 | 180 minutes at 400000.00 -> 1200000.00 | assertions=2
+PASS UT-03 | 45 minutes at 123456.77 -> 92592.58 | assertions=2
+PASS UT-03 | 45 minutes at 123456.78 -> 92592.59 | assertions=2
+PASS UT-03 | 45 minutes at 123456.79 -> 92592.59 | assertions=2
+PASS UT-03 | 45 minutes at 0.18 -> 0.14 | assertions=2
+PASS UT-03 | 180 minutes at 3333333333.33 -> 9999999999.99 | assertions=2
+PASS UT-03 | 30 minutes at NULL -> 0.00 | assertions=2
+PASS UT-03 | server SQL and Payment snapshot binding | assertions=6
+PASS UT-04 | 15-minute creation and inclusive expiry SQL | assertions=5
+PASS UT-04 | inactive hold rejects demo payment | assertions=4
+PASS UT-05 | pending, 86399 seconds before start | assertions=4
+PASS UT-05 | pending, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86399 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86401 seconds before start | assertions=4
+PASS UT-05 | awaitingpayment, 60 seconds before start | assertions=4
+PASS UT-05 | completed, 86401 seconds before start | assertions=4
+PASS UT-05 | cancelled, 86401 seconds before start | assertions=4
+PASS UT-05 | expired, 86401 seconds before start | assertions=4
+Booking unit summary: methods=5 cases=33 assertions=120 pass=33 fail=0
+Exit: 0
+
+=== Booking Unit | PHP CLI 8.5.10 ===
+PHP 8.5.10 (cli) (built: Aug 25 2026 21:21:19) (ZTS Visual C++ 2022 x64)
+Copyright (c) The PHP Group
+Built by The PHP Group
+Zend Engine v4.5.10, Copyright (c) Zend Technologies
+    with Zend OPcache v8.5.10, Copyright (c), by Zend Technologies
+PASS UT-01 | 29 minutes | assertions=5
+PASS UT-01 | 30 minutes | assertions=5
+PASS UT-01 | 180 minutes | assertions=5
+PASS UT-01 | 181 minutes | assertions=5
+PASS UT-01 | 40 minutes, invalid step | assertions=5
+PASS UT-01 | 30 minutes, unaligned start | assertions=5
+PASS UT-02 | 86399 seconds before start | assertions=5
+PASS UT-02 | 86400 seconds before start | assertions=5
+PASS UT-02 | 86401 seconds before start | assertions=5
+PASS UT-03 | 30 minutes at 500000.00 -> 250000.00 | assertions=2
+PASS UT-03 | 45 minutes at 500000.00 -> 375000.00 | assertions=2
+PASS UT-03 | 60 minutes at 500000.00 -> 500000.00 | assertions=2
+PASS UT-03 | 90 minutes at 500000.00 -> 750000.00 | assertions=2
+PASS UT-03 | 180 minutes at 500000.00 -> 1500000.00 | assertions=2
+PASS UT-03 | 180 minutes at 400000.00 -> 1200000.00 | assertions=2
+PASS UT-03 | 45 minutes at 123456.77 -> 92592.58 | assertions=2
+PASS UT-03 | 45 minutes at 123456.78 -> 92592.59 | assertions=2
+PASS UT-03 | 45 minutes at 123456.79 -> 92592.59 | assertions=2
+PASS UT-03 | 45 minutes at 0.18 -> 0.14 | assertions=2
+PASS UT-03 | 180 minutes at 3333333333.33 -> 9999999999.99 | assertions=2
+PASS UT-03 | 30 minutes at NULL -> 0.00 | assertions=2
+PASS UT-03 | server SQL and Payment snapshot binding | assertions=6
+PASS UT-04 | 15-minute creation and inclusive expiry SQL | assertions=5
+PASS UT-04 | inactive hold rejects demo payment | assertions=4
+PASS UT-05 | pending, 86399 seconds before start | assertions=4
+PASS UT-05 | pending, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86399 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86401 seconds before start | assertions=4
+PASS UT-05 | awaitingpayment, 60 seconds before start | assertions=4
+PASS UT-05 | completed, 86401 seconds before start | assertions=4
+PASS UT-05 | cancelled, 86401 seconds before start | assertions=4
+PASS UT-05 | expired, 86401 seconds before start | assertions=4
+Booking unit summary: methods=5 cases=33 assertions=120 pass=33 fail=0
+Exit: 0
+
+=== Hồi quy ST-05.2 | PHP CLI 8.5.10 ===
+PHP 8.5.10 (cli) (built: Aug 25 2026 21:21:19) (ZTS Visual C++ 2022 x64)
+Copyright (c) The PHP Group
+Built by The PHP Group
+Zend Engine v4.5.10, Copyright (c) Zend Technologies
+    with Zend OPcache v8.5.10, Copyright (c), by Zend Technologies
+PASS PLAN_VIEW only / read (expected allow)
+PASS PLAN_VIEW only / create (expected deny)
+PASS PLAN_VIEW only / update (expected deny)
+PASS PLAN_VIEW only / discontinue (expected deny)
+PASS PLAN_MANAGE only / read (expected allow)
+PASS PLAN_MANAGE only / create (expected allow)
+PASS PLAN_MANAGE only / update (expected allow)
+PASS PLAN_MANAGE only / discontinue (expected allow)
+PASS MEMBERSHIP_VIEW only / read (expected deny)
+PASS MEMBERSHIP_VIEW only / create (expected deny)
+PASS MEMBERSHIP_VIEW only / update (expected deny)
+PASS MEMBERSHIP_VIEW only / discontinue (expected deny)
+PASS MEMBERSHIP_MANAGE only / read (expected deny)
+PASS MEMBERSHIP_MANAGE only / create (expected deny)
+PASS MEMBERSHIP_MANAGE only / update (expected deny)
+PASS MEMBERSHIP_MANAGE only / discontinue (expected deny)
+PASS Staff with no permissions / read (expected deny)
+PASS Staff with no permissions / create (expected deny)
+PASS Staff with no permissions / update (expected deny)
+PASS Staff with no permissions / discontinue (expected deny)
+PASS Admin / read (expected allow)
+PASS Admin / create (expected allow)
+PASS Admin / update (expected allow)
+PASS Admin / discontinue (expected allow)
+PASS Member / read (expected deny)
+PASS Member / create (expected deny)
+PASS Member / update (expected deny)
+PASS Member / discontinue (expected deny)
+Exit: 0
+
+=== Báo giá JavaScript | Node.js 24.21.0 ===
+v24.21.0
+✔ 30 minutes at 500000.00 renders 250000.00 (19.909ms)
+✔ 45 minutes at 500000.00 renders 375000.00 (5.093ms)
+✔ 60 minutes at 500000.00 renders 500000.00 (2.0719ms)
+✔ 90 minutes at 500000.00 renders 750000.00 (2.004ms)
+✔ 180 minutes at 500000.00 renders 1500000.00 (1.5641ms)
+✔ 180 minutes at 400000.00 renders 1200000.00 (1.5306ms)
+✔ 45 minutes at 123456.77 renders 92592.58 (1.9982ms)
+✔ 45 minutes at 123456.78 renders 92592.59 (2.3375ms)
+✔ 45 minutes at 123456.79 renders 92592.59 (2.6809ms)
+✔ 45 minutes at 0.18 renders 0.14 (3.1544ms)
+✔ 180 minutes at 3333333333.33 renders 9999999999.99 (2.443ms)
+✔ 30 minutes at NULL renders 0.00 (8.4638ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 152.9289
+Exit: 0
+
+Summary across test runs: 45 HTTP/Service/System/Integration cases + 33 + 33 Booking unit cases + 28 permission checks + 12 JS quote cases = 151 Pass. PHP 8.3 Docker: Not Run.

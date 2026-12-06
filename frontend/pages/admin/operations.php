@@ -8,6 +8,9 @@ if (!isset($section)) {
         $available = array_filter(array_keys(FITZONE_OPERATION_PAGES), 'canViewOperationPage');
         $requested = reset($available);
     }
+    if ($requested === 'overview') {
+        require __DIR__ . '/overview.php';
+    }
     $route = is_string($requested) ? (FITZONE_OPERATION_PAGES[$requested][1] ?? null) : null;
     if ($requested === 'trainer-accounts' && hasStaffPermission('PT_MANAGE')) {
         $route = 'trainers.php';
@@ -28,7 +31,6 @@ if (!isset($section) || !canViewOperationPage($section)) {
 $sectionTitle = FITZONE_OPERATION_PAGES[$section][0];
 $canManagePlans = $section === 'plans' && hasStaffPermission('PLAN_MANAGE');
 $pageTitle = $topbarTitle = $sectionTitle;
-if ($section === 'overview') $pageDescription = 'Thống kê gói hội viên, lịch tập và giao dịch theo ngày tạo.';
 $activeNav = $section;
 $sidebarRole = isAdmin() ? 'admin' : 'staff';
 $csrfToken = getCsrfToken();
@@ -84,16 +86,14 @@ include __DIR__ . '/../../layouts/head.php';
                             <div data-form-errors></div>
                         </form>
                     </div>
-                <?php elseif (in_array($section, ['payments', 'overview'], true)): ?>
+                <?php elseif ($section === 'payments'): ?>
                     <form novalidate data-filters class="operations-filter-form">
                         <label>Từ ngày tạo<input name="from" type="date" class="fz-form-control"></label>
                         <label>Đến ngày tạo<input name="to" type="date" class="fz-form-control"></label>
-                        <?php if ($section === 'payments'): ?>
                         <label>Loại giao dịch<select name="type" class="fz-form-control">
                             <option value="">Tất cả</option><option value="membership">Gói hội viên</option><option value="booking">Đặt lịch PT</option>
                         </select></label>
                         <label>Email hội viên<input name="email" type="email" class="fz-form-control" placeholder="hoivien@example.com"></label>
-                        <?php endif; ?>
                         <div class="operations-filter-actions">
                             <button type="submit" class="fz-btn fz-btn--primary"><span class="fz-search-icon" aria-hidden="true"></span> Lọc</button>
                             <button type="button" class="fz-btn fz-btn--secondary" data-clear-filters>Xóa lọc</button>

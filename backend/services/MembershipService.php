@@ -27,7 +27,7 @@ class MembershipService
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /** Danh sách tất cả gói dành cho Admin/Staff có MEMBERSHIP_MANAGE. */
+    /** Danh sách toàn bộ gói, bao gồm các gói đã ngừng bán. */
     public function getPlansForManagement(): array
     {
         return $this->db->query(

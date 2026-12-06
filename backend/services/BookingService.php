@@ -26,10 +26,12 @@ class BookingService
     private const MEMBER_CANCELLATION_LIMIT_HOURS = 24;
 
     private PDO $db;
+    private Closure $clock;
 
-    public function __construct(?PDO $db = null)
+    public function __construct(?PDO $db = null, ?Closure $clock = null)
     {
         $this->db = $db ?? getDBConnection();
+        $this->clock = $clock ?? time(...);
     }
 
     public function getAvailableTrainers(): array
@@ -116,7 +118,7 @@ class BookingService
         }
         usort($occupied, static fn(array $a, array $b): int => strcmp($a['start_time'], $b['start_time']));
         $day = new DateTimeImmutable($workDate, new DateTimeZone('Asia/Ho_Chi_Minh'));
-        $lead = time() + self::MEMBER_CANCELLATION_LIMIT_HOURS * 3600 - $day->getTimestamp();
+        $lead = ($this->clock)() + self::MEMBER_CANCELLATION_LIMIT_HOURS * 3600 - $day->getTimestamp();
         $firstStart = max(0, (int) ceil($lead / 900) * 900);
 
         $slots = [];
@@ -148,13 +150,17 @@ class BookingService
 
     private function appendAvailableRange(array &$slots, array $schedule, int $start, int $end): void
     {
-        $duration = ($end - $start) / 60;
+        $duration = intdiv($end - $start, 60);
         if ($duration < self::MIN_BOOKING_DURATION_MINUTES) {
             return;
         }
         $schedule['start_time'] = gmdate('H:i:s', $start);
         $schedule['end_time'] = gmdate('H:i:s', $end);
-        $schedule['quoted_fee'] = round((float) $schedule['hourly_rate'] * $duration / 60, 2);
+        [$whole, $fraction] = array_pad(explode('.', (string) ($schedule['hourly_rate'] ?? '0'), 2), 2, '');
+        $hourlyRateMinor = (int) $whole * 100 + (int) str_pad($fraction, 2, '0');
+        // The rate is nonnegative. Add half the divisor to round half-up in hundredths of VND.
+        $feeMinor = intdiv($hourlyRateMinor * $duration + 30, 60);
+        $schedule['quoted_fee'] = $feeMinor / 100.0;
         $slots[] = $schedule;
     }
 
@@ -527,22 +533,7 @@ class BookingService
                 );
             }
 
-            $trainerStmt = $this->db->prepare(
-                "SELECT trainer_id
-                 FROM personal_trainer
-                 WHERE trainer_id = :trainer_id
-                   AND is_active = 1
-                 FOR UPDATE"
-            );
-            $trainerStmt->execute(['trainer_id' => $trainerId]);
-
-            if (!$trainerStmt->fetch()) {
-                throw new BookingException(
-                    'Huấn luyện viên hiện không hoạt động.',
-                    'TRAINER_NOT_AVAILABLE',
-                    409
-                );
-            }
+            $this->lockTrainer((int) $trainerId);
 
             $scheduleStmt = $this->db->prepare(
                 "SELECT schedule_id, trainer_id, work_date, start_time, end_time
@@ -896,7 +887,7 @@ class BookingService
         $utc = new DateTimeZone('UTC');
         $startDate = new DateTimeImmutable($startAt, $timezone);
         $endDate = new DateTimeImmutable($endAt, $timezone);
-        if ($startDate->getTimestamp() - time() < self::MEMBER_CANCELLATION_LIMIT_HOURS * 3600) {
+        if ($startDate->getTimestamp() - ($this->clock)() < self::MEMBER_CANCELLATION_LIMIT_HOURS * 3600) {
             throw new BookingException('Bạn cần đặt lịch trước ít nhất 24 giờ.', 'BOOKING_SLOT_UNAVAILABLE', 409);
         }
         $leave = $this->db->prepare(
@@ -1208,6 +1199,11 @@ class BookingService
         $this->db->beginTransaction();
 
         try {
+            $parties = $this->getBookingParties($bookingId);
+            if ((int) $parties['pt_id'] !== $memberId) {
+                throw new BookingException('Bạn không có quyền xử lý booking này.', 'BOOKING_FORBIDDEN', 403);
+            }
+            $this->lockUserRecord((int) $parties['member_id']);
             $this->lockMember($memberId);
             $trainerId = $this->lockTrainerForAccount($memberId);
             $booking = $this->lockBooking($bookingId);
@@ -1260,16 +1256,7 @@ class BookingService
         $this->db->beginTransaction();
 
         try {
-            $this->lockMember($memberId);
-            $booking = $this->lockBooking($bookingId);
-
-            if ((int) $booking['member_id'] !== $memberId) {
-                throw new BookingException(
-                    'Không tìm thấy booking của bạn.',
-                    'BOOKING_NOT_FOUND',
-                    404
-                );
-            }
+            $booking = $this->lockOwnedBooking($memberId, $bookingId);
 
             if (!in_array($booking['status'], ['pending', 'confirmed'], true)) {
                 throw new BookingException(
@@ -1379,16 +1366,7 @@ class BookingService
         $this->db->beginTransaction();
 
         try {
-            $this->lockMember($memberId);
-            $booking = $this->lockBooking($bookingId);
-
-            if ((int) $booking['member_id'] !== $memberId) {
-                throw new BookingException(
-                    'Không tìm thấy booking của bạn.',
-                    'BOOKING_NOT_FOUND',
-                    404
-                );
-            }
+            $booking = $this->lockOwnedBooking($memberId, $bookingId);
 
             $stmt = $this->db->prepare(
                 "UPDATE booking_change_requests
@@ -1467,9 +1445,7 @@ class BookingService
         $this->db->beginTransaction();
 
         try {
-            $ownerLock = $this->db->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE');
-            $ownerLock->execute([$ownerId]);
-            $ownerLock->fetchColumn();
+            $this->lockUserRecord((int) $ownerId);
             $trainerId = $this->lockTrainerForAccount($memberId);
             $booking = $this->lockBooking($bookingId);
 
@@ -1539,7 +1515,8 @@ class BookingService
 
                     $this->assertSameDuration($booking, $requestedSchedule);
 
-                    $this->validateMembershipForDate(
+                    // selectBookingTime requires both ends of the session to be on this local date.
+                    $membershipId = $this->validateMembershipForDate(
                         (int) $booking['member_id'],
                         $requestedSchedule['work_date']
                     );
@@ -1560,6 +1537,7 @@ class BookingService
                 $stmt = $this->db->prepare(
                     "UPDATE bookings b JOIN schedules s ON s.id = :schedule_id
                      SET b.schedule_id = s.id, b.start_at = :start_at, b.end_at = :end_at,
+                         b.membership_id = :membership_id,
                          b.cancel_reason = NULL
                      WHERE b.id = :booking_id"
                 );
@@ -1567,16 +1545,21 @@ class BookingService
                     'schedule_id' => $requestedSchedule['schedule_id'],
                     'start_at' => $requestedSchedule['start_at'],
                     'end_at' => $requestedSchedule['end_at'],
+                    'membership_id' => $membershipId,
                     'booking_id' => $bookingId
                 ]);
+                if ($stmt->rowCount() !== 1) {
+                    throw new BookingException('Không thể cập nhật lịch tập mới.', 'BOOKING_CHANGE_UPDATE_FAILED', 409);
+                }
                 $this->recordBookingAudit(
                     $bookingId,
                     $memberId,
                     'change_approved',
                     trim($decisionReason) !== '' ? trim($decisionReason) : null,
-                    $before,
+                    $before + ['membership_id' => (int) $booking['membership_id']],
                     [
                         'schedule_id' => (int) $requestedSchedule['schedule_id'],
+                        'membership_id' => $membershipId,
                         'status' => $booking['status']
                     ]
                 );
@@ -1693,6 +1676,9 @@ class BookingService
                 }
             }
 
+            $parties = $this->getBookingParties($bookingId);
+            $this->lockUserRecord((int) $parties['member_id']);
+            $this->lockUserRecord((int) $parties['pt_id']);
             $booking = $this->lockBooking($bookingId);
 
             if ($action === 'confirm') {
@@ -1955,7 +1941,6 @@ class BookingService
             );
             $stmt->execute(['booking_id' => $bookingId]);
 
-            $this->lockTrainer((int) $booking['trainer_id']);
             $this->recordBookingAudit(
                 $bookingId,
                 $actorMemberId,
@@ -2310,6 +2295,36 @@ class BookingService
         return $schedule;
     }
 
+    private function getBookingParties(int $bookingId): array
+    {
+        $stmt = $this->db->prepare('SELECT member_id, pt_id FROM bookings WHERE id = ?');
+        $stmt->execute([$bookingId]);
+        $parties = $stmt->fetch();
+        if (!$parties) {
+            throw new BookingException('Không tìm thấy booking.', 'BOOKING_NOT_FOUND', 404);
+        }
+        return $parties;
+    }
+
+    private function lockOwnedBooking(int $memberId, int $bookingId): array
+    {
+        $this->lockMember($memberId);
+        $parties = $this->getBookingParties($bookingId);
+        if ((int) $parties['member_id'] !== $memberId) {
+            throw new BookingException('Không tìm thấy booking của bạn.', 'BOOKING_NOT_FOUND', 404);
+        }
+        $this->lockUserRecord((int) $parties['pt_id']);
+        return $this->lockBooking($bookingId);
+    }
+
+    // Lock the owner's user row, then the PT's user row, before reading the booking with locks.
+    private function lockUserRecord(int $userId): void
+    {
+        $stmt = $this->db->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE');
+        $stmt->execute([$userId]);
+        $stmt->fetchColumn();
+    }
+
     private function lockBooking(int $bookingId): array
     {
         $stmt = $this->db->prepare(
@@ -2382,6 +2397,7 @@ class BookingService
 
     private function lockTrainerForAccount(int $memberId): int
     {
+        $this->lockUserRecord($memberId);
         $stmt = $this->db->prepare(
             "SELECT t.trainer_id
              FROM personal_trainer t
@@ -2408,6 +2424,7 @@ class BookingService
 
     private function lockTrainer(int $trainerId): void
     {
+        $this->lockUserRecord($trainerId);
         $stmt = $this->db->prepare(
             'SELECT trainer_id
              FROM personal_trainer

@@ -29,12 +29,12 @@
     const columns = {
         plans: { plan_id: "Mã", name: "Gói tập", price: "Giá", duration_days: "Số ngày", status: "Trạng thái" },
         memberships: { membership_id: "Mã", member_name: "Hội viên", plan_name: "Gói", start_date: "Bắt đầu", end_date: "Hết hạn", status: "Trạng thái" },
-        overview: { category: "Nghiệp vụ", status: "Trạng thái", total: "Số lượng", amount: "Tiền đã thu" },
         payments: { id: "Mã", full_name: "Hội viên", plan_name: "Gói hội viên", booking_id: "Buổi tập PT", amount: "Số tiền", status: "Trạng thái", refund_status: "Hoàn tiền", created_at: "Ngày tạo" },
         notifications: { email: "Người nhận", type: "Loại", title: "Tiêu đề", content: "Nội dung", created_at: "Ngày gửi" },
         accounts: { full_name: "Họ tên", email: "Email", role: "Vai trò", status: "Trạng thái" }
     }[section];
-    const actions = (section === "plans" && form !== null) || (section === "memberships" && panel.dataset.manageMemberships === "1") || ["notifications", "accounts"].includes(section);
+    const hasActions = (section === "plans" && form !== null) || (section === "memberships" && panel.dataset.manageMemberships === "1") || section === "accounts";
+    const canEditNotification = row => Number(row.editable) === 1;
     const escape = (value) => FitzoneUI.escape(String(value ?? "—"));
     const monetaryKeys = ["price", "amount"];
     const dateKeys = ["start_date", "end_date"];
@@ -42,16 +42,6 @@
 
     function renderCell(key, row) {
         const value = row[key];
-        if (section === "overview" && key === "status") {
-            const labels = {
-                PendingPayment: "Chờ thanh toán", AwaitingPayment: "Chờ thanh toán", Active: "Đang hiệu lực",
-                Expired: row.category === "Lịch tập PT" ? "Hết hạn giữ chỗ" : "Đã hết hạn",
-                Cancelled: "Đã hủy", Pending: row.category === "Giao dịch" ? "Đang xử lý" : "Chờ xác nhận",
-                Confirmed: "Đã xác nhận", Completed: "Đã hoàn thành", Rejected: "Đã từ chối",
-                Success: "Thành công", Failed: "Thất bại"
-            };
-            return '<td class="fit-cell-nowrap">' + escape(labels[value] || value) + '</td>';
-        }
         if (section === "notifications" && key === "type") {
             return '<td class="fit-cell-nowrap">' + escape(notificationTypes.get(value) || value) + '</td>';
         }
@@ -119,6 +109,8 @@
         rows = nextRows;
         appliedFilters = filters;
         if (section === "plans") rows = rows.map(row => ({ ...row, plan_id: row.plan_id ?? row.id }));
+        const actions = section === "notifications" ? rows.some(canEditNotification) : hasActions;
+        const emptyAction = section === "notifications" ? '<span class="text-muted" aria-label="Không có thao tác">—</span>' : "";
         const headings = Object.entries(columns).map(([key, label]) =>
             '<th scope="col"' + (monetaryKeys.includes(key) ? ' class="operations-money"' : '') + ">" + escape(label) + "</th>"
         ).join("");
@@ -132,13 +124,13 @@
                     (row.status === "Active" ? button("stop", "Ngừng bán") : "");
             }
             if (section === "memberships" && ["Active", "PendingPayment"].includes(row.status)) controls = button("cancel", "Hủy");
-            if (section === "notifications" && Number(row.editable) === 1) controls = button("edit-notification", "Sửa");
+            if (section === "notifications" && canEditNotification(row)) controls = button("edit-notification", "Sửa");
             if (section === "accounts") {
                 controls = button("edit-account", "Chỉnh sửa");
                 if (row.role === "Staff") controls += button("trash", "Xóa");
             }
             return `<tr data-row-index="${index}"${section === "payments" && row.membership_id ? ' data-purchase tabindex="0" title="Xem chi tiết mua gói"' : ''}>` + cells +
-                (actions ? '<td class="table-action-cell"><div class="operations-actions">' + controls + "</div></td>" : "") + "</tr>";
+                (actions ? '<td class="table-action-cell"><div class="operations-actions">' + (controls || emptyAction) + "</div></td>" : "") + "</tr>";
         }).join("");
         table.innerHTML = "<thead><tr>" + headings + (actions ? '<th scope="col" class="table-action-cell">Thao tác</th>' : "") +
             "</tr></thead><tbody>" + (content || '<tr><td colspan="' +

@@ -31,17 +31,18 @@ include __DIR__ . '/../../layouts/head.php';
         <?php include __DIR__ . '/../../layouts/topbar.php'; ?>
 
         <main class="dashboard-content member-booking-page">
-            <?php if (!$hasActiveMembership): ?>
-                <?php renderMembershipGateCard('Cần có gói hội viên để xem và quản lý Lịch tập của tôi'); ?>
-            <?php else: ?>
             <header class="fz-page-header fz-card fz-page-header--panel">
                 <div>
                     <h2 class="fz-page-header__title"><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></h2>
                     <p class="fz-page-header__subtitle">
-                        Theo dõi lịch đã đặt và quản lý yêu cầu đổi lịch.
+                        <?= $hasActiveMembership ? 'Theo dõi lịch đã đặt và quản lý yêu cầu đổi lịch.' : 'Xem lại lịch đã đặt. Kích hoạt gói hội viên để đặt lịch mới.' ?>
                     </p>
                 </div>
-                <a href="../trainer/trainer.php" class="fz-btn fz-btn--primary">Đặt lịch mới</a>
+                <?php if ($hasActiveMembership): ?>
+                    <a href="../trainer/trainer.php" class="fz-btn fz-btn--primary">Đặt lịch mới</a>
+                <?php else: ?>
+                    <a href="membership.php" class="fz-btn fz-btn--primary">Chọn gói tập</a>
+                <?php endif; ?>
             </header>
             <section aria-label="Danh sách lịch tập">
                 <p id="bookingFeedback" class="booking-feedback" role="status" aria-live="polite"></p>
@@ -112,7 +113,6 @@ include __DIR__ . '/../../layouts/head.php';
                 </form>
             </dialog>
             <input type="hidden" id="bookingCsrfToken" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-            <?php endif; ?>
 
         </main>
         <?php include __DIR__ . '/../../layouts/footer.php'; ?>
@@ -120,13 +120,10 @@ include __DIR__ . '/../../layouts/head.php';
 </div>
 
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
-<?php if ($hasActiveMembership): ?>
 <?php include __DIR__ . '/../../layouts/booking-confirmation.php'; ?>
 <script src="../../assets/js/booking-confirmation.js"></script>
 <script src="../../assets/js/booking-history.js"></script>
-<?php endif; ?>
 <script src="../../assets/js/dashboard.js"></script>
-<?php if ($hasActiveMembership): ?>
 <script src="<?= fitzoneAssetUrl('../../assets/js/api-client.js') ?>"></script>
 <script src="<?= fitzoneAssetUrl('../../assets/js/components.js') ?>"></script>
 <script>
@@ -140,6 +137,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const changeSlotSelect = document.getElementById("changeSlot");
     let changeDuration = 60;
     const csrfToken = document.getElementById("bookingCsrfToken").value;
+    const canManageBooking = <?= json_encode($hasActiveMembership) ?>;
     const apiBase = "../../../backend/api/booking/";
     const statusLabels = {
         awaitingpayment: "Chờ thanh toán",
@@ -323,7 +321,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     escapeHtml(booking.booking_id) + '">Đổi lịch</button>'
                 : "";
 
-            const actions = paymentButton + withdrawButton + changeButton + cancelButton;
+            const actions = canManageBooking ? paymentButton + withdrawButton + changeButton + cancelButton : "";
             return '<article class="fz-card booking-list-item member-booking-entry" data-booking-id="' + Number(booking.booking_id) + '">' +
                 '<div class="booking-list-item-main">' +
                     '<div class="booking-list-item-heading">' +
@@ -519,9 +517,11 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    loadTrainers().catch(function (error) {
-        showFeedback(error.message, true);
-    });
+    if (canManageBooking) {
+        loadTrainers().catch(function (error) {
+            showFeedback(error.message, true);
+        });
+    }
     loadBookings().then(() => {
         const params = new URLSearchParams(location.search);
         const bookingId = Number(params.get("booking_id"));
@@ -538,6 +538,5 @@ document.addEventListener("DOMContentLoaded", function () {
     }).catch(error => { bookingList.textContent = error.message; });
 });
 </script>
-<?php endif; ?>
 </body>
 </html>

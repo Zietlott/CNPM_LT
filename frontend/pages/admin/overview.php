@@ -1,4 +1,4 @@
 <?php
 
-$section = 'overview';
-require __DIR__ . '/operations.php';
+header('Location: membership-revenue.php');
+exit;

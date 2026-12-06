@@ -39,7 +39,7 @@ if (in_array($sidebarRole, ['admin', 'staff'], true)) {
         $managementItems[] = ['key' => 'membership', 'label' => 'Gói hội viên', 'children' => array_values($planItems)];
     }
 
-    $financeItems = array_intersect_key($operationItems, ['payments' => true, 'overview' => true]);
+    $financeItems = array_intersect_key($operationItems, ['payments' => true]);
     if (hasStaffPermission('REPORT_VIEW')) {
         $financeItems['membership-revenue'] = ['key' => 'membership-revenue', 'label' => 'Doanh thu gói hội viên', 'href' => '../admin/membership-revenue.php'];
     }

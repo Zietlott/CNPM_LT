@@ -1,0 +1,255 @@
+FitZone | Mục 6.3.1 | UT-03 sau sửa | 2026-12-06 (Asia/Bangkok)
+
+File gốc trước sửa: unit-results.txt. SHA-256: 47D45DFFC22808DABCEEB2E39D9902E5F7E0DD5E4D14EF1A785BB7725BEC7255.
+
+Thay đổi: báo giá PHP và màn hình thông tin buổi tập tính half-up bằng số nguyên theo đơn vị 0.01 VND. Câu SQL lưu fee_snapshot và tạo Payment giữ nguyên. Lượt SQL sử dụng MariaDB loopback tách biệt, không dùng database chính.
+
+=== Tái hiện nguyên nhân | công thức PHP trước sửa ===
+PHP 8.5.10, PHP_INT_SIZE=8
+rate: 123456.779999999998835846781730651855 / hex=40fe240c7ae147ae
+product: 5555555.099999999627470970153808593750 / hex=41553158c6666666
+value: 92592.584999999991850927472114562988 / hex=40f69b095c28f5c2
+scaled: 9259258.500000000000000000000000000000 / hex=4161a91f50000000
+round default: 92592.58; round explicit HALF_UP: 92592.58
+parsed 92592.58499999998 -> 92592.584999999977299012243747711182 / hex=40f69b095c28f5c1 -> 92592.58
+parsed 92592.585 -> 92592.585000000006402842700481414795 / hex=40f69b095c28f5c3 -> 92592.59
+parsed 92592.58500000002 -> 92592.585000000020954757928848266602 / hex=40f69b095c28f5c4 -> 92592.59
+source cent integer=12345678; product=555555510; quotient=9259258; remainder=30
+PHP 8.2.12, PHP_INT_SIZE=8
+rate: 123456.779999999998835846781730651855 / hex=40fe240c7ae147ae
+product: 5555555.099999999627470970153808593750 / hex=41553158c6666666
+value: 92592.584999999991850927472114562988 / hex=40f69b095c28f5c2
+scaled: 9259258.500000000000000000000000000000 / hex=4161a91f50000000
+round default: 92592.59; round explicit HALF_UP: 92592.59
+parsed 92592.58499999998 -> 92592.584999999977299012243747711182 / hex=40f69b095c28f5c1 -> 92592.59
+parsed 92592.585 -> 92592.585000000006402842700481414795 / hex=40f69b095c28f5c3 -> 92592.59
+parsed 92592.58500000002 -> 92592.585000000020954757928848266602 / hex=40f69b095c28f5c4 -> 92592.59
+source cent integer=12345678; product=555555510; quotient=9259258; remainder=30
+Exit code: 0
+
+=== Tái hiện phép tính cũ ở màn báo giá | Node.js v24.21.0 ===
+123456.77 45 9259258 9259258
+123456.78 45 9259259 9259259
+123456.79 45 9259259 9259259
+3333333333.33 180 999999999999 999999999999
+Old checkout mismatch 0.18 45 0.13 0.14
+Exit code: 0
+
+=== Đối chiếu phép tính DECIMAL | MariaDB tạm ===
+VERSION()	@@div_precision_increment	raw_fee	fee
+10.4.32-MariaDB	4	92592.585000	92592.59
+@@div_precision_increment	raw_fee	fee	integer_fee
+0	92592.59	92592.59	92592.59
+Exit code: 0
+
+=== Kiểm tra cú pháp và git diff --check ===
+No syntax errors detected in backend/services/BookingService.php
+No syntax errors detected in tests/test_booking_unit.php
+No syntax errors detected in tests/test_booking_sql.php
+warning: in the working copy of 'frontend/assets/js/member-calendar.js', LF will be replaced by CRLF the next time Git touches it
+Exit code: 0
+
+=== Booking | PHP 8.5.10 | php tests/test_booking_unit.php ===
+PASS UT-01 | 29 minutes | assertions=5
+PASS UT-01 | 30 minutes | assertions=5
+PASS UT-01 | 180 minutes | assertions=5
+PASS UT-01 | 181 minutes | assertions=5
+PASS UT-01 | 40 minutes, invalid step | assertions=5
+PASS UT-01 | 30 minutes, unaligned start | assertions=5
+PASS UT-02 | 86399 seconds before start | assertions=5
+PASS UT-02 | 86400 seconds before start | assertions=5
+PASS UT-02 | 86401 seconds before start | assertions=5
+PASS UT-03 | 30 minutes at 500000.00 -> 250000.00 | assertions=2
+PASS UT-03 | 45 minutes at 500000.00 -> 375000.00 | assertions=2
+PASS UT-03 | 60 minutes at 500000.00 -> 500000.00 | assertions=2
+PASS UT-03 | 90 minutes at 500000.00 -> 750000.00 | assertions=2
+PASS UT-03 | 180 minutes at 500000.00 -> 1500000.00 | assertions=2
+PASS UT-03 | 180 minutes at 400000.00 -> 1200000.00 | assertions=2
+PASS UT-03 | 45 minutes at 123456.77 -> 92592.58 | assertions=2
+PASS UT-03 | 45 minutes at 123456.78 -> 92592.59 | assertions=2
+PASS UT-03 | 45 minutes at 123456.79 -> 92592.59 | assertions=2
+PASS UT-03 | 45 minutes at 0.18 -> 0.14 | assertions=2
+PASS UT-03 | 180 minutes at 3333333333.33 -> 9999999999.99 | assertions=2
+PASS UT-03 | 30 minutes at NULL -> 0.00 | assertions=2
+PASS UT-03 | server SQL and Payment snapshot binding | assertions=6
+PASS UT-04 | 15-minute creation and inclusive expiry SQL | assertions=5
+PASS UT-04 | inactive hold rejects demo payment | assertions=4
+PASS UT-05 | pending, 86399 seconds before start | assertions=4
+PASS UT-05 | pending, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86399 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86401 seconds before start | assertions=4
+PASS UT-05 | awaitingpayment, 60 seconds before start | assertions=4
+PASS UT-05 | completed, 86401 seconds before start | assertions=4
+PASS UT-05 | cancelled, 86401 seconds before start | assertions=4
+PASS UT-05 | expired, 86401 seconds before start | assertions=4
+Booking unit summary: methods=5 cases=33 assertions=120 pass=33 fail=0
+Exit code: 0
+
+=== Booking | PHP XAMPP 8.2.12 | tests/test_booking_unit.php ===
+PASS UT-01 | 29 minutes | assertions=5
+PASS UT-01 | 30 minutes | assertions=5
+PASS UT-01 | 180 minutes | assertions=5
+PASS UT-01 | 181 minutes | assertions=5
+PASS UT-01 | 40 minutes, invalid step | assertions=5
+PASS UT-01 | 30 minutes, unaligned start | assertions=5
+PASS UT-02 | 86399 seconds before start | assertions=5
+PASS UT-02 | 86400 seconds before start | assertions=5
+PASS UT-02 | 86401 seconds before start | assertions=5
+PASS UT-03 | 30 minutes at 500000.00 -> 250000.00 | assertions=2
+PASS UT-03 | 45 minutes at 500000.00 -> 375000.00 | assertions=2
+PASS UT-03 | 60 minutes at 500000.00 -> 500000.00 | assertions=2
+PASS UT-03 | 90 minutes at 500000.00 -> 750000.00 | assertions=2
+PASS UT-03 | 180 minutes at 500000.00 -> 1500000.00 | assertions=2
+PASS UT-03 | 180 minutes at 400000.00 -> 1200000.00 | assertions=2
+PASS UT-03 | 45 minutes at 123456.77 -> 92592.58 | assertions=2
+PASS UT-03 | 45 minutes at 123456.78 -> 92592.59 | assertions=2
+PASS UT-03 | 45 minutes at 123456.79 -> 92592.59 | assertions=2
+PASS UT-03 | 45 minutes at 0.18 -> 0.14 | assertions=2
+PASS UT-03 | 180 minutes at 3333333333.33 -> 9999999999.99 | assertions=2
+PASS UT-03 | 30 minutes at NULL -> 0.00 | assertions=2
+PASS UT-03 | server SQL and Payment snapshot binding | assertions=6
+PASS UT-04 | 15-minute creation and inclusive expiry SQL | assertions=5
+PASS UT-04 | inactive hold rejects demo payment | assertions=4
+PASS UT-05 | pending, 86399 seconds before start | assertions=4
+PASS UT-05 | pending, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86399 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86401 seconds before start | assertions=4
+PASS UT-05 | awaitingpayment, 60 seconds before start | assertions=4
+PASS UT-05 | completed, 86401 seconds before start | assertions=4
+PASS UT-05 | cancelled, 86401 seconds before start | assertions=4
+PASS UT-05 | expired, 86401 seconds before start | assertions=4
+Booking unit summary: methods=5 cases=33 assertions=120 pass=33 fail=0
+Exit code: 0
+
+=== Báo giá màn hình | Node.js v24.21.0 | node --test tests/test_booking_quote.js ===
+✔ 30 minutes at 500000.00 renders 250000.00 (15.5139ms)
+✔ 45 minutes at 500000.00 renders 375000.00 (4.4294ms)
+✔ 60 minutes at 500000.00 renders 500000.00 (3.9223ms)
+✔ 90 minutes at 500000.00 renders 750000.00 (3.8897ms)
+✔ 180 minutes at 500000.00 renders 1500000.00 (3.2496ms)
+✔ 180 minutes at 400000.00 renders 1200000.00 (2.8879ms)
+✔ 45 minutes at 123456.77 renders 92592.58 (3.7789ms)
+✔ 45 minutes at 123456.78 renders 92592.59 (4.0212ms)
+✔ 45 minutes at 123456.79 renders 92592.59 (3.4169ms)
+✔ 45 minutes at 0.18 renders 0.14 (3.2837ms)
+✔ 180 minutes at 3333333333.33 renders 9999999999.99 (4.0283ms)
+✔ 30 minutes at NULL renders 0.00 (4.1301ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 212.2648
+Exit code: 0
+
+=== ST-05.2 | PHP 8.5.10 | tests/test_membership_plan_permissions.php ===
+PASS PLAN_VIEW only / read (expected allow)
+PASS PLAN_VIEW only / create (expected deny)
+PASS PLAN_VIEW only / update (expected deny)
+PASS PLAN_VIEW only / discontinue (expected deny)
+PASS PLAN_MANAGE only / read (expected allow)
+PASS PLAN_MANAGE only / create (expected allow)
+PASS PLAN_MANAGE only / update (expected allow)
+PASS PLAN_MANAGE only / discontinue (expected allow)
+PASS MEMBERSHIP_VIEW only / read (expected deny)
+PASS MEMBERSHIP_VIEW only / create (expected deny)
+PASS MEMBERSHIP_VIEW only / update (expected deny)
+PASS MEMBERSHIP_VIEW only / discontinue (expected deny)
+PASS MEMBERSHIP_MANAGE only / read (expected deny)
+PASS MEMBERSHIP_MANAGE only / create (expected deny)
+PASS MEMBERSHIP_MANAGE only / update (expected deny)
+PASS MEMBERSHIP_MANAGE only / discontinue (expected deny)
+PASS Staff with no permissions / read (expected deny)
+PASS Staff with no permissions / create (expected deny)
+PASS Staff with no permissions / update (expected deny)
+PASS Staff with no permissions / discontinue (expected deny)
+PASS Admin / read (expected allow)
+PASS Admin / create (expected allow)
+PASS Admin / update (expected allow)
+PASS Admin / discontinue (expected allow)
+PASS Member / read (expected deny)
+PASS Member / create (expected deny)
+PASS Member / update (expected deny)
+PASS Member / discontinue (expected deny)
+Exit code: 0
+
+=== Tích hợp Booking–Payment | PHP XAMPP 8.2.12 + MariaDB 10.4.32 ===
+Running bootstrap
+Removing default user
+Setting root password
+Creating my.ini file
+Creation of the database was successful
+Isolated SQL runtime: PHP 8.2.12 | 10.4.32-MariaDB | fresh temporary data directory verified
+PASS SQL-01 duration in persisted Booking | expected=45 | actual=45
+PASS SQL-01 Booking snapshot and Pending Payment amount | expected=["92592.59","92592.59","Pending"] | actual=["92592.59","92592.59","Pending"]
+PASS SQL-01 snapshot survives PT rate change | expected="92592.59" | actual="92592.59"
+PASS SQL-02 hold expires at creation plus 15 minutes | expected="2032-06-13 02:15:00" | actual="2032-06-13 02:15:00"
+PASS SQL-02 after 899 seconds | expected=["AwaitingPayment","Pending"] | actual=["AwaitingPayment","Pending"]
+PASS SQL-02 after 900 seconds | expected=["Expired","Failed"] | actual=["Expired","Failed"]
+PASS SQL-02 expired hold rejects demo payment | expected="BOOKING_PAYMENT_UNAVAILABLE" | actual="BOOKING_PAYMENT_UNAVAILABLE"
+PASS SQL-03 30 minutes at 500000.00 (duration, quote, snapshot, Payment amount and status) | expected=[30,"250000.00","250000.00","250000.00","Pending"] | actual=[30,"250000.00","250000.00","250000.00","Pending"]
+PASS SQL-03 45 minutes at 500000.00 (duration, quote, snapshot, Payment amount and status) | expected=[45,"375000.00","375000.00","375000.00","Pending"] | actual=[45,"375000.00","375000.00","375000.00","Pending"]
+PASS SQL-03 60 minutes at 500000.00 (duration, quote, snapshot, Payment amount and status) | expected=[60,"500000.00","500000.00","500000.00","Pending"] | actual=[60,"500000.00","500000.00","500000.00","Pending"]
+PASS SQL-03 90 minutes at 500000.00 (duration, quote, snapshot, Payment amount and status) | expected=[90,"750000.00","750000.00","750000.00","Pending"] | actual=[90,"750000.00","750000.00","750000.00","Pending"]
+PASS SQL-03 180 minutes at 500000.00 (duration, quote, snapshot, Payment amount and status) | expected=[180,"1500000.00","1500000.00","1500000.00","Pending"] | actual=[180,"1500000.00","1500000.00","1500000.00","Pending"]
+PASS SQL-03 180 minutes at 400000.00 (duration, quote, snapshot, Payment amount and status) | expected=[180,"1200000.00","1200000.00","1200000.00","Pending"] | actual=[180,"1200000.00","1200000.00","1200000.00","Pending"]
+PASS SQL-03 45 minutes at 123456.77 (duration, quote, snapshot, Payment amount and status) | expected=[45,"92592.58","92592.58","92592.58","Pending"] | actual=[45,"92592.58","92592.58","92592.58","Pending"]
+PASS SQL-03 45 minutes at 123456.78 (duration, quote, snapshot, Payment amount and status) | expected=[45,"92592.59","92592.59","92592.59","Pending"] | actual=[45,"92592.59","92592.59","92592.59","Pending"]
+PASS SQL-03 45 minutes at 123456.79 (duration, quote, snapshot, Payment amount and status) | expected=[45,"92592.59","92592.59","92592.59","Pending"] | actual=[45,"92592.59","92592.59","92592.59","Pending"]
+PASS SQL-03 45 minutes at 0.18 (duration, quote, snapshot, Payment amount and status) | expected=[45,"0.14","0.14","0.14","Pending"] | actual=[45,"0.14","0.14","0.14","Pending"]
+PASS SQL-03 180 minutes at 3333333333.33 (duration, quote, snapshot, Payment amount and status) | expected=[180,"9999999999.99","9999999999.99","9999999999.99","Pending"] | actual=[180,"9999999999.99","9999999999.99","9999999999.99","Pending"]
+PASS SQL-03 30 minutes at NULL (duration, quote, snapshot, Payment amount and status) | expected=[30,"0.00","0.00","0.00","Pending"] | actual=[30,"0.00","0.00","0.00","Pending"]
+Booking SQL summary: assertions=19 pass=19 fail=0
+Disposable database stopped and temporary data directory removed.
+Exit code: 0
+
+=== Tích hợp Booking–Payment | PHP 8.5.10 nạp pdo_mysql cho riêng tiến trình + MariaDB 10.4.32 ===
+Running bootstrap
+Removing default user
+Setting root password
+Creating my.ini file
+Creation of the database was successful
+Isolated SQL runtime: PHP 8.5.10 | 10.4.32-MariaDB | fresh temporary data directory verified
+PASS SQL-01 duration in persisted Booking | expected=45 | actual=45
+PASS SQL-01 Booking snapshot and Pending Payment amount | expected=["92592.59","92592.59","Pending"] | actual=["92592.59","92592.59","Pending"]
+PASS SQL-01 snapshot survives PT rate change | expected="92592.59" | actual="92592.59"
+PASS SQL-02 hold expires at creation plus 15 minutes | expected="2032-06-13 02:15:00" | actual="2032-06-13 02:15:00"
+PASS SQL-02 after 899 seconds | expected=["AwaitingPayment","Pending"] | actual=["AwaitingPayment","Pending"]
+PASS SQL-02 after 900 seconds | expected=["Expired","Failed"] | actual=["Expired","Failed"]
+PASS SQL-02 expired hold rejects demo payment | expected="BOOKING_PAYMENT_UNAVAILABLE" | actual="BOOKING_PAYMENT_UNAVAILABLE"
+PASS SQL-03 30 minutes at 500000.00 (duration, quote, snapshot, Payment amount and status) | expected=[30,"250000.00","250000.00","250000.00","Pending"] | actual=[30,"250000.00","250000.00","250000.00","Pending"]
+PASS SQL-03 45 minutes at 500000.00 (duration, quote, snapshot, Payment amount and status) | expected=[45,"375000.00","375000.00","375000.00","Pending"] | actual=[45,"375000.00","375000.00","375000.00","Pending"]
+PASS SQL-03 60 minutes at 500000.00 (duration, quote, snapshot, Payment amount and status) | expected=[60,"500000.00","500000.00","500000.00","Pending"] | actual=[60,"500000.00","500000.00","500000.00","Pending"]
+PASS SQL-03 90 minutes at 500000.00 (duration, quote, snapshot, Payment amount and status) | expected=[90,"750000.00","750000.00","750000.00","Pending"] | actual=[90,"750000.00","750000.00","750000.00","Pending"]
+PASS SQL-03 180 minutes at 500000.00 (duration, quote, snapshot, Payment amount and status) | expected=[180,"1500000.00","1500000.00","1500000.00","Pending"] | actual=[180,"1500000.00","1500000.00","1500000.00","Pending"]
+PASS SQL-03 180 minutes at 400000.00 (duration, quote, snapshot, Payment amount and status) | expected=[180,"1200000.00","1200000.00","1200000.00","Pending"] | actual=[180,"1200000.00","1200000.00","1200000.00","Pending"]
+PASS SQL-03 45 minutes at 123456.77 (duration, quote, snapshot, Payment amount and status) | expected=[45,"92592.58","92592.58","92592.58","Pending"] | actual=[45,"92592.58","92592.58","92592.58","Pending"]
+PASS SQL-03 45 minutes at 123456.78 (duration, quote, snapshot, Payment amount and status) | expected=[45,"92592.59","92592.59","92592.59","Pending"] | actual=[45,"92592.59","92592.59","92592.59","Pending"]
+PASS SQL-03 45 minutes at 123456.79 (duration, quote, snapshot, Payment amount and status) | expected=[45,"92592.59","92592.59","92592.59","Pending"] | actual=[45,"92592.59","92592.59","92592.59","Pending"]
+PASS SQL-03 45 minutes at 0.18 (duration, quote, snapshot, Payment amount and status) | expected=[45,"0.14","0.14","0.14","Pending"] | actual=[45,"0.14","0.14","0.14","Pending"]
+PASS SQL-03 180 minutes at 3333333333.33 (duration, quote, snapshot, Payment amount and status) | expected=[180,"9999999999.99","9999999999.99","9999999999.99","Pending"] | actual=[180,"9999999999.99","9999999999.99","9999999999.99","Pending"]
+PASS SQL-03 30 minutes at NULL (duration, quote, snapshot, Payment amount and status) | expected=[30,"0.00","0.00","0.00","Pending"] | actual=[30,"0.00","0.00","0.00","Pending"]
+Booking SQL summary: assertions=19 pass=19 fail=0
+Disposable database stopped and temporary data directory removed.
+Exit code: 0
+
+=== Docker metadata và xác minh driver PHP 8.5.10 ===
+8.5.10
+Array
+(
+    [0] => mysql
+)
+WARNING: Error loading config file: open C:\Users\Hoang Viet\.docker\config.json: Access is denied.
+
+failed to connect to the docker API at npipe:////./pipe/docker_engine; check if the path is correct and if the daemon is running: open //./pipe/docker_engine: The system cannot find the file specified.
+Exit code: 1
+
+PHP 8.3 / Docker: Not Run. Docker Engine không phản hồi. Phép thử Node dùng DOM/API giả lập, trình duyệt thật: Not Run.
+
+=== Dọn instance riêng dùng tái hiện SQL ===
+Original SQL probe instance was stopped and its verified temporary directory was removed.
+Exit code: 0

@@ -1,0 +1,155 @@
+FitZone | Chapter 6.3.1 | Dynamic test evidence | 2026-12-06 (Asia/Bangkok)
+
+Database isolation: unit runs used PDO doubles. SQL assertions used disposable loopback MariaDB; no main database access.
+
+=== Environment checks | PHP CLI, Composer, Docker metadata ===
+8.5.10
+Array
+(
+)
+Composer version 2.11.1 2026-10-30 14:52:10
+PHP version 8.5.10 (C:\Users\Hoang Viet\Downloads\php-8.5.10-Win32-vs17-x64\php.exe)
+Run the "diagnose" command to get more detailed diagnostics output.
+WARNING: Error loading config file: open C:\Users\Hoang Viet\.docker\config.json: Access is denied.
+failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.
+Shell exit: 1
+
+=== Syntax only | php -l on 25 PHP test scripts and BookingService.php ===
+No syntax errors detected in tests/test_admin_controller.php
+No syntax errors detected in tests/test_admin_member_detail.php
+No syntax errors detected in tests/test_admin_member_status.php
+No syntax errors detected in tests/test_admin_members.php
+No syntax errors detected in tests/test_admin_update_member.php
+No syntax errors detected in tests/test_auth_controller.php
+No syntax errors detected in tests/test_booking_concurrency.php
+No syntax errors detected in tests/test_booking_service.php
+No syntax errors detected in tests/test_booking_sql.php
+No syntax errors detected in tests/test_booking_unit.php
+No syntax errors detected in tests/test_booking_workflows.php
+No syntax errors detected in tests/test_current_membership.php
+No syntax errors detected in tests/test_login.php
+No syntax errors detected in tests/test_member_detail.php
+No syntax errors detected in tests/test_member_status.php
+No syntax errors detected in tests/test_membership_controller.php
+No syntax errors detected in tests/test_membership_controller_register.php
+No syntax errors detected in tests/test_membership_history.php
+No syntax errors detected in tests/test_membership_plan_permissions.php
+No syntax errors detected in tests/test_membership_plans.php
+No syntax errors detected in tests/test_register.php
+No syntax errors detected in tests/test_register_membership.php
+No syntax errors detected in tests/test_roles.php
+No syntax errors detected in tests/test_session.php
+No syntax errors detected in tests/test_update_member.php
+No syntax errors detected in backend/services/BookingService.php
+Lint summary: files=26 failures=0
+Shell exit: 0
+
+=== Membership permission regression | php tests/test_membership_plan_permissions.php | PHP 8.5.10 ===
+PASS PLAN_VIEW only / read (expected allow)
+PASS PLAN_VIEW only / create (expected deny)
+PASS PLAN_VIEW only / update (expected deny)
+PASS PLAN_VIEW only / discontinue (expected deny)
+PASS PLAN_MANAGE only / read (expected allow)
+PASS PLAN_MANAGE only / create (expected allow)
+PASS PLAN_MANAGE only / update (expected allow)
+PASS PLAN_MANAGE only / discontinue (expected allow)
+PASS MEMBERSHIP_VIEW only / read (expected deny)
+PASS MEMBERSHIP_VIEW only / create (expected deny)
+PASS MEMBERSHIP_VIEW only / update (expected deny)
+PASS MEMBERSHIP_VIEW only / discontinue (expected deny)
+PASS MEMBERSHIP_MANAGE only / read (expected deny)
+PASS MEMBERSHIP_MANAGE only / create (expected deny)
+PASS MEMBERSHIP_MANAGE only / update (expected deny)
+PASS MEMBERSHIP_MANAGE only / discontinue (expected deny)
+PASS Staff with no permissions / read (expected deny)
+PASS Staff with no permissions / create (expected deny)
+PASS Staff with no permissions / update (expected deny)
+PASS Staff with no permissions / discontinue (expected deny)
+PASS Admin / read (expected allow)
+PASS Admin / create (expected allow)
+PASS Admin / update (expected allow)
+PASS Admin / discontinue (expected allow)
+PASS Member / read (expected deny)
+PASS Member / create (expected deny)
+PASS Member / update (expected deny)
+PASS Member / discontinue (expected deny)
+Exit code: 0
+Shell exit: 0
+
+=== Booking unit tests | php tests/test_booking_unit.php | PHP 8.5.10 ===
+PASS UT-01 | 29 minutes | assertions=5
+PASS UT-01 | 30 minutes | assertions=5
+PASS UT-01 | 180 minutes | assertions=5
+PASS UT-01 | 181 minutes | assertions=5
+PASS UT-01 | 40 minutes, invalid step | assertions=5
+PASS UT-01 | 30 minutes, unaligned start | assertions=5
+PASS UT-02 | 86399 seconds before start | assertions=5
+PASS UT-02 | 86400 seconds before start | assertions=5
+PASS UT-02 | 86401 seconds before start | assertions=5
+PASS UT-03 | 30 minutes at 500000.00 | assertions=2
+FAIL UT-03 | 45 minutes at 123456.78 | assertions=1 | Expected array (
+  0 => 92592.59,
+), received array (
+  0 => 92592.58,
+)
+PASS UT-03 | 180 minutes at 400000.00 | assertions=2
+PASS UT-03 | server SQL and Payment snapshot binding | assertions=6
+PASS UT-04 | 15-minute creation and inclusive expiry SQL | assertions=5
+PASS UT-04 | inactive hold rejects demo payment | assertions=4
+PASS UT-05 | pending, 86399 seconds before start | assertions=4
+PASS UT-05 | pending, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86399 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86401 seconds before start | assertions=4
+PASS UT-05 | awaitingpayment, 60 seconds before start | assertions=4
+PASS UT-05 | completed, 86401 seconds before start | assertions=4
+PASS UT-05 | cancelled, 86401 seconds before start | assertions=4
+PASS UT-05 | expired, 86401 seconds before start | assertions=4
+Booking unit summary: methods=5 cases=24 assertions=101 pass=23 fail=1
+Shell exit: 1
+
+=== Booking unit tests | XAMPP PHP 8.2.12 tests/test_booking_unit.php ===
+PASS UT-01 | 29 minutes | assertions=5
+PASS UT-01 | 30 minutes | assertions=5
+PASS UT-01 | 180 minutes | assertions=5
+PASS UT-01 | 181 minutes | assertions=5
+PASS UT-01 | 40 minutes, invalid step | assertions=5
+PASS UT-01 | 30 minutes, unaligned start | assertions=5
+PASS UT-02 | 86399 seconds before start | assertions=5
+PASS UT-02 | 86400 seconds before start | assertions=5
+PASS UT-02 | 86401 seconds before start | assertions=5
+PASS UT-03 | 30 minutes at 500000.00 | assertions=2
+PASS UT-03 | 45 minutes at 123456.78 | assertions=2
+PASS UT-03 | 180 minutes at 400000.00 | assertions=2
+PASS UT-03 | server SQL and Payment snapshot binding | assertions=6
+PASS UT-04 | 15-minute creation and inclusive expiry SQL | assertions=5
+PASS UT-04 | inactive hold rejects demo payment | assertions=4
+PASS UT-05 | pending, 86399 seconds before start | assertions=4
+PASS UT-05 | pending, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86399 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86401 seconds before start | assertions=4
+PASS UT-05 | awaitingpayment, 60 seconds before start | assertions=4
+PASS UT-05 | completed, 86401 seconds before start | assertions=4
+PASS UT-05 | cancelled, 86401 seconds before start | assertions=4
+PASS UT-05 | expired, 86401 seconds before start | assertions=4
+Booking unit summary: methods=5 cases=24 assertions=102 pass=24 fail=0
+Shell exit: 0
+
+=== Booking SQL integration | XAMPP PHP 8.2.12 tests/test_booking_sql.php <temporary descriptor> ===
+Isolated SQL runtime: PHP 8.2.12 | 10.4.32-MariaDB | fresh temporary data directory verified
+PASS SQL-01 duration in persisted Booking | expected=45 | actual=45
+PASS SQL-01 Booking snapshot and Pending Payment amount | expected=["92592.59","92592.59","Pending"] | actual=["92592.59","92592.59","Pending"]
+PASS SQL-01 snapshot survives PT rate change | expected="92592.59" | actual="92592.59"
+PASS SQL-02 hold expires at creation plus 15 minutes | expected="2032-06-13 02:15:00" | actual="2032-06-13 02:15:00"
+PASS SQL-02 after 899 seconds | expected=["AwaitingPayment","Pending"] | actual=["AwaitingPayment","Pending"]
+PASS SQL-02 after 900 seconds | expected=["Expired","Failed"] | actual=["Expired","Failed"]
+PASS SQL-02 expired hold rejects demo payment | expected="BOOKING_PAYMENT_UNAVAILABLE" | actual="BOOKING_PAYMENT_UNAVAILABLE"
+Booking SQL summary: assertions=7 pass=7 fail=0
+Shell exit: 0
+
+=== Disposable instance cleanup ===
+Verified cleanup: isolated MariaDB stopped and temporary data directory removed.
+Shell exit: 0
+
+Not Run: 22 legacy database-dependent scripts (business execution). Docker PHP 8.3 runtime was not verified.

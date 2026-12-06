@@ -1,0 +1,7 @@
+group,designed,pass,fail,blocked,not_run,environment,note
+"Kiểm thử tĩnh",32,,,,,"Repository và schema","12 phù hợp tĩnh; 5 đã truy vết; 6 lệch tài liệu; 4 thiếu nguồn; 2 đề xuất; 3 nguy cơ"
+"Kiểm thử đơn vị và hồi quy logic",73,73,0,0,0,"PHP 8.2.12, PHP 8.5.10, Node.js 24.21.0","33 Booking + 28 quyền + 12 báo giá JS"
+"Kiểm thử hộp đen và hệ thống",32,32,0,0,0,"PHP 8.2.12, MariaDB 10.4.32, Chrome 159","15 PCL + 17 System"
+"Kiểm thử tích hợp",13,13,0,0,0,"PHP 8.2.12, MariaDB 10.4.32, HTTP/API, worker và Chrome ở ca liên quan","10 ca gốc + 3 ca bổ sung"
+"Kiểm thử phi chức năng",17,17,0,0,0,"Docker PHP 8.3.37/MariaDB 11.4.13 và XAMPP PHP 8.2.12/MariaDB 10.4.32","4 hiệu năng + 1 cùng PT + 1 cùng Member + 10 bảo mật + 1 sao lưu và phục hồi"
+"Tổng ca động",135,135,0,0,0,"Các môi trường ở trên","118 ca trước NFR + 17 NFR; mỗi ca chỉ tính một lần"

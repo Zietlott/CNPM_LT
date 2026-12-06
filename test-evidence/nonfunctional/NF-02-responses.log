@@ -1,0 +1,55 @@
+FITZONE NF-02 | Docker PHP 8.3.37 | MariaDB 11.4.13
+Actual HTTP responses and SQL postcheck | 06/12/2026 (UTC+07)
+Round | Workers | HTTP 201 | HTTP 409 | 5xx | 1213 | Timeout | Booking | Payment
+1     | 10      | 1        | 9        | 0   | 0    | 0       | 1       | 1
+2     | 10      | 1        | 9        | 0   | 0    | 0       | 1       | 1
+3     | 10      | 1        | 9        | 0   | 0    | 0       | 1       | 1
+
+SQL postcheck | Booking: AwaitingPayment | Payment: Pending
+Round 1: schedule #30 | booking #24 | payment #24 -> booking #24 | amount=92592.59
+Round 2: schedule #31 | booking #25 | payment #25 -> booking #25 | amount=92592.59
+Round 3: schedule #32 | booking #26 | payment #26 -> booking #26 | amount=92592.59
+
+HTTP/SQL detail follows. Scope: fixture Member IDs and Schedule of each round.
+
+ROUND 1 | PHP request start spread=2.052 ms | Members=34,35,36,37,38,39,40,41,42,43 | schedule=30
+request=1 member=34 worker=8 start=1796558867.92252 elapsed_ms=52.721 HTTP=201 result=awaitingpayment booking=24 curl_error=0
+request=2 member=35 worker=9 start=1796558867.921513 elapsed_ms=90.870 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=3 member=36 worker=10 start=1796558867.920978 elapsed_ms=86.606 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=4 member=37 worker=11 start=1796558867.92303 elapsed_ms=64.188 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=5 member=38 worker=12 start=1796558867.921775 elapsed_ms=82.432 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=6 member=39 worker=13 start=1796558867.921297 elapsed_ms=72.642 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=7 member=40 worker=14 start=1796558867.92244 elapsed_ms=65.419 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=8 member=41 worker=15 start=1796558867.922192 elapsed_ms=67.759 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=9 member=42 worker=16 start=1796558867.921204 elapsed_ms=73.756 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=10 member=43 worker=17 start=1796558867.92114 elapsed_ms=76.687 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+SQL bookings: [{"id":24,"member_id":34,"pt_id":1,"schedule_id":30,"status":"AwaitingPayment","fee_snapshot":"92592.59","start_at":"2027-01-07 02:00:00","end_at":"2027-01-07 02:45:00"}]
+SQL payments: [{"id":24,"member_id":34,"booking_id":24,"status":"Pending","amount":"92592.59"}]
+
+ROUND 2 | PHP request start spread=0.296 ms | Members=44,45,46,47,48,49,50,51,52,53 | schedule=31
+request=1 member=44 worker=8 start=1796558872.454919 elapsed_ms=68.757 HTTP=201 result=awaitingpayment booking=25 curl_error=0
+request=2 member=45 worker=9 start=1796558872.455004 elapsed_ms=75.465 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=3 member=46 worker=10 start=1796558872.454942 elapsed_ms=78.556 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=4 member=47 worker=11 start=1796558872.455119 elapsed_ms=82.367 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=5 member=48 worker=12 start=1796558872.454889 elapsed_ms=89.160 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=6 member=49 worker=13 start=1796558872.455173 elapsed_ms=74.096 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=7 member=50 worker=14 start=1796558872.455029 elapsed_ms=84.624 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=8 member=51 worker=15 start=1796558872.455185 elapsed_ms=66.916 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=9 member=52 worker=16 start=1796558872.455029 elapsed_ms=80.106 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=10 member=53 worker=17 start=1796558872.454983 elapsed_ms=74.371 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+SQL bookings: [{"id":25,"member_id":44,"pt_id":1,"schedule_id":31,"status":"AwaitingPayment","fee_snapshot":"92592.59","start_at":"2027-01-08 02:00:00","end_at":"2027-01-08 02:45:00"}]
+SQL payments: [{"id":25,"member_id":44,"booking_id":25,"status":"Pending","amount":"92592.59"}]
+
+ROUND 3 | PHP request start spread=2.504 ms | Members=54,55,56,57,58,59,60,61,62,63 | schedule=32
+request=1 member=54 worker=8 start=1796558877.001649 elapsed_ms=52.992 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=2 member=55 worker=9 start=1796558877.003266 elapsed_ms=55.266 HTTP=201 result=awaitingpayment booking=26 curl_error=0
+request=3 member=56 worker=10 start=1796558877.00195 elapsed_ms=56.646 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=4 member=57 worker=11 start=1796558877.003205 elapsed_ms=71.018 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=5 member=58 worker=12 start=1796558877.003101 elapsed_ms=64.261 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=6 member=59 worker=13 start=1796558877.002934 elapsed_ms=66.167 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=7 member=60 worker=14 start=1796558877.002628 elapsed_ms=57.193 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=8 member=61 worker=15 start=1796558877.003721 elapsed_ms=58.602 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=9 member=62 worker=16 start=1796558877.003729 elapsed_ms=49.668 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+request=10 member=63 worker=17 start=1796558877.004153 elapsed_ms=59.825 HTTP=409 result=BOOKING_SLOT_UNAVAILABLE booking=- curl_error=0
+SQL bookings: [{"id":26,"member_id":55,"pt_id":1,"schedule_id":32,"status":"AwaitingPayment","fee_snapshot":"92592.59","start_at":"2027-01-09 02:00:00","end_at":"2027-01-09 02:45:00"}]
+SQL payments: [{"id":26,"member_id":55,"booking_id":26,"status":"Pending","amount":"92592.59"}]

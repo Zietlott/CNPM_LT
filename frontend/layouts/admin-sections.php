@@ -6,7 +6,6 @@ const FITZONE_OPERATION_PAGES = [
     'plans' => ['Danh mục gói tập', 'plans.php', 'PLAN_VIEW'],
     'memberships' => ['Gói của hội viên', 'memberships.php', 'MEMBERSHIP_MANAGE'],
     'payments' => ['Lịch sử thanh toán', 'payments.php', 'PAYMENT_VIEW'],
-    'overview' => ['Tổng quan nghiệp vụ', 'overview.php', null],
     'notifications' => ['Quản lý thông báo', 'notifications.php', 'NOTIFICATION_MANAGE'],
     'accounts' => ['Tài khoản nội bộ', 'accounts.php', null],
 ];

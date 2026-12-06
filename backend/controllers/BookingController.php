@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../services/BookingService.php';
+require_once __DIR__ . '/../services/MembershipService.php';
 require_once __DIR__ . '/../helpers/auth.php';
 
 class BookingController
@@ -19,12 +20,23 @@ class BookingController
 
     public function getAvailableSlots(int $trainerId, string $workDate): array
     {
-        return $this->service->getAvailableSlots($trainerId, $workDate, $this->requireMemberId());
+        $memberId = $this->requireMemberId();
+        $membership = $this->requireCurrentMembership($memberId);
+        $slots = $this->service->getAvailableSlots($trainerId, $workDate, $memberId);
+        return $workDate >= $membership['start_date'] && $workDate <= $membership['end_date'] ? $slots : [];
     }
 
     public function getMonthlyAvailability(int $trainerId, string $month): array
     {
-        return $this->service->getMonthlyAvailability($trainerId, $month, $this->requireMemberId());
+        $memberId = $this->requireMemberId();
+        $membership = $this->requireCurrentMembership($memberId);
+        $calendar = $this->service->getMonthlyAvailability($trainerId, $month, $memberId);
+        $calendar['days'] = (object) array_filter(
+            (array) $calendar['days'],
+            static fn (string $date): bool => $date >= $membership['start_date'] && $date <= $membership['end_date'],
+            ARRAY_FILTER_USE_KEY
+        );
+        return $calendar;
     }
 
     public function getMyBookings(): array
@@ -254,6 +266,15 @@ class BookingController
     private function requireMemberId(): int
     {
         return $this->requireRole('member');
+    }
+
+    private function requireCurrentMembership(int $memberId): array
+    {
+        $membership = (new MembershipService())->getCurrentMembership($memberId);
+        if ($membership === null) {
+            throw new BookingException('Bạn cần có gói hội viên còn hiệu lực để xem lịch trống.', 'MEMBERSHIP_NOT_ACTIVE', 403);
+        }
+        return $membership;
     }
 
     private function requireRole(string $role): int

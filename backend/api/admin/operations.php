@@ -10,7 +10,6 @@ $section = $_GET['section'] ?? '';
 $permission = match ($section) {
     'payments' => 'PAYMENT_VIEW',
     'membership-revenue' => 'REPORT_VIEW',
-    'overview' => null,
     'notifications' => 'NOTIFICATION_MANAGE',
     'accounts' => null,
     default => false,
@@ -28,7 +27,7 @@ $managedPermissions = [
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 try {
     if ($method === 'GET') {
-        if (in_array($section, ['payments', 'notifications', 'overview'], true)) {
+        if (in_array($section, ['payments', 'notifications'], true)) {
             $from = $_GET['from'] ?? '';
             $to = $_GET['to'] ?? '';
             foreach ([$from, $to] as $date) {
@@ -43,26 +42,6 @@ try {
             }
             $start = $from === '' ? '1000-01-01' : $from;
             $end = $to === '' ? '9999-12-31' : $to;
-        }
-        if ($section === 'overview') {
-            $query = $db->prepare(
-                "SELECT 'Gói hội viên' AS category, status, COUNT(*) AS total, NULL AS amount
-                 FROM memberships WHERE created_at BETWEEN ? AND ? GROUP BY status
-                 UNION ALL
-                 SELECT 'Lịch tập PT', status, COUNT(*), NULL
-                 FROM bookings WHERE created_at BETWEEN ? AND ? GROUP BY status
-                 UNION ALL
-                 SELECT 'Giao dịch', status, COUNT(*), SUM(CASE WHEN status = 'Success' THEN amount ELSE 0 END)
-                 FROM payments WHERE created_at BETWEEN ? AND ? GROUP BY status"
-            );
-            $zone = new DateTimeZone('Asia/Ho_Chi_Minh');
-            $utc = new DateTimeZone('UTC');
-            $startUtc = $from === '' ? '1000-01-01 00:00:00'
-                : (new DateTimeImmutable($from . ' 00:00:00', $zone))->setTimezone($utc)->format('Y-m-d H:i:s');
-            $endUtc = $to === '' ? '9999-12-31 23:59:59'
-                : (new DateTimeImmutable($to . ' 23:59:59', $zone))->setTimezone($utc)->format('Y-m-d H:i:s');
-            $query->execute([$startUtc, $endUtc, $startUtc, $endUtc, $startUtc, $endUtc]);
-            bookingRespond(['success' => true, 'data' => $query->fetchAll()]);
         }
         if ($section === 'membership-revenue') {
             $rows = $db->query(

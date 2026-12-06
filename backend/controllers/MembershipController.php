@@ -118,7 +118,7 @@ class MembershipController
 
     public function managePlans(array $input, ?int $planId = null): array
     {
-        if (!hasStaffPermission('MEMBERSHIP_MANAGE')) {
+        if (!hasStaffPermission('PLAN_MANAGE')) {
             return ['success' => false, 'message' => 'Bạn không có quyền quản lý gói tập.'];
         }
         try {
@@ -148,7 +148,7 @@ class MembershipController
 
     public function discontinuePlan(int $planId): array
     {
-        if (!hasStaffPermission('MEMBERSHIP_MANAGE')) {
+        if (!hasStaffPermission('PLAN_MANAGE')) {
             return ['success' => false, 'message' => 'Bạn không có quyền quản lý gói tập.'];
         }
         try {
@@ -161,7 +161,7 @@ class MembershipController
 
     public function getManagementPlans(): array
     {
-        if (!hasStaffPermission('MEMBERSHIP_MANAGE')) {
+        if (!hasStaffPermission('PLAN_MANAGE') && !hasStaffPermission('PLAN_VIEW')) {
             return ['success' => false, 'message' => 'Bạn không có quyền quản lý gói tập.'];
         }
         try {

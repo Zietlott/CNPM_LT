@@ -1,0 +1,30 @@
+id,suite,runtime,test_methods,cases,assertions,passed,failed,status,notes
+UT-01,Booking unit,PHP 8.5.10,1,6,30,6,0,Pass,Duration and alignment bounds
+UT-02,Booking unit,PHP 8.5.10,1,3,15,3,0,Pass,86399 86400 and 86401 seconds before start
+UT-03,Booking unit,PHP 8.5.10,1,4,11,3,1,Fail,Quote expected 92592.59 and actual 92592.58 for 45 minutes at 123456.78
+UT-04,Booking unit,PHP 8.5.10,1,2,9,2,0,Pass,15 minute query contract and rejected inactive hold
+UT-05,Booking unit,PHP 8.5.10,1,9,36,9,0,Pass,Cancellation status and time bounds
+UT-TOTAL,Booking unit,PHP 8.5.10,5,24,101,23,1,Fail,Exit 1 with one failed case
+UT-01,Booking unit,PHP XAMPP 8.2.12,1,6,30,6,0,Pass,Duration and alignment bounds
+UT-02,Booking unit,PHP XAMPP 8.2.12,1,3,15,3,0,Pass,86399 86400 and 86401 seconds before start
+UT-03,Booking unit,PHP XAMPP 8.2.12,1,4,12,4,0,Pass,Quote and snapshot SQL binding
+UT-04,Booking unit,PHP XAMPP 8.2.12,1,2,9,2,0,Pass,15 minute query contract and rejected inactive hold
+UT-05,Booking unit,PHP XAMPP 8.2.12,1,9,36,9,0,Pass,Cancellation status and time bounds
+UT-TOTAL,Booking unit,PHP XAMPP 8.2.12,5,24,102,24,0,Pass,Exit 0
+ST-05.2,Permission regression,PHP 8.5.10,0,28,28,28,0,Pass,Data-driven script with one composite check per actor-operation pair
+SQL-01,SQL integration,PHP XAMPP 8.2.12 + MariaDB 10.4.32,0,1,3,3,0,Pass,Passed and failed count individual SQL assertions
+SQL-02,SQL integration,PHP XAMPP 8.2.12 + MariaDB 10.4.32,0,1,4,4,0,Pass,Passed and failed count individual SQL assertions
+LINT,Syntax,PHP 8.5.10,0,26,0,26,0,Pass,26 files passed syntax checking only
+LEGACY,Database scripts,Not Run,,,,,,Not Run,22 scripts depend on a test database and suitable fixtures
+DOCKER,Environment,Not Run,,,,,,Not Run,Docker application runtime not verified
+UT03-POST,Booking unit after UT-03 fix,PHP 8.5.10,1,13,30,13,0,Pass,Includes 12 price fixtures and one SQL contract case
+UT-TOTAL-POST,Booking unit after UT-03 fix,PHP 8.5.10,5,33,120,33,0,Pass,Includes UT-03 above
+UT03-POST,Booking unit after UT-03 fix,PHP XAMPP 8.2.12,1,13,30,13,0,Pass,Includes 12 price fixtures and one SQL contract case
+UT-TOTAL-POST,Booking unit after UT-03 fix,PHP XAMPP 8.2.12,5,33,120,33,0,Pass,Includes UT-03 above
+JS-QUOTE-POST,Booking quote after UT-03 fix,Node.js 24.21.0,0,12,24,12,0,Pass,Production JavaScript with DOM and API doubles
+ST-05.2-POST,Permission regression after UT-03 fix,PHP 8.5.10,0,28,28,28,0,Pass,Composite actor-operation checks
+SQL03-POST,SQL integration after UT-03 fix,PHP XAMPP 8.2.12 + MariaDB 10.4.32,0,12,12,12,0,Pass,Each assertion compares quote snapshot and Payment amount
+SQL-TOTAL-POST,SQL integration after UT-03 fix,PHP XAMPP 8.2.12 + MariaDB 10.4.32,0,3,19,19,0,Pass,Three SQL groups including SQL-03
+SQL03-POST,SQL integration after UT-03 fix,PHP 8.5.10 + MariaDB 10.4.32,0,12,12,12,0,Pass,Each assertion compares quote snapshot and Payment amount
+SQL-TOTAL-POST,SQL integration after UT-03 fix,PHP 8.5.10 + MariaDB 10.4.32,0,3,19,19,0,Pass,Three SQL groups including SQL-03
+DOCKER-POST,Environment,PHP 8.3 Docker,,,,,,Not Run,Docker Engine unavailable

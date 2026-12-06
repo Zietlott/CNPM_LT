@@ -1,0 +1,14 @@
+[
+    { "minutes": 30,  "hourly_rate": "500000.00",     "expected_fee": "250000.00" },
+    { "minutes": 45,  "hourly_rate": "500000.00",     "expected_fee": "375000.00" },
+    { "minutes": 60,  "hourly_rate": "500000.00",     "expected_fee": "500000.00" },
+    { "minutes": 90,  "hourly_rate": "500000.00",     "expected_fee": "750000.00" },
+    { "minutes": 180, "hourly_rate": "500000.00",     "expected_fee": "1500000.00" },
+    { "minutes": 180, "hourly_rate": "400000.00",     "expected_fee": "1200000.00" },
+    { "minutes": 45,  "hourly_rate": "123456.77",     "expected_fee": "92592.58" },
+    { "minutes": 45,  "hourly_rate": "123456.78",     "expected_fee": "92592.59" },
+    { "minutes": 45,  "hourly_rate": "123456.79",     "expected_fee": "92592.59" },
+    { "minutes": 45,  "hourly_rate": "0.18",          "expected_fee": "0.14" },
+    { "minutes": 180, "hourly_rate": "3333333333.33", "expected_fee": "9999999999.99" },
+    { "minutes": 30,  "hourly_rate": null,            "expected_fee": "0.00" }
+]

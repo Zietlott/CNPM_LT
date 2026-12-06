@@ -21,6 +21,13 @@
     const initialDay = validDate(params.get("work_date")) && params.get("work_date") >= vietnamToday
         ? params.get("work_date") : null;
 
+    function feeForDuration(hourlyRate, duration) {
+        const [whole, fraction = ""] = String(hourlyRate).split(".");
+        const hourlyRateMinor = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+        const feeMinor = (hourlyRateMinor * BigInt(duration) + 30n) / 60n;
+        return Number(feeMinor) / 100;
+    }
+
     function slotsFor(ranges, duration, day) {
         const result = new Map();
         const earliest = Date.now() + 86400000;
@@ -30,7 +37,7 @@
                 if (Date.parse(day + "T" + from + ":00+07:00") < earliest || result.has(from)) continue;
                 result.set(from, {
                     start: from, end: clock(start + duration), scheduleId: range.schedule_id,
-                    rate: Number(range.hourly_rate)
+                    rate: range.hourly_rate ?? "0"
                 });
             }
         }
@@ -217,7 +224,7 @@
         ]);
         renderFields(quote, [
             ["Đơn giá PT", price.format(slot.rate) + " / giờ"],
-            ["Tổng phí", price.format(Math.round(slot.rate * duration / 60 * 100) / 100)]
+            ["Tổng phí", price.format(feeForDuration(slot.rate, duration))]
         ]);
         quote.hidden = false;
         form.hidden = false;

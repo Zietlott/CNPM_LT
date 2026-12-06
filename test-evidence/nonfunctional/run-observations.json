@@ -1,0 +1,1201 @@
+{
+    "environment": {
+        "date": "2026-12-06T19:00:39+07:00",
+        "php": "8.2.12",
+        "mariadb": "10.4.32-MariaDB",
+        "db_name": "fitness_center",
+        "host": "127.0.0.1",
+        "db_port": 53684,
+        "http_ports": [
+            53685,
+            53687,
+            53688,
+            53689,
+            53690,
+            53691,
+            53692,
+            53693,
+            53694,
+            53695
+        ],
+        "processes": 10,
+        "restore_port": 53696
+    },
+    "performance": {
+        "fixture_before": {
+            "users": 33,
+            "membership_plans": 3,
+            "memberships": 30,
+            "pt_profiles": 2,
+            "schedules": 29,
+            "bookings": 0,
+            "payments": 0
+        },
+        "stats": {
+            "login": {
+                "n": 20,
+                "mean": 138.31375,
+                "p95": 211.566,
+                "min": 85.421,
+                "max": 230.686
+            },
+            "plans": {
+                "n": 20,
+                "mean": 34.4161,
+                "p95": 53.455,
+                "min": 17.259,
+                "max": 60.101
+            },
+            "trainers": {
+                "n": 20,
+                "mean": 32.75075,
+                "p95": 47.975,
+                "min": 17.317,
+                "max": 51.89
+            },
+            "create_booking": {
+                "n": 20,
+                "mean": 46.94395,
+                "p95": 85.66,
+                "min": 19.608,
+                "max": 88.831
+            }
+        }
+    },
+    "concurrency": [
+        {
+            "round": 1,
+            "request_count": 10,
+            "arrival_spread_ms": 7.688045501708984,
+            "workers": 10,
+            "counts": {
+                "http_201": 1,
+                "business_409": 9,
+                "http_5xx": 0,
+                "curl_timeout": 0,
+                "other": 0
+            },
+            "lock_errors_cumulative": {
+                "deadlocks": 0,
+                "lock_timeouts": 0
+            },
+            "innodb_deadlock_report_present": false,
+            "member_ids": [
+                34,
+                35,
+                36,
+                37,
+                38,
+                39,
+                40,
+                41,
+                42,
+                43
+            ],
+            "schedule_ids": [
+                30
+            ],
+            "bookings": [
+                {
+                    "id": 24,
+                    "member_id": 34,
+                    "pt_id": 1,
+                    "schedule_id": 30,
+                    "status": "AwaitingPayment",
+                    "fee_snapshot": "92592.59",
+                    "start_at": "2027-01-07 02:00:00",
+                    "end_at": "2027-01-07 02:45:00"
+                }
+            ],
+            "payments": [
+                {
+                    "id": 24,
+                    "member_id": 34,
+                    "booking_id": 24,
+                    "status": "Pending",
+                    "amount": "92592.59"
+                }
+            ],
+            "responses": [
+                [
+                    "NF-02",
+                    1,
+                    1,
+                    34,
+                    30,
+                    18768,
+                    1796558452.438185,
+                    "37.099",
+                    201,
+                    "",
+                    "awaitingpayment",
+                    24,
+                    0
+                ],
+                [
+                    "NF-02",
+                    1,
+                    2,
+                    35,
+                    30,
+                    2652,
+                    1796558452.438321,
+                    "41.284",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    1,
+                    3,
+                    36,
+                    30,
+                    33432,
+                    1796558452.438831,
+                    "85.683",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    1,
+                    4,
+                    37,
+                    30,
+                    14836,
+                    1796558452.439098,
+                    "95.027",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    1,
+                    5,
+                    38,
+                    30,
+                    30248,
+                    1796558452.439138,
+                    "79.748",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    1,
+                    6,
+                    39,
+                    30,
+                    25020,
+                    1796558452.440185,
+                    "88.522",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    1,
+                    7,
+                    40,
+                    30,
+                    3108,
+                    1796558452.44045,
+                    "73.412",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    1,
+                    8,
+                    41,
+                    30,
+                    35712,
+                    1796558452.440789,
+                    "68.869",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    1,
+                    9,
+                    42,
+                    30,
+                    21112,
+                    1796558452.445873,
+                    "63.570",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    1,
+                    10,
+                    43,
+                    30,
+                    21144,
+                    1796558452.44449,
+                    "44.401",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ]
+            ],
+            "status": "Pass"
+        },
+        {
+            "round": 2,
+            "request_count": 10,
+            "arrival_spread_ms": 17.14015007019043,
+            "workers": 10,
+            "counts": {
+                "http_201": 1,
+                "business_409": 9,
+                "http_5xx": 0,
+                "curl_timeout": 0,
+                "other": 0
+            },
+            "lock_errors_cumulative": {
+                "deadlocks": 0,
+                "lock_timeouts": 0
+            },
+            "innodb_deadlock_report_present": false,
+            "member_ids": [
+                44,
+                45,
+                46,
+                47,
+                48,
+                49,
+                50,
+                51,
+                52,
+                53
+            ],
+            "schedule_ids": [
+                31
+            ],
+            "bookings": [
+                {
+                    "id": 25,
+                    "member_id": 45,
+                    "pt_id": 1,
+                    "schedule_id": 31,
+                    "status": "AwaitingPayment",
+                    "fee_snapshot": "92592.59",
+                    "start_at": "2027-01-08 02:00:00",
+                    "end_at": "2027-01-08 02:45:00"
+                }
+            ],
+            "payments": [
+                {
+                    "id": 25,
+                    "member_id": 45,
+                    "booking_id": 25,
+                    "status": "Pending",
+                    "amount": "92592.59"
+                }
+            ],
+            "responses": [
+                [
+                    "NF-02",
+                    2,
+                    1,
+                    44,
+                    31,
+                    18768,
+                    1796558454.629849,
+                    "147.104",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    2,
+                    2,
+                    45,
+                    31,
+                    2652,
+                    1796558454.630355,
+                    "75.390",
+                    201,
+                    "",
+                    "awaitingpayment",
+                    25,
+                    0
+                ],
+                [
+                    "NF-02",
+                    2,
+                    3,
+                    46,
+                    31,
+                    33432,
+                    1796558454.632475,
+                    "157.038",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    2,
+                    4,
+                    47,
+                    31,
+                    14836,
+                    1796558454.633143,
+                    "138.002",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    2,
+                    5,
+                    48,
+                    31,
+                    30248,
+                    1796558454.633754,
+                    "84.144",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    2,
+                    6,
+                    49,
+                    31,
+                    25020,
+                    1796558454.646696,
+                    "93.996",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    2,
+                    7,
+                    50,
+                    31,
+                    3108,
+                    1796558454.646989,
+                    "111.355",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    2,
+                    8,
+                    51,
+                    31,
+                    35712,
+                    1796558454.646697,
+                    "101.688",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    2,
+                    9,
+                    52,
+                    31,
+                    21112,
+                    1796558454.646682,
+                    "126.254",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    2,
+                    10,
+                    53,
+                    31,
+                    21144,
+                    1796558454.646725,
+                    "117.561",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ]
+            ],
+            "status": "Pass"
+        },
+        {
+            "round": 3,
+            "request_count": 10,
+            "arrival_spread_ms": 23.904085159301758,
+            "workers": 10,
+            "counts": {
+                "http_201": 1,
+                "business_409": 9,
+                "http_5xx": 0,
+                "curl_timeout": 0,
+                "other": 0
+            },
+            "lock_errors_cumulative": {
+                "deadlocks": 0,
+                "lock_timeouts": 0
+            },
+            "innodb_deadlock_report_present": false,
+            "member_ids": [
+                54,
+                55,
+                56,
+                57,
+                58,
+                59,
+                60,
+                61,
+                62,
+                63
+            ],
+            "schedule_ids": [
+                32
+            ],
+            "bookings": [
+                {
+                    "id": 26,
+                    "member_id": 54,
+                    "pt_id": 1,
+                    "schedule_id": 32,
+                    "status": "AwaitingPayment",
+                    "fee_snapshot": "92592.59",
+                    "start_at": "2027-01-09 02:00:00",
+                    "end_at": "2027-01-09 02:45:00"
+                }
+            ],
+            "payments": [
+                {
+                    "id": 26,
+                    "member_id": 54,
+                    "booking_id": 26,
+                    "status": "Pending",
+                    "amount": "92592.59"
+                }
+            ],
+            "responses": [
+                [
+                    "NF-02",
+                    3,
+                    1,
+                    54,
+                    32,
+                    18768,
+                    1796558457.040264,
+                    "61.727",
+                    201,
+                    "",
+                    "awaitingpayment",
+                    26,
+                    0
+                ],
+                [
+                    "NF-02",
+                    3,
+                    2,
+                    55,
+                    32,
+                    2652,
+                    1796558457.040677,
+                    "100.748",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    3,
+                    3,
+                    56,
+                    32,
+                    33432,
+                    1796558457.040685,
+                    "76.520",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    3,
+                    4,
+                    57,
+                    32,
+                    14836,
+                    1796558457.040912,
+                    "68.201",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    3,
+                    5,
+                    58,
+                    32,
+                    30248,
+                    1796558457.041277,
+                    "62.110",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    3,
+                    6,
+                    59,
+                    32,
+                    25020,
+                    1796558457.041903,
+                    "91.139",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    3,
+                    7,
+                    60,
+                    32,
+                    3108,
+                    1796558457.044356,
+                    "110.750",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    3,
+                    8,
+                    61,
+                    32,
+                    35712,
+                    1796558457.049688,
+                    "81.206",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    3,
+                    9,
+                    62,
+                    32,
+                    21112,
+                    1796558457.061238,
+                    "103.911",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ],
+                [
+                    "NF-02",
+                    3,
+                    10,
+                    63,
+                    32,
+                    21144,
+                    1796558457.064168,
+                    "113.216",
+                    409,
+                    "BOOKING_SLOT_UNAVAILABLE",
+                    "",
+                    "",
+                    0
+                ]
+            ],
+            "status": "Pass"
+        }
+    ],
+    "cross": {
+        "round": 1,
+        "request_count": 2,
+        "arrival_spread_ms": 0.42891502380371094,
+        "workers": 2,
+        "counts": {
+            "http_201": 1,
+            "business_409": 1,
+            "http_5xx": 0,
+            "curl_timeout": 0,
+            "other": 0
+        },
+        "lock_errors_cumulative": {
+            "deadlocks": 0,
+            "lock_timeouts": 0
+        },
+        "innodb_deadlock_report_present": false,
+        "member_ids": [
+            64
+        ],
+        "schedule_ids": [
+            33,
+            34
+        ],
+        "bookings": [
+            {
+                "id": 27,
+                "member_id": 64,
+                "pt_id": 1,
+                "schedule_id": 33,
+                "status": "AwaitingPayment",
+                "fee_snapshot": "92592.59",
+                "start_at": "2027-01-10 02:00:00",
+                "end_at": "2027-01-10 02:45:00"
+            }
+        ],
+        "payments": [
+            {
+                "id": 27,
+                "member_id": 64,
+                "booking_id": 27,
+                "status": "Pending",
+                "amount": "92592.59"
+            }
+        ],
+        "responses": [
+            [
+                "NF-03",
+                1,
+                1,
+                64,
+                33,
+                18768,
+                1796558457.496016,
+                "28.734",
+                201,
+                "",
+                "awaitingpayment",
+                27,
+                0
+            ],
+            [
+                "NF-03",
+                1,
+                2,
+                64,
+                34,
+                2652,
+                1796558457.496445,
+                "44.916",
+                409,
+                "BOOKING_SLOT_UNAVAILABLE",
+                "",
+                "",
+                0
+            ]
+        ],
+        "status": "Pass"
+    },
+    "security": [
+        [
+            "NF04-01",
+            "Unauthenticated create",
+            "POST \/backend\/api\/booking\/create.php",
+            401,
+            401,
+            "absent",
+            "absent",
+            "false",
+            "Pass",
+            "No change to fixture business tables",
+            "Pass"
+        ],
+        [
+            "NF04-02",
+            "Member requests administrative list",
+            "GET \/backend\/api\/membership\/manage-plans.php",
+            403,
+            403,
+            "absent",
+            "absent",
+            "false",
+            "Pass",
+            "No change to fixture business tables",
+            "Pass"
+        ],
+        [
+            "NF04-03",
+            "Staff without permissions",
+            "GET \/backend\/api\/membership\/manage-plans.php",
+            403,
+            403,
+            "absent",
+            "absent",
+            "false",
+            "Pass",
+            "No change to fixture business tables",
+            "Pass"
+        ],
+        [
+            "NF04-04",
+            "Staff PLAN_VIEW attempts Plan creation",
+            "POST \/backend\/api\/membership\/manage-plans.php",
+            403,
+            403,
+            "absent",
+            "absent",
+            "false",
+            "Pass",
+            "No change to fixture business tables",
+            "Pass"
+        ],
+        [
+            "NF04-05",
+            "Staff PLAN_MANAGE creates fixture Plan",
+            "POST \/backend\/api\/membership\/manage-plans.php",
+            201,
+            201,
+            "absent",
+            "absent",
+            "true",
+            "Pass",
+            "New fixture plan count=1; exact price, duration, active status verified=yes",
+            "Pass"
+        ],
+        [
+            "NF04-06",
+            "Member requests cancellation of a different fixture owner’s Booking",
+            "POST \/backend\/api\/booking\/cancel.php",
+            404,
+            404,
+            "BOOKING_NOT_FOUND",
+            "BOOKING_NOT_FOUND",
+            "false",
+            "Pass",
+            "No change to fixture business tables",
+            "Pass"
+        ],
+        [
+            "NF04-07a",
+            "Missing CSRF in authenticated session",
+            "POST \/backend\/api\/booking\/create.php",
+            403,
+            403,
+            "absent",
+            "absent",
+            "false",
+            "Pass",
+            "No change to fixture business tables",
+            "Pass"
+        ],
+        [
+            "NF04-07b",
+            "Wrong CSRF in authenticated session",
+            "POST \/backend\/api\/booking\/create.php",
+            403,
+            403,
+            "absent",
+            "absent",
+            "false",
+            "Pass",
+            "No change to fixture business tables",
+            "Pass"
+        ],
+        [
+            "NF04-08",
+            "No active Membership requests available slots",
+            "GET \/backend\/api\/booking\/availability.php",
+            403,
+            403,
+            "MEMBERSHIP_NOT_ACTIVE",
+            "MEMBERSHIP_NOT_ACTIVE",
+            "false",
+            "Pass",
+            "No change to fixture business tables",
+            "Pass"
+        ],
+        [
+            "NF04-09",
+            "Expired Member reads own history",
+            "GET \/backend\/api\/booking\/mine.php",
+            200,
+            200,
+            "absent",
+            "absent",
+            "true",
+            "Pass",
+            "No change to fixture business tables; strictly own Booking IDs=[29]",
+            "Pass"
+        ]
+    ],
+    "backup": {
+        "status": "Pass",
+        "bytes": 81970,
+        "sha256": "8fceada29c4b6dcf546f62235738b2cc266188bf741ed0f9b98c3f374eee61e6",
+        "metadata": {
+            "objects": true,
+            "columns": true,
+            "indexes": true,
+            "constraints": true,
+            "checks": true,
+            "foreign_keys": true,
+            "foreign_key_rules": true,
+            "views": true
+        },
+        "source_data": {
+            "audit_logs": {
+                "type": "BASE TABLE",
+                "count": 29,
+                "sha256": "50fd3878e8bd0fb747a37bea52eb4472b8efee88b82580c4840f1715f180d9e5"
+            },
+            "auth_login_attempts": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "auth_sessions": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "booking": {
+                "type": "VIEW",
+                "count": 29,
+                "sha256": "9265ce7f5dbd859d636ae289426f35414b9f18149bc716b3a3e60a0809305001"
+            },
+            "bookings": {
+                "type": "BASE TABLE",
+                "count": 29,
+                "sha256": "5d3175d2addb9aa6249358bffedae78a91932bc6514b43a958ca6cc17aeb1cea"
+            },
+            "booking_change_request": {
+                "type": "VIEW",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "booking_change_requests": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "booking_staff_permission": {
+                "type": "VIEW",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "member": {
+                "type": "VIEW",
+                "count": 71,
+                "sha256": "2c4767d78e3d2dc30cd02c392e6ba70b213d3d22421d86a33a6ef232e65de812"
+            },
+            "membership": {
+                "type": "VIEW",
+                "count": 64,
+                "sha256": "73b92e0f6dde3d4fcf744f8e5bf73e511b80b26c4bea4c10cb161b708b4c43bf"
+            },
+            "memberships": {
+                "type": "BASE TABLE",
+                "count": 64,
+                "sha256": "07ad805836abbe572205f00a3b8b527ea82a8db199d959a31277010de7f86b9a"
+            },
+            "membership_plan": {
+                "type": "VIEW",
+                "count": 4,
+                "sha256": "7c3d2aa97425aa1a2709e51ebe64e196ad0ffa149526fa7199eba372f9418fa6"
+            },
+            "membership_plans": {
+                "type": "BASE TABLE",
+                "count": 4,
+                "sha256": "cf9c4bfb1547a97a87c407fe765ef5319d29ed57b8475a6a2efec78c42a533f4"
+            },
+            "membership_status_history": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "member_profiles": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "notifications": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "password_reset_tokens": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "payments": {
+                "type": "BASE TABLE",
+                "count": 29,
+                "sha256": "dcad26a9cd66fcb3d5eb9324588bb9e30fd48d7b251991afb5a41516ca517dfe"
+            },
+            "personal_trainer": {
+                "type": "VIEW",
+                "count": 2,
+                "sha256": "b3977579c0a60c2b21f6ade4c08b03e4ddc334cf3b7155067981721c9321deeb"
+            },
+            "pt_earnings": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "pt_profiles": {
+                "type": "BASE TABLE",
+                "count": 2,
+                "sha256": "54207fe25845a9eca32458239ae7a2d09281ce52925f99714712e08f01036a99"
+            },
+            "refunds": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "schedules": {
+                "type": "BASE TABLE",
+                "count": 37,
+                "sha256": "aff34b2c74775dbc12e372a054435d4f5b335fdec8679fa635429780b7ca9de2"
+            },
+            "staff_permissions": {
+                "type": "BASE TABLE",
+                "count": 2,
+                "sha256": "ebd3d96f918bf517c228392f4800db1b325f161c5af84077510cc17bccd7dbd7"
+            },
+            "staff_profiles": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "trainer_leaves": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "trainer_schedule": {
+                "type": "VIEW",
+                "count": 37,
+                "sha256": "3126818ad9b977c3b26549e2f170c6da9756022a63457dc4cc26ca97fa2c456c"
+            },
+            "users": {
+                "type": "BASE TABLE",
+                "count": 71,
+                "sha256": "eadccb0c86bacf1b60020b1d6c4716b90c0818332cbf69cb084b85a1a31c563f"
+            }
+        },
+        "restored_data": {
+            "audit_logs": {
+                "type": "BASE TABLE",
+                "count": 29,
+                "sha256": "50fd3878e8bd0fb747a37bea52eb4472b8efee88b82580c4840f1715f180d9e5"
+            },
+            "auth_login_attempts": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "auth_sessions": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "booking": {
+                "type": "VIEW",
+                "count": 29,
+                "sha256": "9265ce7f5dbd859d636ae289426f35414b9f18149bc716b3a3e60a0809305001"
+            },
+            "bookings": {
+                "type": "BASE TABLE",
+                "count": 29,
+                "sha256": "5d3175d2addb9aa6249358bffedae78a91932bc6514b43a958ca6cc17aeb1cea"
+            },
+            "booking_change_request": {
+                "type": "VIEW",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "booking_change_requests": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "booking_staff_permission": {
+                "type": "VIEW",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "member": {
+                "type": "VIEW",
+                "count": 71,
+                "sha256": "2c4767d78e3d2dc30cd02c392e6ba70b213d3d22421d86a33a6ef232e65de812"
+            },
+            "membership": {
+                "type": "VIEW",
+                "count": 64,
+                "sha256": "73b92e0f6dde3d4fcf744f8e5bf73e511b80b26c4bea4c10cb161b708b4c43bf"
+            },
+            "memberships": {
+                "type": "BASE TABLE",
+                "count": 64,
+                "sha256": "07ad805836abbe572205f00a3b8b527ea82a8db199d959a31277010de7f86b9a"
+            },
+            "membership_plan": {
+                "type": "VIEW",
+                "count": 4,
+                "sha256": "7c3d2aa97425aa1a2709e51ebe64e196ad0ffa149526fa7199eba372f9418fa6"
+            },
+            "membership_plans": {
+                "type": "BASE TABLE",
+                "count": 4,
+                "sha256": "cf9c4bfb1547a97a87c407fe765ef5319d29ed57b8475a6a2efec78c42a533f4"
+            },
+            "membership_status_history": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "member_profiles": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "notifications": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "password_reset_tokens": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "payments": {
+                "type": "BASE TABLE",
+                "count": 29,
+                "sha256": "dcad26a9cd66fcb3d5eb9324588bb9e30fd48d7b251991afb5a41516ca517dfe"
+            },
+            "personal_trainer": {
+                "type": "VIEW",
+                "count": 2,
+                "sha256": "b3977579c0a60c2b21f6ade4c08b03e4ddc334cf3b7155067981721c9321deeb"
+            },
+            "pt_earnings": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "pt_profiles": {
+                "type": "BASE TABLE",
+                "count": 2,
+                "sha256": "54207fe25845a9eca32458239ae7a2d09281ce52925f99714712e08f01036a99"
+            },
+            "refunds": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "schedules": {
+                "type": "BASE TABLE",
+                "count": 37,
+                "sha256": "aff34b2c74775dbc12e372a054435d4f5b335fdec8679fa635429780b7ca9de2"
+            },
+            "staff_permissions": {
+                "type": "BASE TABLE",
+                "count": 2,
+                "sha256": "ebd3d96f918bf517c228392f4800db1b325f161c5af84077510cc17bccd7dbd7"
+            },
+            "staff_profiles": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "trainer_leaves": {
+                "type": "BASE TABLE",
+                "count": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "trainer_schedule": {
+                "type": "VIEW",
+                "count": 37,
+                "sha256": "3126818ad9b977c3b26549e2f170c6da9756022a63457dc4cc26ca97fa2c456c"
+            },
+            "users": {
+                "type": "BASE TABLE",
+                "count": 71,
+                "sha256": "eadccb0c86bacf1b60020b1d6c4716b90c0818332cbf69cb084b85a1a31c563f"
+            }
+        },
+        "foreign_keys": 33,
+        "source_orphans": 0,
+        "restored_orphans": 0
+    }
+}
