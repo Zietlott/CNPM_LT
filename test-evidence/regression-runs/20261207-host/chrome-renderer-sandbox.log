@@ -1,0 +1,17 @@
+﻿[16232:22700:1207/154028.874:ERROR:components\os_crypt\async\browser\os_crypt_win.cc:63] Failed to encrypt: The system cannot find the file specified. (0x2)
+[16232:31656:1207/154029.014:ERROR:components\password_manager\core\browser\password_store\login_database_async_helper.cc:100] Encryption is not available.
+[16232:9784:1207/154029.017:ERROR:components\password_manager\core\browser\password_store\login_database_async_helper.cc:100] Encryption is not available.
+original: Chrome/159.0.8154.59
+original: target attached
+[16232:31672:1207/154029.544:ERROR:services\device\public\cpp\geolocation\system_geolocation_source_win.cc:124] Failed to create IAppCapability: Access is denied. (0x80070005)
+original: Runtime.evaluate timeout 6010ms
+[35836:18488:1207/154036.733:ERROR:components\os_crypt\async\browser\os_crypt_win.cc:63] Failed to encrypt: The system cannot find the file specified. (0x2)
+[35836:34924:1207/154036.835:ERROR:components\password_manager\core\browser\password_store\login_database_async_helper.cc:100] Encryption is not available.
+[35836:32848:1207/154036.848:ERROR:components\password_manager\core\browser\password_store\login_database_async_helper.cc:100] Encryption is not available.
+[35836:36032:1207/154036.980:ERROR:components\viz\host\persistent_cache_sandboxed_file_factory.cc:157] Failed to open persistent cache files in directory "C:\Users\HOANGV~1\AppData\Local\Temp\fitzone-ui-probe-mxizuu\GPUPersistentCache\DawnGraphiteCache\PKM2JGGGV2EYZOLY3KK23VB7V5RD7YCD", error: 0: The process cannot access the file because it is being used by another process. (0x20)
+separate-gpu: Chrome/159.0.8154.59
+[35836:36032:1207/154037.084:ERROR:components\viz\host\persistent_cache_sandboxed_file_factory.cc:157] Failed to open persistent cache files in directory "C:\Users\HOANGV~1\AppData\Local\Temp\fitzone-ui-probe-mxizuu\GPUPersistentCache\DawnGraphiteCache\PKM2JGGGV2EYZOLY3KK23VB7V5RD7YCD", error: 0: The process cannot access the file because it is being used by another process. (0x20)
+[35836:26996:1207/154037.134:ERROR:components\viz\host\persistent_cache_sandboxed_file_factory.cc:157] Failed to open persistent cache files in directory "C:\Users\HOANGV~1\AppData\Local\Temp\fitzone-ui-probe-mxizuu\GPUPersistentCache\DawnGraphiteCache\PKM2JGGGV2EYZOLY3KK23VB7V5RD7YCD", error: 0: The process cannot access the file because it is being used by another process. (0x20)
+separate-gpu: target attached
+[35836:36032:1207/154037.173:ERROR:components\viz\host\persistent_cache_sandboxed_file_factory.cc:157] Failed to open persistent cache files in directory "C:\Users\HOANGV~1\AppData\Local\Temp\fitzone-ui-probe-mxizuu\GPUPersistentCache\DawnGraphiteCache\PKM2JGGGV2EYZOLY3KK23VB7V5RD7YCD", error: 0: The process cannot access the file because it is being used by another process. (0x20)
+separate-gpu: Runtime.evaluate timeout 6006ms

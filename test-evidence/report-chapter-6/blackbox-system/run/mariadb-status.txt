@@ -1,0 +1,34 @@
+﻿[before suite] 2026-12-07T08:49:57.0667730+00:00 port=50107 pid=24796
+version	datadir
+10.4.32-MariaDB	C:\\Users\\Hoang Viet\\AppData\\Local\\Temp\\fitzone-system-61f1128d82b8460488b11b1aec68adf5\\data\\
+Variable_name	Value
+connect_timeout	10
+max_allowed_packet	16777216
+max_connections	151
+net_read_timeout	30
+net_write_timeout	60
+wait_timeout	28800
+Variable_name	Value
+Aborted_clients	0
+Aborted_connects	0
+Max_used_connections	1
+Threads_connected	1
+Uptime	1
+Probe exit=0
+[after suite (exit 0)] 2026-12-07T08:50:26.6862826+00:00 port=50107 pid=24796
+version	datadir
+10.4.32-MariaDB	C:\\Users\\Hoang Viet\\AppData\\Local\\Temp\\fitzone-system-61f1128d82b8460488b11b1aec68adf5\\data\\
+Variable_name	Value
+connect_timeout	10
+max_allowed_packet	16777216
+max_connections	151
+net_read_timeout	30
+net_write_timeout	60
+wait_timeout	28800
+Variable_name	Value
+Aborted_clients	0
+Aborted_connects	0
+Max_used_connections	5
+Threads_connected	1
+Uptime	30
+Probe exit=0

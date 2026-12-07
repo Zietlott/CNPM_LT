@@ -1,0 +1,43 @@
+SOURCE fitness_center@127.0.0.1:57182 | fresh temporary datadir verified
+DESTINATION fitness_center@127.0.0.1:61747 | distinct temporary datadir verified, schema absent
+DUMP mysqldump --single-transaction --quick --skip-lock-tables --no-tablespaces
+DUMP exit=0
+DUMP bytes=83149 SHA-256=642d15911a15c41ac6eaed32930f761fa51c3c3ec2c6a57048208bddc8756612
+RESTORE exit=0
+STRUCTURE objects source=28 restored=28 match=yes
+STRUCTURE columns source=232 restored=232 match=yes
+STRUCTURE indexes source=93 restored=93 match=yes
+STRUCTURE constraints source=85 restored=85 match=yes
+STRUCTURE checks source=15 restored=15 match=yes
+STRUCTURE foreign_keys source=33 restored=33 match=yes
+STRUCTURE foreign_key_rules source=33 restored=33 match=yes
+STRUCTURE views source=8 restored=8 match=yes
+DATA audit_logs BASE TABLE source=30 restored=30 sha256_match=yes
+DATA auth_login_attempts BASE TABLE source=0 restored=0 sha256_match=yes
+DATA auth_sessions BASE TABLE source=0 restored=0 sha256_match=yes
+DATA booking VIEW source=30 restored=30 sha256_match=yes
+DATA bookings BASE TABLE source=30 restored=30 sha256_match=yes
+DATA booking_change_request VIEW source=0 restored=0 sha256_match=yes
+DATA booking_change_requests BASE TABLE source=0 restored=0 sha256_match=yes
+DATA booking_staff_permission VIEW source=0 restored=0 sha256_match=yes
+DATA member VIEW source=73 restored=73 sha256_match=yes
+DATA membership VIEW source=66 restored=66 sha256_match=yes
+DATA memberships BASE TABLE source=66 restored=66 sha256_match=yes
+DATA membership_plan VIEW source=4 restored=4 sha256_match=yes
+DATA membership_plans BASE TABLE source=4 restored=4 sha256_match=yes
+DATA membership_status_history BASE TABLE source=0 restored=0 sha256_match=yes
+DATA member_profiles BASE TABLE source=0 restored=0 sha256_match=yes
+DATA notifications BASE TABLE source=0 restored=0 sha256_match=yes
+DATA password_reset_tokens BASE TABLE source=0 restored=0 sha256_match=yes
+DATA payments BASE TABLE source=30 restored=30 sha256_match=yes
+DATA personal_trainer VIEW source=2 restored=2 sha256_match=yes
+DATA pt_earnings BASE TABLE source=0 restored=0 sha256_match=yes
+DATA pt_profiles BASE TABLE source=2 restored=2 sha256_match=yes
+DATA refunds BASE TABLE source=0 restored=0 sha256_match=yes
+DATA schedules BASE TABLE source=38 restored=38 sha256_match=yes
+DATA staff_permissions BASE TABLE source=2 restored=2 sha256_match=yes
+DATA staff_profiles BASE TABLE source=0 restored=0 sha256_match=yes
+DATA trainer_leaves BASE TABLE source=0 restored=0 sha256_match=yes
+DATA trainer_schedule VIEW source=38 restored=38 sha256_match=yes
+DATA users BASE TABLE source=73 restored=73 sha256_match=yes
+FOREIGN KEY orphan check source={"fk_audit_actor":0,"fk_auth_sessions_user":0,"fk_bookings_cancelled":0,"fk_bookings_member":0,"fk_bookings_membership":0,"fk_bookings_pt":0,"fk_bookings_schedule":0,"fk_change_req_booking":0,"fk_change_req_new":0,"fk_change_req_old":0,"fk_change_req_reviewer":0,"fk_change_req_user":0,"fk_memberships_member":0,"fk_memberships_plan":0,"fk_memberships_renewed":0,"fk_ms_history_membership":0,"fk_ms_history_user":0,"fk_member_profiles_user":0,"fk_notifications_user":0,"fk_reset_tokens_user":0,"fk_payments_booking":0,"fk_payments_member":0,"fk_payments_membership":0,"fk_pt_earnings_booking":0,"fk_pt_earnings_pt":0,"fk_pt_profiles_user":0,"fk_refunds_booking":0,"fk_refunds_payment":0,"fk_schedules_pt":0,"fk_staff_perm_granter":0,"fk_staff_perm_staff":0,"fk_staff_profiles_user":0,"fk_trainer_leaves_pt":0} restored={"fk_audit_actor":0,"fk_auth_sessions_user":0,"fk_bookings_cancelled":0,"fk_bookings_member":0,"fk_bookings_membership":0,"fk_bookings_pt":0,"fk_bookings_schedule":0,"fk_change_req_booking":0,"fk_change_req_new":0,"fk_change_req_old":0,"fk_change_req_reviewer":0,"fk_change_req_user":0,"fk_memberships_member":0,"fk_memberships_plan":0,"fk_memberships_renewed":0,"fk_ms_history_membership":0,"fk_ms_history_user":0,"fk_member_profiles_user":0,"fk_notifications_user":0,"fk_reset_tokens_user":0,"fk_payments_booking":0,"fk_payments_member":0,"fk_payments_membership":0,"fk_pt_earnings_booking":0,"fk_pt_earnings_pt":0,"fk_pt_profiles_user":0,"fk_refunds_booking":0,"fk_refunds_payment":0,"fk_schedules_pt":0,"fk_staff_perm_granter":0,"fk_staff_perm_staff":0,"fk_staff_profiles_user":0,"fk_trainer_leaves_pt":0}

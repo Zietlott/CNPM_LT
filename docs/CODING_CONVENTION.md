@@ -28,7 +28,7 @@ Tài liệu này hướng dẫn cách tổ chức, viết và kiểm tra mã ngu
 - Dùng PDO prepared statements với tham số đầu vào. Dùng transaction cho các thao tác ghi liên quan, chẳng hạn tạo booking và giao dịch giữ chỗ. Với dữ liệu có thể thay đổi đồng thời, khóa và kiểm tra lại điều kiện trước khi ghi.
 - Dùng đúng trạng thái của từng đối tượng. Gói chờ thanh toán là `PendingPayment`. Giao dịch chờ xử lý là `Pending`. Booking đang giữ chỗ chờ thanh toán là `AwaitingPayment`.
 - Lưu thời điểm của buổi tập theo UTC và chuyển sang `Asia/Ho_Chi_Minh` khi hiển thị hoặc đối chiếu ngày tập. Tính ngày hiệu lực của gói theo múi giờ Việt Nam. Dùng `DECIMAL(12,2)` cho số tiền lưu trong MariaDB.
-- Giữ `database/schema.sql` cho cấu trúc cài mới và `database/seed.sql` cho dữ liệu mẫu. Khi thay đổi cấu trúc trên database đã triển khai local, cập nhật thêm [script nâng cấp](backend/jobs/upgrade-local-database.php). Chạy thử với volume cũ và volume trống để kiểm tra cả hai cách cài đặt.
+- Giữ `database/schema.sql` cho cấu trúc cài mới và `database/seed.sql` cho dữ liệu mẫu. Khi thay đổi cấu trúc trên database đã triển khai local, cập nhật thêm [script nâng cấp](../backend/jobs/upgrade-local-database.php). Chạy thử với volume cũ và volume trống để kiểm tra cả hai cách cài đặt.
 
 ## 4. Giao diện và biểu mẫu
 
@@ -40,7 +40,7 @@ Tài liệu này hướng dẫn cách tổ chức, viết và kiểm tra mã ngu
 ## 5. Cấu hình và kiểm tra trước khi bàn giao
 
 - Đặt cấu hình máy cá nhân trong `.env`. Đưa tên biến và giá trị mẫu phù hợp vào `.env.example`. Giữ mật khẩu, token, cookie phiên và thông tin SMTP thật ngoài Git và log kiểm thử.
-- Thanh toán demo chạy trong môi trường local khi có `APP_ENV=local` và `PAYMENT_DEMO_ENABLED=1`. Cấu hình [Docker Compose](compose.yaml) đã đặt hai biến này cho môi trường demo.
+- Thanh toán demo chạy trong môi trường local khi có `APP_ENV=local` và `PAYMENT_DEMO_ENABLED=1`. Cấu hình [Docker Compose](../compose.yaml) đã đặt hai biến này cho môi trường demo.
 - Chạy `php -l` với file PHP đã sửa và `node --check` với file JavaScript đã sửa khi có Node.js. Kiểm tra luồng qua trang giao diện thực tế và vai trò liên quan. Với thay đổi xử lý lỗi hoặc phân quyền, thử cả trường hợp được phép và bị từ chối.
-- Thực hiện kiểm thử có ghi dữ liệu trên database demo hoặc database thử riêng. Ghi lại ca đã chạy và kết quả thực tế. Xem [README](README.md) để chạy Docker, nâng cấp database và nạp seed.
+- Thực hiện kiểm thử có ghi dữ liệu trên database demo hoặc database thử riêng. Ghi lại ca đã chạy và kết quả thực tế. Xem [README](../README.md) để chạy Docker, nâng cấp database và nạp seed.
 - Rebase hoặc merge theo cách làm việc đã thống nhất của nhóm. Dùng commit mô tả một mục tiêu rõ, chẳng hạn `fix(booking): enforce pending booking limit` hoặc `docs: add FitZone coding conventions`. Kiểm tra diff và file staged trước khi commit.

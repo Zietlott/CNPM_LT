@@ -1,0 +1,79 @@
+{
+    "round": 1,
+    "request_count": 2,
+    "arrival_spread_ms": 0.10395050048828125,
+    "workers": 2,
+    "counts": {
+        "http_201": 1,
+        "business_409": 1,
+        "http_5xx": 0,
+        "curl_timeout": 0,
+        "other": 0
+    },
+    "lock_errors_cumulative": {
+        "deadlocks": 0,
+        "lock_timeouts": 0
+    },
+    "innodb_deadlock_report_present": false,
+    "member_ids": [
+        65,
+        66
+    ],
+    "schedule_ids": [
+        35
+    ],
+    "bookings": [
+        {
+            "id": 28,
+            "member_id": 66,
+            "pt_id": 1,
+            "schedule_id": 35,
+            "status": "AwaitingPayment",
+            "fee_snapshot": "92592.59",
+            "start_at": "2027-01-12 02:00:00",
+            "end_at": "2027-01-12 02:45:00"
+        }
+    ],
+    "payments": [
+        {
+            "id": 28,
+            "member_id": 66,
+            "booking_id": 28,
+            "status": "Pending",
+            "amount": "92592.59"
+        }
+    ],
+    "responses": [
+        [
+            "NF-02-PAIR",
+            1,
+            1,
+            65,
+            35,
+            23052,
+            1796633464.045444,
+            "35.754",
+            409,
+            "BOOKING_SLOT_UNAVAILABLE",
+            "",
+            "",
+            0
+        ],
+        [
+            "NF-02-PAIR",
+            1,
+            2,
+            66,
+            35,
+            1432,
+            1796633464.045548,
+            "27.544",
+            201,
+            "",
+            "awaitingpayment",
+            28,
+            0
+        ]
+    ],
+    "status": "Pass"
+}

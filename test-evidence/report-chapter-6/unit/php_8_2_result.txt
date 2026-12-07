@@ -1,0 +1,40 @@
+Run (UTC+07): 2026-12-07T15:49:25.9285637+07:00
+Command: & 'C:\xampp\php\php.exe' tests/test_booking_unit.php
+PHP 8.2.12 (cli) (built: Oct 24 2023 21:15:15) (ZTS Visual C++ 2019 x64)
+Copyright (c) The PHP Group
+Zend Engine v4.2.12, Copyright (c) Zend Technologies
+PASS UT-01 | 29 minutes | assertions=5
+PASS UT-01 | 30 minutes | assertions=5
+PASS UT-01 | 180 minutes | assertions=5
+PASS UT-01 | 181 minutes | assertions=5
+PASS UT-01 | 40 minutes, invalid step | assertions=5
+PASS UT-01 | 30 minutes, unaligned start | assertions=5
+PASS UT-02 | 86399 seconds before start | assertions=5
+PASS UT-02 | 86400 seconds before start | assertions=5
+PASS UT-02 | 86401 seconds before start | assertions=5
+PASS UT-03 | 30 minutes at 500000.00 -> 250000.00 | assertions=2
+PASS UT-03 | 45 minutes at 500000.00 -> 375000.00 | assertions=2
+PASS UT-03 | 60 minutes at 500000.00 -> 500000.00 | assertions=2
+PASS UT-03 | 90 minutes at 500000.00 -> 750000.00 | assertions=2
+PASS UT-03 | 180 minutes at 500000.00 -> 1500000.00 | assertions=2
+PASS UT-03 | 180 minutes at 400000.00 -> 1200000.00 | assertions=2
+PASS UT-03 | 45 minutes at 123456.77 -> 92592.58 | assertions=2
+PASS UT-03 | 45 minutes at 123456.78 -> 92592.59 | assertions=2
+PASS UT-03 | 45 minutes at 123456.79 -> 92592.59 | assertions=2
+PASS UT-03 | 45 minutes at 0.18 -> 0.14 | assertions=2
+PASS UT-03 | 180 minutes at 3333333333.33 -> 9999999999.99 | assertions=2
+PASS UT-03 | 30 minutes at NULL -> 0.00 | assertions=2
+PASS UT-03 | server SQL and Payment snapshot binding | assertions=6
+PASS UT-04 | 15-minute creation and inclusive expiry SQL | assertions=5
+PASS UT-04 | inactive hold rejects demo payment | assertions=4
+PASS UT-05 | pending, 86399 seconds before start | assertions=4
+PASS UT-05 | pending, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86399 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86400 seconds before start | assertions=4
+PASS UT-05 | confirmed, 86401 seconds before start | assertions=4
+PASS UT-05 | awaitingpayment, 60 seconds before start | assertions=4
+PASS UT-05 | completed, 86401 seconds before start | assertions=4
+PASS UT-05 | cancelled, 86401 seconds before start | assertions=4
+PASS UT-05 | expired, 86401 seconds before start | assertions=4
+Booking unit summary: methods=5 cases=33 assertions=120 pass=33 fail=0
+Exit code: 0

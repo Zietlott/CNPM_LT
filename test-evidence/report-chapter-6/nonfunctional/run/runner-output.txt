@@ -1,0 +1,33 @@
+Running bootstrap
+Removing default user
+Setting root password
+Creating my.ini file
+Creation of the database was successful
+Running bootstrap
+Removing default user
+Setting root password
+Creating my.ini file
+Creation of the database was successful
+NF-02-PAIR Pass
+PHP 8.2.12 + MariaDB 10.4.32-MariaDB | isolated fitness_center@127.0.0.1:57182 | 10 HTTP processes | restore port 61747
+NF-01 login: {"n":20,"mean":129.18609999999998,"p95":182.27,"min":67.181,"max":230.709}
+NF-01 plans: {"n":20,"mean":71.1626,"p95":135.831,"min":7.932,"max":141.502}
+NF-01 trainers: {"n":20,"mean":39.82365,"p95":66.354,"min":19.903,"max":70.405}
+NF-01 create_booking: {"n":20,"mean":81.11779999999999,"p95":183.936,"min":20.404,"max":187.162}
+NF-02 round 1: {"http_201":1,"business_409":9,"http_5xx":0,"curl_timeout":0,"other":0} Pass
+NF-02 round 2: {"http_201":1,"business_409":9,"http_5xx":0,"curl_timeout":0,"other":0} Pass
+NF-02 round 3: {"http_201":1,"business_409":9,"http_5xx":0,"curl_timeout":0,"other":0} Pass
+NF-03 Pass {"http_201":1,"business_409":1,"http_5xx":0,"curl_timeout":0,"other":0}
+NF04-01 HTTP 401 DB Pass Pass
+NF04-02 HTTP 403 DB Pass Pass
+NF04-03 HTTP 403 DB Pass Pass
+NF04-04 HTTP 403 DB Pass Pass
+NF04-05 HTTP 201 DB Pass Pass
+NF04-06 HTTP 404 DB Pass Pass
+NF04-07a HTTP 403 DB Pass Pass
+NF04-07b HTTP 403 DB Pass Pass
+NF04-08 HTTP 403 DB Pass Pass
+NF04-09 HTTP 200 DB Pass Pass
+NF-05 Pass
+Disposable PHP server, MariaDB and temporary files cleaned up.
+Exit code: 0

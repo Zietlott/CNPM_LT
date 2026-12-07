@@ -63,7 +63,11 @@ docker compose -f compose.yaml -f compose.https.yaml up -d --build
 
 Mở `https://localhost:8443/`. Cấu hình này công bố cổng HTTPS cho web và đặt URL trong thư đặt lại mật khẩu tương ứng. Dùng `FITZONE_HTTPS_PORT` để đổi cổng hoặc `FITZONE_HTTPS_APP_URL` khi địa chỉ người dùng truy cập khác với địa chỉ localhost.
 
-Các chỗ cần sửa trong báo cáo đồ án được ghi ở [đối chiếu báo cáo FitZone](docs/REPORT_ALIGNMENT.md).
+Tài liệu [đối chiếu nghiệp vụ FitZone](docs/REPORT_ALIGNMENT.md) ghi các quy tắc đã xác minh trong mã nguồn và kết quả hồi quy.
+
+Xem [đặc tả OpenAPI của FitZone](docs/fitzone-openapi.yaml) để tra cứu endpoint, dữ liệu yêu cầu và phản hồi, quyền truy cập, session và CSRF.
+
+Xem [chỉ mục minh chứng kiểm thử](test-evidence/report-chapter-6/summary/test-evidence-index.md) để tra cứu ca kiểm thử và dữ liệu gốc.
 
 ## Dữ liệu demo FitZone 2026 (01/06–31/12)
 
@@ -74,5 +78,3 @@ Với volume dev đã có tài khoản và gói mẫu, chạy lệnh nâng cấp
 ```sh
 docker compose exec -T db sh -c 'MYSQL_PWD=$MARIADB_PASSWORD mariadb --default-character-set=utf8mb4 --user=$MARIADB_USER $MARIADB_DATABASE < /docker-entrypoint-initdb.d/02-seed.sql'
 ```
-
-Quy ước trường hồ sơ được ghi tại `docs/PROFILE_FIELDS.md`.

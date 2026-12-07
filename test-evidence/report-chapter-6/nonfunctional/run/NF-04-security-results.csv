@@ -1,0 +1,11 @@
+id,scenario,entry,expected_http,observed_http,expected_code,observed_code,response_success,db_check,db_observation,status
+NF04-01,"Unauthenticated create","POST /backend/api/booking/create.php",401,401,absent,absent,false,Pass,"No change to fixture business tables",Pass
+NF04-02,"Member requests administrative list","GET /backend/api/membership/manage-plans.php",403,403,absent,absent,false,Pass,"No change to fixture business tables",Pass
+NF04-03,"Staff without permissions","GET /backend/api/membership/manage-plans.php",403,403,absent,absent,false,Pass,"No change to fixture business tables",Pass
+NF04-04,"Staff PLAN_VIEW attempts Plan creation","POST /backend/api/membership/manage-plans.php",403,403,absent,absent,false,Pass,"No change to fixture business tables",Pass
+NF04-05,"Staff PLAN_MANAGE creates fixture Plan","POST /backend/api/membership/manage-plans.php",201,201,absent,absent,true,Pass,"New fixture plan count=1; exact price, duration, active status verified=yes",Pass
+NF04-06,"Member requests cancellation of a different fixture owner’s Booking","POST /backend/api/booking/cancel.php",404,404,BOOKING_NOT_FOUND,BOOKING_NOT_FOUND,false,Pass,"No change to fixture business tables",Pass
+NF04-07a,"Missing CSRF in authenticated session","POST /backend/api/booking/create.php",403,403,absent,absent,false,Pass,"No change to fixture business tables",Pass
+NF04-07b,"Wrong CSRF in authenticated session","POST /backend/api/booking/create.php",403,403,absent,absent,false,Pass,"No change to fixture business tables",Pass
+NF04-08,"No active Membership requests available slots","GET /backend/api/booking/availability.php",403,403,MEMBERSHIP_NOT_ACTIVE,MEMBERSHIP_NOT_ACTIVE,false,Pass,"No change to fixture business tables",Pass
+NF04-09,"Expired Member reads own history","GET /backend/api/booking/mine.php",200,200,absent,absent,true,Pass,"No change to fixture business tables; strictly own Booking IDs=[30]",Pass

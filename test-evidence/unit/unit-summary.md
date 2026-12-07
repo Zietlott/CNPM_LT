@@ -23,7 +23,7 @@ MariaDB vẫn ghi `fee_snapshot` bằng biểu thức `DECIMAL` hiện có. Paym
 | ST-05.2 trên PHP 8.5.10 | 28/28 Pass | **28/28 Pass, 28 kiểm tra tổng hợp** |
 | PHP 8.3 Docker | Not Run | **Not Run**, Docker Engine chưa kết nối được |
 
-**Minh chứng Chương 6.** Giữ ảnh Fail từ [log gốc](unit-results.txt#L79) cạnh ảnh Pass của ca `123456.78 × 45 / 60` trong [log sau sửa](unit-results-after-ut03.txt). Dùng kết quả trước–sau ở trên để bổ sung Bảng 6.6. Đoạn SQL-03 có cùng một hàng hiển thị phí dự kiến, `fee_snapshot` và Payment `92592.59`, phù hợp làm minh chứng đối chiếu tích hợp. Kết quả đủ để tiếp tục PCL và kiểm thử tích hợp trên môi trường tách biệt, với PHP 8.3 Docker vẫn ghi Not Run. [Tổng hợp CSV](unit-summary.csv)
+Log lưu kết quả Fail trước sửa và Pass sau sửa của ca `123456.78 × 45 / 60`. SQL-03 đối chiếu phí dự kiến, `fee_snapshot` và Payment cùng `92592.59`. PHP 8.3 Docker ở trạng thái Not Run trong lượt này. [Log trước sửa](unit-results.txt#L79) · [Log sau sửa](unit-results-after-ut03.txt) · [Tổng hợp CSV](unit-summary.csv)
 
 ## Kết quả ban đầu trước khi sửa UT-03
 
@@ -70,18 +70,9 @@ Các script sau đều đã qua `php -l`. Trạng thái chạy nghiệp vụ c�
 | Membership (6) | `test_current_membership.php`, `test_membership_controller.php`, `test_membership_controller_register.php`, `test_membership_history.php`, `test_membership_plans.php`, `test_register_membership.php` | Gói mẫu, tài khoản, dữ liệu hiệu lực và giao dịch. |
 | Booking (3) | `test_booking_concurrency.php`, `test_booking_service.php`, `test_booking_workflows.php` | Khung giờ, gói, Booking và Payment. Ca đồng thời còn tạo tiến trình PHP con. |
 
-## Đưa minh chứng vào báo cáo
+## Chạy lại kiểm thử trên Windows
 
-| Mục | Chèn ở đâu | Nội dung |
-| --- | --- | --- |
-| Listing 6.1 | Sau phần mô tả Arrange–Act–Assert trong mục 6.3.1 | Chép đoạn UT-02 trong [unit-aaa-example.md](unit-aaa-example.md). |
-| Listing 6.2 | Sau phần mô tả cách cô lập PDO | Chép ca UT-01 từ chối 29 phút trong [unit-mocking-example.md](unit-mocking-example.md). |
-| Hình 6.2 | Sau hai listing và trước bảng kết quả, theo số hình của đề cương hiện tại | Chụp cửa sổ chạy thực tế, ưu tiên thấy phiên bản PHP, dòng Fail của UT-03 và tổng kết Booking. Có thể hiển thị thêm kết quả XAMPP ở khung liền kề. |
-| Bảng 6.6 | Ngay dưới hình kết quả | Dùng bảng trên hoặc [unit-summary.csv](unit-summary.csv). Giữ hai cột runtime và ghi riêng số asserts tích hợp SQL. |
-
-### Chụp lại kết quả trên Windows
-
-Trong PowerShell mở tại thư mục gốc FitZone, chạy lần lượt hai script sau. Dòng kết quả phụ thuộc phiên bản PHP hiện hành, nên chụp kèm `php -v`.
+Trong PowerShell, mở thư mục gốc FitZone và kiểm tra phiên bản PHP trước khi chạy hai script.
 
 ```powershell
 php -v
@@ -95,8 +86,6 @@ Nếu có XAMPP tại đường dẫn đã kiểm thử, mở một khung PowerS
 & 'C:\xampp\php\php.exe' -v
 & 'C:\xampp\php\php.exe' tests/test_booking_unit.php
 ```
-
-Nhấn **Win + Shift + S**. Nếu một ảnh không chứa được cả dòng UT-03 và tổng kết, mở [unit-results.txt](unit-results.txt) bằng VS Code, tìm `FAIL UT-03` và chia cửa sổ để khung còn lại hiển thị `Booking unit summary`. Chú thích đề xuất **Hình 6.2. Kết quả chạy kiểm thử đơn vị Booking trên PHP CLI.** Nếu tài liệu đang dùng số này cho hình khác, cập nhật số qua chức năng Caption của Word.
 
 ### Chạy lại phần SQL nếu cần
 

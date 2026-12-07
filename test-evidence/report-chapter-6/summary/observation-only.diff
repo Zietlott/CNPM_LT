@@ -1,0 +1,74 @@
+diff --git a/tests/test_pcl_system_integration.php b/tests/test_pcl_system_integration.php
+index e8d93b7..2f89c13 100644
+--- a/tests/test_pcl_system_integration.php
++++ b/tests/test_pcl_system_integration.php
+@@ -476,6 +476,9 @@ final class FitZoneChecks
+                 $this->expect([201, 'awaitingpayment'], $this->response($response, 'status'));
+                 $flow['booking'] = $this->idFrom($response, 'booking_id');
+                 $flow['window'] = $window;
++                $stored = $this->booking($flow['booking']);
++                echo 'CH6-SYS-TRACE ' . json_encode(['step'=>'hold','booking_id'=>$flow['booking'],
++                    'http'=>$response['http'],'booking'=>$stored['status'],'payment'=>$stored['payment_status']]) . PHP_EOL;
+                 $this->expect('Open', $this->query('SELECT status FROM schedules WHERE id=?', [$window['id']])->fetchColumn());
+                 return 'Tìm được PT và khung lịch qua API; giữ chỗ 201; khung làm việc vẫn Open.';
+             });
+@@ -484,10 +487,15 @@ final class FitZoneChecks
+                 if (!isset($flow['booking'])) return $this->blocked('Cần Booking từ SYS-03.');
+                 $this->expect([200, true], $this->response($this->pay($flow['client'], $flow['booking']), 'paid'));
+                 $this->expect('Pending', $this->booking($flow['booking'])['status']);
++                $stored = $this->booking($flow['booking']);
++                echo 'CH6-SYS-TRACE ' . json_encode(['step'=>'pay','booking_id'=>$flow['booking'],
++                    'http'=>200,'booking'=>$stored['status'],'payment'=>$stored['payment_status']]) . PHP_EOL;
+                 $trainer = $this->signIn($this->trainer);
+                 $this->expect([200, true], $this->response($this->trainerAction($trainer, $flow['booking'], 'confirm')));
+                 $row = $this->booking($flow['booking']);
+                 $this->expect(['Confirmed', 'Success'], [$row['status'], $row['payment_status']]);
++                echo 'CH6-SYS-TRACE ' . json_encode(['step'=>'confirm','booking_id'=>$flow['booking'],
++                    'http'=>200,'booking'=>$row['status'],'payment'=>$row['payment_status']]) . PHP_EOL;
+                 $flow['trainerClient'] = $trainer;
+                 return 'Payment Success chuyển Booking Pending; PT xác nhận chuyển Confirmed.';
+             });
+@@ -661,10 +669,19 @@ final class FitZoneChecks
+                 $user = $this->user();
+                 $window = $this->window();
+                 $client = $this->signIn($user);
++                $observeRollback = function (string $step, ?int $http = null) use ($user, $window): void {
++                    echo 'CH6-ROLLBACK-TRACE ' . json_encode(['step'=>$step,'http'=>$http,'member_id'=>$user['id'],
++                        'schedule_id'=>$window['id'],'booking'=>$this->slotCount($window),
++                        'payment'=>(int)$this->query('SELECT COUNT(*) FROM payments WHERE member_id=?', [$user['id']])->fetchColumn(),
++                        'audit'=>(int)$this->query("SELECT COUNT(*) FROM audit_logs WHERE actor_id=? AND entity_type='Booking'", [$user['id']])->fetchColumn()]) . PHP_EOL;
++                };
++                $observeRollback('before');
+                 $this->db->exec("CREATE TRIGGER fitzone_fixture_fail_payment BEFORE INSERT ON payments FOR EACH ROW
+                     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='controlled fixture fault'");
+                 try {
+-                    $this->expect(500, $this->create($client, $window)['http']);
++                    $failed = $this->create($client, $window);
++                    $this->expect(500, $failed['http']);
++                    $observeRollback('after_failure', $failed['http']);
+                     $this->expect([0, 0, 0], [$this->slotCount($window),
+                         (int)$this->query('SELECT COUNT(*) FROM payments WHERE member_id=?', [$user['id']])->fetchColumn(),
+                         (int)$this->query("SELECT COUNT(*) FROM audit_logs WHERE actor_id=? AND entity_type='Booking'", [$user['id']])->fetchColumn()]);
+@@ -672,6 +689,7 @@ final class FitZoneChecks
+                     $this->db->exec('DROP TRIGGER fitzone_fixture_fail_payment');
+                 }
+                 $this->expect([201, 'awaitingpayment'], $this->response($this->create($client, $window), 'status'));
++                $observeRollback('after_retry', 201);
+                 return 'HTTP 500 khi Payment bị chặn; SQL không còn Booking, Payment hay Audit dở dang; thử lại 201.';
+             });
+         $this->runStaticFollowups();
+diff --git a/tests/test_nonfunctional.php b/tests/test_nonfunctional.php
+index f92f3a7..adcdfa2 100644
+--- a/tests/test_nonfunctional.php
++++ b/tests/test_nonfunctional.php
+@@ -560,6 +560,10 @@ final class NfRun
+         $environment=$this->initialize();
+         $performance=$this->performance();
+         [$concurrency,$cross]=$this->concurrency();
++        $pairSlot=$this->slot($this->pt);
++        $pair=$this->conflicts('NF-02-PAIR', 1, [$this->actor(), $this->actor()], [$pairSlot, $pairSlot]);
++        $this->jsonFile('NF-02-two-members.json',$pair);
++        echo 'NF-02-PAIR ' . $pair['status'] . PHP_EOL;
+         $security=$this->security();
+         $backup=$this->backup();
+         $evidence=['environment'=>$environment,'performance'=>$performance,'concurrency'=>$concurrency,'cross'=>$cross,'security'=>$security,'backup'=>$backup];

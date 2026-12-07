@@ -1,4 +1,5 @@
-param([switch]$SkipBrowser, [switch]$ManualReview, [switch]$Regression, [switch]$TraceDeadlocks, [switch]$Nonfunctional, [string]$Xampp = 'C:\xampp')
+param([switch]$SkipBrowser, [switch]$ManualReview, [switch]$Regression, [switch]$TraceDeadlocks, [switch]$Nonfunctional,
+    [string]$Xampp = 'C:\xampp', [string]$EvidenceDirectory)
 
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..')).ProviderPath
@@ -10,6 +11,19 @@ $mysql = Join-Path $mysqlBin 'mysql.exe'
 $mysqladmin = Join-Path $mysqlBin 'mysqladmin.exe'
 foreach ($tool in @($php, $installer, $mysqld, $mysql, $mysqladmin)) {
     if (!(Test-Path -LiteralPath $tool -PathType Leaf)) { throw "BLOCKED: missing $tool" }
+}
+
+if ($EvidenceDirectory -and (!$Regression -or $TraceDeadlocks -or $Nonfunctional -or $ManualReview)) {
+    throw 'EvidenceDirectory requires a standalone Regression run.'
+}
+if ($Regression -and !$TraceDeadlocks -and !$Nonfunctional -and !$ManualReview) {
+    if (!$EvidenceDirectory) {
+        $runName = [DateTimeOffset]::UtcNow.ToString('yyyyMMddTHHmmssZ') + '-' + [Guid]::NewGuid().ToString('N').Substring(0, 8)
+        $EvidenceDirectory = Join-Path $repo "test-evidence\regression-runs\$runName"
+    }
+    if (Test-Path -LiteralPath $EvidenceDirectory) { throw 'Choose a new evidence directory for this regression run.' }
+    $EvidenceDirectory = (New-Item -ItemType Directory -Path $EvidenceDirectory).FullName
+    "Regression evidence directory: $EvidenceDirectory"
 }
 
 function New-LoopbackPort {
@@ -42,10 +56,24 @@ $settings = @{
     DB_HOST = '127.0.0.1'; DB_PORT = [string]$dbPort; DB_NAME = 'fitness_center'; DB_USER = 'root'; DB_PASS = $password
     APP_ENV = 'local'; PAYMENT_DEMO_ENABLED = '1'; APP_URL = $baseUrl; FITZONE_TEST_MARKER = $marker
     SMTP_HOST = '127.0.0.1'; SMTP_PORT = '1'; MYSQL_PWD = $password; FITZONE_MANUAL_REVIEW = [string][int]$ManualReview.IsPresent
-    FITZONE_TEST_PHASE = $phase
+    FITZONE_TEST_PHASE = $phase; FITZONE_REGRESSION_EVIDENCE = $EvidenceDirectory
 }
 $previous = @{}
 foreach ($name in $settings.Keys) { $previous[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
+
+function Save-MariaDbStatus([string]$stage) {
+    if (!$EvidenceDirectory) { return }
+    $output = Join-Path $EvidenceDirectory 'mariadb-status.txt'
+    "[$stage] $([DateTimeOffset]::UtcNow.ToString('o')) port=$dbPort pid=$($dbProcess.Id)" | Add-Content -LiteralPath $output -Encoding UTF8
+    if (!$verified -or $dbProcess.HasExited) {
+        'Isolated MariaDB is unavailable.' | Add-Content -LiteralPath $output -Encoding UTF8
+        return
+    }
+    $query = "SELECT VERSION() AS version, @@datadir AS datadir; SHOW VARIABLES WHERE Variable_name IN ('connect_timeout','wait_timeout','net_read_timeout','net_write_timeout','max_allowed_packet','max_connections'); SHOW GLOBAL STATUS WHERE Variable_name IN ('Uptime','Aborted_clients','Aborted_connects','Threads_connected','Max_used_connections');"
+    $ErrorActionPreference = 'Continue'
+    & $mysql @mysqlArgs --connect-timeout=2 --batch --execute=$query 2>&1 | Add-Content -LiteralPath $output -Encoding UTF8
+    "Probe exit=$LASTEXITCODE" | Add-Content -LiteralPath $output -Encoding UTF8
+}
 
 try {
     & $installer "--datadir=$data" "--port=$dbPort" "--password=$password"
@@ -58,7 +86,7 @@ try {
         '--bind-address=127.0.0.1', '--skip-name-resolve', "--port=$dbPort", ('--log-error="' + $dbLog + '"'),
         '--innodb-use-native-aio=0', '--innodb-buffer-pool-load-at-startup=0',
         '--innodb-read-io-threads=1', '--innodb-write-io-threads=1', '--innodb-flush-method=normal'
-    ) -WindowStyle Hidden -PassThru
+    ) -WindowStyle Hidden -PassThru -RedirectStandardError (Join-Path $directory 'mariadb-stderr.log')
     for ($i = 0; $i -lt 15; $i++) {
         Start-Sleep -Milliseconds 250
         $ErrorActionPreference = 'Continue'
@@ -73,6 +101,7 @@ try {
         if ($dbProcess.HasExited) { break }
     }
     if (!$verified) { Get-Content -LiteralPath $dbLog -Tail 12; throw 'BLOCKED: isolated MariaDB unavailable.' }
+    Save-MariaDbStatus 'before suite'
 
     $prelude = Join-Path $directory 'http-marker.php'
     @'
@@ -129,6 +158,7 @@ header('X-FitZone-Worker: ' . getmypid());
         & $php (Join-Path $PSScriptRoot 'test_pcl_system_integration.php') $descriptor
     }
     $testExit = $LASTEXITCODE
+    Save-MariaDbStatus "after suite (exit $testExit)"
     if ($testExit -eq 2) {
         Get-Content -LiteralPath (Join-Path $directory 'http.log') -Tail 12
         Get-Content -LiteralPath $dbLog -Tail 12
@@ -152,6 +182,12 @@ header('X-FitZone-Worker: ' . getmypid());
     }
     if ($null -ne $dbProcess -and !$dbProcess.HasExited) { Stop-Process -InputObject $dbProcess }
     foreach ($name in $previous.Keys) { [Environment]::SetEnvironmentVariable($name, $previous[$name], 'Process') }
+    if ($EvidenceDirectory) {
+        foreach ($name in @('mariadb.log', 'mariadb-stderr.log', 'http.log', 'browser.log')) {
+            $log = Join-Path $directory $name
+            if (Test-Path -LiteralPath $log -PathType Leaf) { Copy-Item -LiteralPath $log -Destination $EvidenceDirectory }
+        }
+    }
     if ([IO.Path]::GetDirectoryName($directory) -ne $temp -or [IO.Path]::GetFileName($directory) -notmatch '^fitzone-system-[a-f0-9]{32}$') {
         throw 'Unsafe temporary cleanup target.'
     }

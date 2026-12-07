@@ -1,0 +1,10 @@
+INT-06. Original HTTP server log, 07/12/2026 (UTC+07), lines 341-347.
+Original SHA-256: 992C401E967D16D06E4BA2CEB27A5A2D4E422D449EC5D4157E3078B522469254
+
+[Mon Dec  7 15:50:04 2026] 127.0.0.1:51956 Accepted
+[Mon Dec  7 15:50:04 2026] Booking API error: SQLSTATE[45000]: <<Unknown error>>: 1644 controlled fixture fault
+[Mon Dec  7 15:50:04 2026] 127.0.0.1:51956 [500]: POST /backend/api/booking/create.php
+[Mon Dec  7 15:50:04 2026] 127.0.0.1:51956 Closing
+[Mon Dec  7 15:50:04 2026] 127.0.0.1:51958 Accepted
+[Mon Dec  7 15:50:04 2026] 127.0.0.1:51958 [201]: POST /backend/api/booking/create.php
+[Mon Dec  7 15:50:04 2026] 127.0.0.1:51958 Closing

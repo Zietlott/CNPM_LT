@@ -2,7 +2,7 @@
 
 **Pass trong phạm vi đo.** Báo cáo Word *Fitness Center Membership & PT Booking App*, mục 2.4, quy định **NFR-P01 ≤ 2 giây** cho đăng nhập, xem Membership và xem PT. **NFR-P02 ≤ 3 giây** cho Booking. Đối chiếu cả **giá trị lớn nhất** của các lượt đo hợp lệ vì đặc tả nêu thời gian tối đa. P95 dùng để mô tả phân bố độ trễ.
 
-## Bộ số liệu chính dùng cho Hình 6.7
+## Lượt đo trên Docker
 
 Docker ngày 06/12/2026, PHP **8.3.37**, MariaDB **11.4.13**, Docker Engine **29.2.1**, Compose CLI **v5.1.0**, máy **Intel Core i5-13420H**. Ứng dụng PHP chạy trên 10 tiến trình máy chủ HTTP trong container tạm. Máy khách cURL dùng PHP XAMPP 8.2.12 trên Windows. Phép đo gửi từng yêu cầu tuần tự tới một tiến trình, qua cổng loopback. Điều kiện đo là local, HTTP, tải nhẹ, sử dụng PHP built-in server của image. [Dữ liệu thô Docker](docker/NF-01-raw.csv) · [Thông số phiên chạy Docker](docker/run-observations.json)
 

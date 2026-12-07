@@ -46,6 +46,19 @@ function verifiedDatabase(string $descriptor): array
     return [$db, $dir, $config];
 }
 
+function regressionEvidenceDirectory(): ?string
+{
+    $directory = getenv('FITZONE_REGRESSION_EVIDENCE');
+    if (getenv('FITZONE_TEST_PHASE') !== 'regression' || $directory === false || $directory === '') {
+        return null;
+    }
+    $resolved = realpath($directory);
+    if ($resolved === false || !is_dir($resolved) || !is_writable($resolved)) {
+        throw new RuntimeException('The regression evidence directory is unavailable.');
+    }
+    return $resolved;
+}
+
 final class FitZoneHttp
 {
     private CurlHandle $curl;
@@ -1028,13 +1041,16 @@ final class FitZoneChecks
         $regression = getenv('FITZONE_TEST_PHASE') === 'regression';
         $regressionFile = null;
         if ($regression) {
-            if (!is_dir("$root/integration")) mkdir("$root/integration", 0777, true);
-            $regressionFile = fopen("$root/integration/regression-results.csv", 'w');
+            $evidence = regressionEvidenceDirectory();
+            $directory = $evidence ?? "$root/integration";
+            if (!is_dir($directory)) mkdir($directory, 0777, true);
+            $regressionFile = fopen("$directory/regression-results.csv", $evidence === null ? 'w' : 'x');
+            if ($regressionFile === false) throw new RuntimeException('Cannot write regression results.');
             fputcsv($regressionFile, ['group', ...$headers], ',', '"', '');
         }
         $fail = false;
         foreach ($paths as $group => $filename) {
-            if (!is_dir("$root/$group")) mkdir("$root/$group", 0777, true);
+            if (!$regression && !is_dir("$root/$group")) mkdir("$root/$group", 0777, true);
             $rows = $this->results[$group] ?? [];
             usort($rows, static fn(array $a, array $b) => strcmp($a[0], $b[0]));
             $handle = $regressionFile ?? fopen("$root/$group/$filename", 'w');
@@ -1121,18 +1137,34 @@ if ($mode === 'child') {
 }
 
 $verified = false;
+$evidence = null;
 ob_start();
 try {
+    $evidence = regressionEvidenceDirectory();
     [$db, $dir, $config] = verifiedDatabase($descriptor);
     $verified = true;
     echo 'FitZone | ' . (new DateTimeImmutable('now', new DateTimeZone('Asia/Bangkok')))->format(DATE_ATOM) . PHP_EOL;
     $exit = (new FitZoneChecks($db, $dir, $config, $descriptor))->run($argv[3] ?? '');
 } catch (Throwable $error) {
     echo 'BLOCKED suite: ' . $error->getMessage() . PHP_EOL;
+    printf("%s at %s:%d\n", get_class($error), basename($error->getFile()), $error->getLine());
+    foreach (array_slice($error->getTrace(), 0, 6) as $frame) {
+        printf("  %s:%s %s%s%s\n", basename($frame['file'] ?? ''), $frame['line'] ?? '-',
+            $frame['class'] ?? '', $frame['type'] ?? '', $frame['function'] ?? '');
+    }
     $exit = 2;
 }
 $log = ob_get_clean();
-if ($verified && $exit !== 2 && getenv('FITZONE_MANUAL_REVIEW') !== '1') {
+if ($evidence !== null) {
+    $handle = fopen($evidence . '/regression-log.txt', 'x');
+    if ($handle === false) {
+        $exit = 2;
+        fwrite(STDERR, "BLOCKED: cannot save the regression log.\n");
+    } else {
+        fwrite($handle, $log);
+        fclose($handle);
+    }
+} elseif ($verified && $exit !== 2 && getenv('FITZONE_MANUAL_REVIEW') !== '1') {
     $filename = match (getenv('FITZONE_TEST_PHASE')) {
         'baseline-locks' => 'deadlock-before.txt',
         'regression' => 'regression-log.txt',

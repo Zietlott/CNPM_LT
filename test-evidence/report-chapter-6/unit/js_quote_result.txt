@@ -1,0 +1,24 @@
+Run (UTC+07): 2026-12-07T15:49:26.6231777+07:00
+Command: & 'C:\Program Files\nodejs\node.exe' --test tests/test_booking_quote.js
+v24.21.0
+✔ 30 minutes at 500000.00 renders 250000.00 (31.9753ms)
+✔ 45 minutes at 500000.00 renders 375000.00 (3.7478ms)
+✔ 60 minutes at 500000.00 renders 500000.00 (2.5188ms)
+✔ 90 minutes at 500000.00 renders 750000.00 (4.9251ms)
+✔ 180 minutes at 500000.00 renders 1500000.00 (1.9411ms)
+✔ 180 minutes at 400000.00 renders 1200000.00 (1.8105ms)
+✔ 45 minutes at 123456.77 renders 92592.58 (3.3822ms)
+✔ 45 minutes at 123456.78 renders 92592.59 (1.55ms)
+✔ 45 minutes at 123456.79 renders 92592.59 (1.6752ms)
+✔ 45 minutes at 0.18 renders 0.14 (1.4652ms)
+✔ 180 minutes at 3333333333.33 renders 9999999999.99 (1.1867ms)
+✔ 30 minutes at NULL renders 0.00 (1.8899ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 296.4645
+Exit code: 0

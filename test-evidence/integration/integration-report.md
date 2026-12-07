@@ -51,9 +51,3 @@ Member chưa có gói, gói chờ và gói hết hạn đều vẫn lấy đư�
 ### ST-06.5 — Booking giữ liên kết kỳ cũ sau duyệt lịch mới
 
 Từ fixture có hai kỳ gói được sắp xếp có chủ đích, PT duyệt lịch sang ngày được kỳ mới bao phủ và `schedule_id` đã đổi. `bookings.membership_id` vẫn trỏ kỳ cũ. Khi fixture được chuyển kỳ cũ sang `Cancelled`, worker chạy thật đã hủy Booking. Kết quả tái hiện hậu quả trên dữ liệu thử có hai kỳ. Nhóm cần chốt đổi lịch qua kỳ có được phép. Nếu cho phép, lưu ID kỳ dùng để kiểm tra ngày mới trong cùng transaction duyệt. Nếu chỉ cho đổi trong cùng kỳ, kiểm tra và từ chối ở bước gửi và duyệt theo cùng quy tắc. [Log](execution-log.txt) · [Luồng duyệt](../../backend/services/BookingService.php#L1548) · [Worker đối chiếu kỳ liên kết](../../backend/services/BookingService.php#L674)
-
-## Minh chứng trong báo cáo
-
-- **Bảng 6.10** lấy lớp ca và kỳ vọng từ `test-cases.csv`, điền kết quả từ `test-results.csv`. Giữ nhãn Service + MariaDB cho các lượt kiểm tra biên bằng đồng hồ cố định.
-- **Bảng 6.12** lấy kết quả từ `integration-results.csv`. Ghi riêng các ca 1213, phân quyền đọc theo gói và liên kết kỳ gói. `INT-06` cần ghi ba số đếm hậu kiểm bằng 0 và lượt thử lại thành công.
-- **Hình 6.3–6.5** dùng ảnh trình duyệt thật của báo giá, Booking đã xác nhận và lịch mới sau duyệt nếu các ca đó đã chạy. Nếu chụp thủ công, dùng các bước đã ghi trong [checklist UI](../system/manual-ui-checklist.md#vị-trí-minh-chứng-chương-6). Hình lấy từ log cần chú thích là bằng chứng thực thi kỹ thuật.

@@ -1,6 +1,6 @@
 # Checklist giao diện FitZone — mục 6.3.2
 
-Các dòng `SYS-01` đến `SYS-08` ghi kết quả HTTP/API. Các dòng `SYS-01-UI` đến `SYS-08-UI` ghi thao tác Chrome. Lượt hoàn chỉnh đạt **8/8 ca UI**, nên các bước dưới đây dùng để tái hiện hoặc chụp thêm khi cần. [Kết quả theo từng mức](system-test-results.csv)
+Các dòng `SYS-01` đến `SYS-08` ghi kết quả HTTP/API. Các dòng `SYS-01-UI` đến `SYS-08-UI` ghi thao tác Chrome. Lượt hoàn chỉnh đạt **8/8 ca UI**. Các bước dưới đây dùng để tái hiện các ca. [Kết quả theo từng mức](system-test-results.csv)
 
 ## Mở website thử nghiệm trên Windows
 
@@ -13,8 +13,7 @@ Các dòng `SYS-01` đến `SYS-08` ghi kết quả HTTP/API. Các dòng `SYS-01
 
 3. Sau khi bộ ca HTTP chạy xong, giữ cửa sổ PowerShell ở dòng **Press Enter**. Mở URL loopback chính xác được in ở đó. Dòng `Manual fixtures` cho biết email Member, PT, Admin và Staff cùng hai lịch trống. Mật khẩu chỉ dành cho fixture ở hằng `FitZoneChecks::PASSWORD`. [Nguồn fixture](../../tests/test_pcl_system_integration.php)
 4. Dùng các hồ sơ trình duyệt khác nhau cho Member, PT, Staff và Admin. Các tab trong cùng hồ sơ có thể dùng chung phiên đăng nhập.
-5. Chụp ảnh sau khi thao tác hoàn tất. Dùng **Win + Shift + S** và lấy vùng có tiêu đề trang, thông tin nghiệp vụ và trạng thái. Cắt phần nhập mật khẩu, cookie và token nếu hiện trong vùng chụp.
-6. Nhấn Enter ở PowerShell sau khi đã lưu ảnh. Các tiến trình và dữ liệu tạm của lượt đó được dọn. Chế độ `-ManualReview` lưu kết quả tự động vào thư mục tạm để bảo toàn minh chứng đã có. Runner trả mã thoát 1 khi có ca nghiệp vụ Fail, kể cả khi môi trường hoạt động và việc dọn đã hoàn tất.
+5. Nhấn Enter ở PowerShell khi hoàn tất kiểm tra. Runner dọn các tiến trình và dữ liệu tạm. Chế độ `-ManualReview` lưu kết quả tự động vào thư mục tạm. Runner trả mã thoát 1 khi có ca nghiệp vụ Fail.
 
 ## Thao tác và đối chiếu
 
@@ -31,10 +30,8 @@ Các dòng `SYS-01` đến `SYS-08` ghi kết quả HTTP/API. Các dòng `SYS-01
 
 Nếu modal Admin không mở, kiểm tra trình duyệt có tải được Bootstrap mà trang hiện dùng hay không. Ghi `Blocked` nếu phụ thuộc thiết yếu không tải được. Giữ `Not Run` khi ca chưa được thực hiện và chỉ ghi `Fail` khi quan sát hành vi lệch kỳ vọng.
 
-## Vị trí minh chứng Chương 6
+## Ảnh từ lượt kiểm thử Chrome
 
-- **Bảng 6.10** dùng mã, lớp Normal/Boundary/Abnormal, kỳ vọng và kết quả thực tế từ [test-cases.csv](../pcl/test-cases.csv) và [test-results.csv](../pcl/test-results.csv). Các biên thời gian chạy Service + DB cần ghi rõ mức Service.
-- **Bảng 6.12** dùng `INT-01` đến `INT-06`, `ST-06.3` đến `ST-06.5` và `FEE-INT-01` từ [integration-results.csv](../integration/integration-results.csv).
-- **Hình 6.3** dùng ảnh **Thông tin buổi tập** có thời lượng 45 phút và tổng phí `92.592,59 ₫`. [Ảnh Chrome](fig-6-3-booking-quote.png)
-- **Hình 6.4** dùng ảnh **Lịch tập của tôi** sau PT xác nhận, có ngày giờ và badge **Đã xác nhận**. [Ảnh Chrome](fig-6-4-booking-confirmed.png)
-- **Hình 6.5** dùng ảnh cùng Booking sau duyệt đổi lịch, có ngày giờ mới. [Ảnh Chrome](fig-6-5-reschedule-approved.png)
+- `SYS-03-UI` ghi thời lượng 45 phút và tổng phí `92.592,59 ₫`. [Thông tin buổi tập](fig-6-3-booking-quote.png)
+- `SYS-04-UI` ghi trạng thái **Đã xác nhận** sau thao tác của PT. [Lịch tập của tôi](fig-6-4-booking-confirmed.png)
+- `SYS-05-UI` ghi thời gian mới của cùng Booking sau khi đổi lịch. [Lịch sau duyệt](fig-6-5-reschedule-approved.png)

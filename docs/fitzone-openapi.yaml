@@ -1,8 +1,8 @@
 openapi: "3.0.3"
 info:
-  title: "FitZone API Testing"
+  title: "FitZone API"
   version: "1.0.0"
-  description: "Contract từ route PHP của FitZone dùng cho Postman. Gồm toàn bộ endpoint JSON trong backend/api và các form xác thực thực sự cần thiết. Session PHP là fitzone_fitness_center. Đọc postman-setup.md trước khi gửi request. Chỉ thử thao tác ghi trên database độc lập đã xác minh."
+  description: "Đặc tả API từ các route PHP của FitZone, gồm các endpoint JSON trong backend/api và các form xác thực. Phiên PHP dùng cookie fitzone_fitness_center. Chỉ thử thao tác ghi trên cơ sở dữ liệu thử nghiệm độc lập đã xác minh."
 servers:
   -
     url: "http://localhost:8080"
@@ -3380,7 +3380,7 @@ components:
       type: "apiKey"
       in: "cookie"
       name: "fitzone_fitness_center"
-      description: "Cookie phiên do PHP cấp. Dùng cookie jar của Postman. Có thể được phục hồi từ cookie remember khi đã bật Ghi nhớ."
+      description: "Cookie phiên do PHP cấp. Gửi lại cookie của cùng phiên khi gọi API. Hệ thống có thể khôi phục phiên từ cookie ghi nhớ khi người dùng bật Ghi nhớ đăng nhập."
   parameters:
     CsrfHeader:
       name: "X-CSRF-Token"
