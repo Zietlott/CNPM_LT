@@ -14,14 +14,18 @@
 ## Baseline, lỗi lịch sử và dữ liệu còn thiếu
 
 - Hồ sơ trước sửa có UT-03 Fail trên PHP 8.5.10 và ba ca Integration ST-06.3/4/5 Fail. Các tệp đó được giữ để đối chiếu. Lượt sandbox có 35 Pass, 4 Fail, 5 Not Run và 1 Blocked, tách khỏi hai lượt ngoài sandbox đạt 45/45. [Unit trước sửa](../../unit/unit-results.txt) · [Integration trước sửa](../../integration/execution-log.txt) · [CSV lượt sandbox](../blackbox-system/prior-sandbox-results.csv) · [Phân tích môi trường](../blackbox-system/test-run-details.md).
-- Trong 135 ca có nguồn chạy thật cho từng nhóm. Bốn hạng mục **tĩnh** thiếu tài liệu đối chiếu được giữ nguyên trong checklist. Test UI có dòng kết quả từ Chrome. Hình công bố dùng bản tổng hợp HTTP/SQL theo đúng fixture, nên không ghép ảnh Chrome từ ca khác.
+- Trong 135 ca có nguồn thực thi cho từng nhóm. Bốn hạng mục **tĩnh** thiếu tài liệu đối chiếu được ghi trong checklist. Log ghi kết quả của các ca UI chạy qua Chrome. Ảnh luồng Booking #16 và các ảnh hậu kiểm dùng kết quả HTTP/SQL của đúng fixture được nêu trong báo cáo.
 - HTTPS (NFR-S02), lịch tự lặp 24 giờ (NFR-R06), tải kéo dài và quy mô thực tế còn thiếu bằng chứng trong lượt này. Docker hiện tại và Booking Unit trên PHP Docker chưa chạy lại. Lượt Docker trước vẫn có log riêng, kể cả job backup chạy một lần. Bộ 22 script nghiệp vụ cũ nằm ngoài 135 ca và không được chạy lại cho gói minh chứng này. [Hồ sơ Docker](../../nonfunctional/docker/run-observations.json) · [Backup](../nonfunctional/backup-restore-evidence.md).
 
 ## Truy vết lần chạy
 
-Các hình đều là bản tổng hợp từ nguồn nêu trên. Đoạn diff dưới chỉ ghi các bổ sung quan sát đã dùng trên bản sao tạm, gồm đọc Booking sau ba bước, đếm SQL sau lỗi rollback và lặp phép kiểm tra cạnh tranh với hai Member. Các assertion và mã ứng dụng trong workspace giữ nguyên.
+Các hình trong báo cáo chụp từ terminal hoặc log kiểm thử. Đoạn diff dưới ghi các truy vấn quan sát đã dùng trên bản sao tạm để đọc Booking sau ba bước, đếm SQL sau rollback và lặp phép kiểm tra cạnh tranh với hai Member.
 
 [Diff quan sát trên bản sao](observation-only.diff) · [Lệnh Regression](../blackbox-system/test-run-details.md) · [Lệnh NFR](../nonfunctional/README.md).
+
+## Hình và log dùng trong báo cáo
+
+[Bộ minh chứng Chương 6](../final-evidence/EVIDENCE_REVIEW.md) liệt kê ảnh Hình 6.1–6.8, ngày chạy và log gốc của từng hình. Số liệu phi chức năng trong báo cáo lấy từ lượt 07/12. Log lần chạy lại ngày 08/12 được lưu cùng bộ minh chứng để đối chiếu.
 
 ## Danh mục tệp đã bàn giao
 
@@ -30,8 +34,6 @@ Các hình đều là bản tổng hợp từ nguồn nêu trên. Đoạn diff d
 - [bang_6_10.csv](../blackbox-system/bang_6_10.csv)
 - [bang_6_10.md](../blackbox-system/bang_6_10.md)
 - [boundary-results.md](../blackbox-system/boundary-results.md)
-- [hinh_6_3.png](../blackbox-system/hinh_6_3.png)
-- [hinh_6_4.png](../blackbox-system/hinh_6_4.png)
 - [prior-sandbox-results.csv](../blackbox-system/prior-sandbox-results.csv)
 - [README.md](../blackbox-system/README.md)
 - [run/int-06-http-excerpt.txt](../blackbox-system/run/int-06-http-excerpt.txt)
@@ -47,7 +49,6 @@ Các hình đều là bản tổng hợp từ nguồn nêu trên. Đoạn diff d
 
 - [bang_6_12.csv](../integration/bang_6_12.csv)
 - [bang_6_12.md](../integration/bang_6_12.md)
-- [hinh_6_5.png](../integration/hinh_6_5.png)
 - [README.md](../integration/README.md)
 - [rollback-evidence.md](../integration/rollback-evidence.md)
 
@@ -56,9 +57,6 @@ Các hình đều là bản tổng hợp từ nguồn nêu trên. Đoạn diff d
 - [backup-restore-evidence.md](../nonfunctional/backup-restore-evidence.md)
 - [bang_6_14.csv](../nonfunctional/bang_6_14.csv)
 - [bang_6_14.md](../nonfunctional/bang_6_14.md)
-- [hinh_6_6.png](../nonfunctional/hinh_6_6.png)
-- [hinh_6_7.png](../nonfunctional/hinh_6_7.png)
-- [hinh_6_8.png](../nonfunctional/hinh_6_8.png)
 - [performance-results.csv](../nonfunctional/performance-results.csv)
 - [README.md](../nonfunctional/README.md)
 - [run/NF-01-raw.csv](../nonfunctional/run/NF-01-raw.csv)
@@ -71,7 +69,6 @@ Các hình đều là bản tổng hợp từ nguồn nêu trên. Đoạn diff d
 
 ### static
 
-- [hinh_6_1.png](../static/hinh_6_1.png)
 - [plan-permission-results.txt](../static/plan-permission-results.txt)
 - [README.md](../static/README.md)
 - [static-review-summary.md](../static/static-review-summary.md)
@@ -86,7 +83,6 @@ Các hình đều là bản tổng hợp từ nguồn nêu trên. Đoạn diff d
 
 ### unit
 
-- [hinh_6_2.png](../unit/hinh_6_2.png)
 - [js_quote_result.txt](../unit/js_quote_result.txt)
 - [listing_6_1_aaa.php](../unit/listing_6_1_aaa.php)
 - [listing_6_1_explanation.md](../unit/listing_6_1_explanation.md)

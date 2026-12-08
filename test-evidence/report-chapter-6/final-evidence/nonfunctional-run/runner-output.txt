@@ -1,0 +1,40 @@
+﻿Started (UTC+07): 2026-12-08T09:01:33.7145481+07:00
+Repository commit: 46682cd8869f4643aa48f48c92dd40a43c6ad1f4
+Temporary source copy: C:\Users\HOANGV~1\AppData\Local\Temp\fitzone-final-nf-c1ec9fb365484f5c978779a9cea11c65
+Observation-only patch: tests/test_nonfunctional.php section from summary/observation-only.diff
+Command: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/run_pcl_system_integration.ps1 -Nonfunctional -SkipBrowser
+
+Running bootstrap
+Removing default user
+Setting root password
+Creating my.ini file
+Creation of the database was successful
+Running bootstrap
+Removing default user
+Setting root password
+Creating my.ini file
+Creation of the database was successful
+NF-02-PAIR Pass
+PHP 8.2.12 + MariaDB 10.4.32-MariaDB | isolated fitness_center@127.0.0.1:52359 | 10 HTTP processes | restore port 54119
+NF-01 login: {"n":20,"mean":111.86975,"p95":151.044,"min":82.233,"max":152.594}
+NF-01 plans: {"n":20,"mean":32.23459999999999,"p95":61.948,"min":8.837,"max":62.481}
+NF-01 trainers: {"n":20,"mean":38.52845,"p95":64.952,"min":21.706,"max":65.27}
+NF-01 create_booking: {"n":20,"mean":37.673399999999994,"p95":55.01,"min":18.413,"max":55.536}
+NF-02 round 1: {"http_201":1,"business_409":9,"http_5xx":0,"curl_timeout":0,"other":0} Pass
+NF-02 round 2: {"http_201":1,"business_409":9,"http_5xx":0,"curl_timeout":0,"other":0} Pass
+NF-02 round 3: {"http_201":1,"business_409":9,"http_5xx":0,"curl_timeout":0,"other":0} Pass
+NF-03 Pass {"http_201":1,"business_409":1,"http_5xx":0,"curl_timeout":0,"other":0}
+NF04-01 HTTP 401 DB Pass Pass
+NF04-02 HTTP 403 DB Pass Pass
+NF04-03 HTTP 403 DB Pass Pass
+NF04-04 HTTP 403 DB Pass Pass
+NF04-05 HTTP 201 DB Pass Pass
+NF04-06 HTTP 404 DB Pass Pass
+NF04-07a HTTP 403 DB Pass Pass
+NF04-07b HTTP 403 DB Pass Pass
+NF04-08 HTTP 403 DB Pass Pass
+NF04-09 HTTP 200 DB Pass Pass
+NF-05 Pass
+Disposable PHP server, MariaDB and temporary files cleaned up.
+Runner exit code: 0
+Duration (ms): 32017

@@ -1,0 +1,41 @@
+﻿Started (UTC+07): 2026-12-08T09:01:33.0336118+07:00
+Repository commit: 46682cd8869f4643aa48f48c92dd40a43c6ad1f4
+Working directory: C:\xampp\htdocs\CNPM_LT
+PHP executable: C:\Users\Hoang Viet\Downloads\php-8.5.10-Win32-vs17-x64\php.exe
+PHP 8.5.10 (cli) (built: Aug 25 2026 21:21:19) (ZTS Visual C++ 2022 x64)
+Copyright (c) The PHP Group
+Built by The PHP Group
+Zend Engine v4.5.10, Copyright (c) Zend Technologies
+    with Zend OPcache v8.5.10, Copyright (c), by Zend Technologies
+Command: & 'C:\Users\Hoang Viet\Downloads\php-8.5.10-Win32-vs17-x64\php.exe' tests/test_membership_plan_permissions.php
+
+PASS PLAN_VIEW only / read (expected allow)
+PASS PLAN_VIEW only / create (expected deny)
+PASS PLAN_VIEW only / update (expected deny)
+PASS PLAN_VIEW only / discontinue (expected deny)
+PASS PLAN_MANAGE only / read (expected allow)
+PASS PLAN_MANAGE only / create (expected allow)
+PASS PLAN_MANAGE only / update (expected allow)
+PASS PLAN_MANAGE only / discontinue (expected allow)
+PASS MEMBERSHIP_VIEW only / read (expected deny)
+PASS MEMBERSHIP_VIEW only / create (expected deny)
+PASS MEMBERSHIP_VIEW only / update (expected deny)
+PASS MEMBERSHIP_VIEW only / discontinue (expected deny)
+PASS MEMBERSHIP_MANAGE only / read (expected deny)
+PASS MEMBERSHIP_MANAGE only / create (expected deny)
+PASS MEMBERSHIP_MANAGE only / update (expected deny)
+PASS MEMBERSHIP_MANAGE only / discontinue (expected deny)
+PASS Staff with no permissions / read (expected deny)
+PASS Staff with no permissions / create (expected deny)
+PASS Staff with no permissions / update (expected deny)
+PASS Staff with no permissions / discontinue (expected deny)
+PASS Admin / read (expected allow)
+PASS Admin / create (expected allow)
+PASS Admin / update (expected allow)
+PASS Admin / discontinue (expected allow)
+PASS Member / read (expected deny)
+PASS Member / create (expected deny)
+PASS Member / update (expected deny)
+PASS Member / discontinue (expected deny)
+Exit code: 0
+Duration (ms): 1076

@@ -1,0 +1,24 @@
+﻿INT-06 | Recorded integration test output (read-only excerpts)
+Script: tests/test_pcl_system_integration.php, INT-06
+Documented invocation (blackbox-system/test-run-details.md):
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/run_pcl_system_integration.ps1 `
+  -Regression -EvidenceDirectory '<new evidence directory>'
+
+FitZone | 2026-12-07T15:49:57+07:00
+Environment PHP 8.2.12 | MariaDB 10.4.32-MariaDB | DB fitness_center@127.0.0.1:50107 | HTTP 127.0.0.1:50108
+Verified fresh temporary datadir, fixture plan via HTTP, separate web sessions and loopback-only listeners.
+
+Source: blackbox-system/run/regression-log.txt, lines 192-199
+[INT-06 API + MariaDB] booking/create.php + trigger lỗi kiểm soát | Gây lỗi khi tạo Payment sau INSERT Booking, hậu kiểm tồn dư
+CH6-ROLLBACK-TRACE {"step":"before","http":null,"member_id":30,"schedule_id":26,"booking":0,"payment":0,"audit":0}
+  expected=500 actual=500
+CH6-ROLLBACK-TRACE {"step":"after_failure","http":500,"member_id":30,"schedule_id":26,"booking":0,"payment":0,"audit":0}
+  expected=[0,0,0] actual=[0,0,0]
+  expected=[201,"awaitingpayment"] actual=[201,"awaitingpayment"]
+CH6-ROLLBACK-TRACE {"step":"after_retry","http":201,"member_id":30,"schedule_id":26,"booking":1,"payment":1,"audit":1}
+PASS INT-06 assertions=3 | HTTP 500 khi Payment bị chặn; SQL không còn Booking, Payment hay Audit dở dang; thử lại 201.
+
+Source: blackbox-system/run/int-06-http-excerpt.txt (UTC+07)
+[Mon Dec  7 15:50:04 2026] Booking API error: SQLSTATE[45000]: <<Unknown error>>: 1644 controlled fixture fault
+[Mon Dec  7 15:50:04 2026] 127.0.0.1:51956 [500]: POST /backend/api/booking/create.php
+[Mon Dec  7 15:50:04 2026] 127.0.0.1:51958 [201]: POST /backend/api/booking/create.php

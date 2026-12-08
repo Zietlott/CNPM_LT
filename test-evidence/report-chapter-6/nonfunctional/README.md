@@ -8,4 +8,4 @@ Ngày 07/12/2026, Windows với PHP 8.2.12, MariaDB 10.4.32 và 10 tiến trình
 
 Docker không chạy lại vì CLI không kết nối được Docker Engine. HTTPS (NFR-S02), lịch sao lưu tự lặp (NFR-R06), Apache và tải kéo dài/quy mô vận hành không được xác minh trong lượt này. Phép thử hai Member là minh chứng bổ sung của NF-02.
 
-[Hình 6.6](hinh_6_6.png) · [Hình 6.7](hinh_6_7.png) · [Hình 6.8](hinh_6_8.png) · [Quan sát bổ sung trên bản sao](../summary/observation-only.diff).
+[Hình 6.6 HTTP](../final-evidence/hinh_6_6_nf02_http.png) · [Hình 6.6 hậu kiểm](../final-evidence/hinh_6_6_nf02_database.png) · [Hình 6.7](../final-evidence/hinh_6_7_nf01_performance.png) · [Hình 6.8a](../final-evidence/hinh_6_8_nf05_backup_restore.png) · [Hình 6.8b](../final-evidence/hinh_6_8_nf05_data_verification.png) · [Quan sát bổ sung trên bản sao](../summary/observation-only.diff).

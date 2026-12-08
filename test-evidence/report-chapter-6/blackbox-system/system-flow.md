@@ -10,4 +10,4 @@ Cả ba dòng ghi nhận **cùng Booking fixture #16** trong lượt 07/12/2026.
 
 Đọc trạng thái bằng SQL sau mỗi thao tác. Hình 6.4 thể hiện luồng API và SQL. Bộ Chrome `SYS-04-UI` cũng Pass trong lượt chạy nhưng dùng Booking fixture riêng, do đó không ghép ảnh UI vào luồng #16.
 
-[Hình](hinh_6_4.png) · [Các dòng CH6-SYS-TRACE](run/regression-log.txt) · [Mã ca](../../../tests/test_pcl_system_integration.php#L463-L492).
+[Hình](../final-evidence/hinh_6_4_booking_flow.png) · [Các dòng CH6-SYS-TRACE](run/regression-log.txt#L114-L126) · [Mã ca](../../../tests/test_pcl_system_integration.php#L463-L492).

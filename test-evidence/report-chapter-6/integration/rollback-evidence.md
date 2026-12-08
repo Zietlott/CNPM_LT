@@ -10,4 +10,4 @@ INT-06 tạo Member fixture **#30** và Schedule **#26** trên MariaDB mới. Ru
 
 Runner gỡ trigger trong `finally`. Minh chứng lấy số đếm sau lỗi trước khi thử lại. Không xóa Booking, Payment hoặc Audit để làm sạch số đếm. Đây là bằng chứng rollback và kiểm tra phục hồi sau một lỗi được kiểm soát.
 
-[Hình 6.5](hinh_6_5.png) · [Dòng CH6-ROLLBACK-TRACE](../blackbox-system/run/regression-log.txt) · [Đoạn trích HTTP và lỗi phía server](../blackbox-system/run/int-06-http-excerpt.txt) · [Mã INT-06](../../../tests/test_pcl_system_integration.php#L659-L676).
+[Hình 6.5](../final-evidence/hinh_6_5_int06_rollback.png) · [Dòng CH6-ROLLBACK-TRACE](../blackbox-system/run/regression-log.txt#L192-L199) · [Đoạn trích HTTP và lỗi phía server](../blackbox-system/run/int-06-http-excerpt.txt) · [Mã INT-06](../../../tests/test_pcl_system_integration.php#L659-L676).
